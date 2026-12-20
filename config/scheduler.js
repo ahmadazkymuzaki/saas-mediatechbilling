@@ -547,6 +547,9 @@ class InvoiceScheduler {
                 run: () => this.runScheduledTask('payment_reminders', () => this.sendDueDateReminders()) },
             { name: 'broadcast_granular', cron: () => '0 * * * *', enabled: (s) => s.bool('broadcast_auto_enabled', false),
                 run: () => this.checkAndRunGranularBroadcasts() },
+            // Wizard migrasi SQLite: hapus file unggahan kedaluwarsa (> 2 jam) & tandai job yatim setelah restart
+            { name: 'sqlite_import_cleanup', cron: () => '*/15 * * * *',
+                run: () => require('../services/saasSqliteImporterService').sweepExpired() },
         ];
         for (const job of jobs) orchestrator.registerJob(job);
         orchestrator.start();

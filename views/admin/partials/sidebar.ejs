@@ -608,7 +608,7 @@
         ]},
         { label: 'Sistem & Akses', entries: [
             /* Mode SaaS saja (res.locals.tenant di-set tenantResolver): langganan & kuota workspace */
-            ...((typeof tenant !== 'undefined' && tenant) ? [_link('/admin/subscription', 'Langganan & Kuota SaaS', 'bi-gem', 'saas_subscription'), _link('/admin/platform-support', 'Bantuan Platform', 'bi-life-preserver', 'platform_support')] : []),
+            ...((typeof tenant !== 'undefined' && tenant) ? [_link('/admin/subscription', 'Langganan & Kuota SaaS', 'bi-gem', 'saas_subscription'), _link('/admin/settings/migrate-sqlite', 'Migrasi dari SQLite', 'bi-database-up', 'saas_sqlite_migration'), _link('/admin/platform-support', 'Bantuan Platform', 'bi-life-preserver', 'platform_support')] : []),
             { id: 'subUsers', label: 'Pengguna & Role', icon: 'bi-person-check', items: [
                 I('/admin/users', 'Semua Pengguna & Role', 'users'),
                 I('/admin/agents', 'Akun Agen', 'agents'),

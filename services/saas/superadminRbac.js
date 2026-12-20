@@ -24,6 +24,7 @@ const RULES = [
     [/^\/tenants\/[^/]+\/delete$/, { write: 'tenants.delete' }],
     [/^\/tenants\/[^/]+\/impersonate$/, { write: 'tenants.impersonate' }],
     [/^\/tenants\/[^/]+\/export$/, { read: 'tenants.manage', write: 'tenants.manage' }],
+    [/^\/tenants\/[^/]+\/import-sqlite(\/|$)/, { read: 'tenants.manage', write: 'tenants.manage' }],
     [/^\/tenants\/[^/]+\/plan$/, { write: 'plans' }],
     [/^\/tenants\/[^/]+\/invoice$/, { write: 'invoices' }],
     [/^\/tenants(\/|$)/, { read: 'tenants.read', write: 'tenants.manage' }],

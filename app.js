@@ -580,6 +580,7 @@ app.use('/admin/noc-accounts', noCache, blockTechnicianAccess, adminAuth, adminN
 app.use('/admin/subscription', noCache, blockTechnicianAccess, adminAuth, require('./routes/adminSubscription'));
 app.use('/admin/workspace-export', noCache, blockTechnicianAccess, adminAuth, require('./routes/adminWorkspaceExport')); // SaaS: ekspor data workspace sendiri
 app.use('/admin/platform-support', noCache, blockTechnicianAccess, adminAuth, require('./routes/adminPlatformSupport')); // SaaS: tiket bantuan ke tim platform
+app.use('/admin/settings/migrate-sqlite', noCache, blockTechnicianAccess, adminAuth, require('./routes/adminSqliteMigration')); // SaaS: migrasi data billing.db lama ke workspace
 if (tenantMode.isPostgres()) {
     // Onboarding wizard workspace baru di dashboard admin (hanya mengisi res.locals)
     app.get('/admin/dashboard', require('./services/saas/onboardingService').dashboardMiddleware);

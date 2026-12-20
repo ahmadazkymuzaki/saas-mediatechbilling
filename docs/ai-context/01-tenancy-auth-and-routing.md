@@ -98,3 +98,11 @@ Layout `storage/tenants/<tenantId>/{private_uploads,public/uploads}/…` (root d
 Hanya `/superadmin` (konteks platform) yang boleh: update aplikasi (`services/saas/appUpdateService.js`), `pg_dump` (`services/saas/dbBackupService.js`), kesehatan server/worker (`services/saas/systemHealthService.js`), kelola paket/kupon/invoice platform, impersonasi.
 
 Di sisi tenant, `middleware/saasPlatformOperationGuard.js` (dipasang di app.js, `PATHS`) menutup operasi yang menyentuh server bersama: `/admin/update/*`, `/admin/billing/system/*`, backup/restore/info database file lama dan log server di `/admin/settings/*`, upload kredensial FCM (`/admin/settings/upload-fcm-json`), editor tema CMS (`/admin/cms/editor`), dan flush cache in-memory bersama. Fitur baru yang mengubah/membaca sumber daya **bersama** (file server, cache global, proses, kredensial satu-proyek) wajib ditambahkan ke daftar itu atau dipindah ke `/superadmin`. Ekspor data workspace sendiri: `services/saas/workspaceExportService.js` (`/admin/workspace-export`).
+
+## 9. Migrasi SQLite (billing.db) ke workspace
+- Wizard 2 langkah: analisis dry-run → eksekusi. Pintu masuk: `/admin/settings/migrate-sqlite` (hanya `adminRole = super_admin`, kuota berlaku) dan `/superadmin/tenants/:id/import-sqlite` (RBAC `tenants.manage`, boleh override kuota → `tenants.custom_quota` + audit `tenant.quota_override_import`).
+- `sqlite3` HANYA dimuat di proses anak `scripts/saas/sqlite-workspace-import-worker.js` (fork dari `services/saasSqliteImporterService.js`); proses utama tetap bebas sqlite3.
+- Worker memakai `APP_DATABASE_URL` (RLS aktif, `app.current_tenant_id` = tenant tujuan; role SUPERUSER/BYPASSRLS ditolak), satu transaksi, `pg_advisory_xact_lock` per tenant.
+- id SQLite tidak pernah disalin: id baru dialokasikan dari sequence (`nextval`) sebelum INSERT, lalu FK terdeklarasi + kolom `*_id` implisit dipetakan lewat `services/saas/sqliteImport/relationRegistry.js`. **Kolom referensi baru tanpa FK wajib didaftarkan di registry** (dijaga `tests/saas/sqlite-workspace-import.test.js`); kolom tak terdaftar berisi data mengunci impor.
+- File sementara: `storage/tmp-migrations/<job_uuid>/`, dihapus saat selesai/gagal/batal atau > 2 jam (job orkestrator `sqlite_import_cleanup`). Riwayat: tabel `tenant_migration_jobs` (migrasi 017).
+

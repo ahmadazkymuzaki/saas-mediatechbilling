@@ -1,0 +1,371 @@
+<%#
+  Wizard "Migrasi dari SQLite (billing.db)" — dipakai /admin/settings/migrate-sqlite dan /superadmin/tenants/:id/import-sqlite.
+  Data: base, job, jobs, role ('admin'|'superadmin'), tiers, maxMb, error, notice, workspaceSlug, links (opsional),
+        btn { primary, secondary, danger, sm } (kelas tombol sesuai tema halaman induk).
+%>
+<%
+  const nf = (n) => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
+  const fmt = (d) => d ? new Date(String(d).includes('T') || String(d).includes('Z') ? d : String(d).replace(' ', 'T') + 'Z').toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+  const STATUS = {
+      analyzing: ['Menganalisis', 'info'], ready: ['Siap dieksekusi', 'info'], running: ['Berjalan', 'info'],
+      completed: ['Selesai', 'success'], failed: ['Gagal', 'danger'], expired: ['Kedaluwarsa', 'neutral'], cancelled: ['Dibatalkan', 'neutral'],
+  };
+  const s = job && job.summary_json ? job.summary_json : null;
+  const r = job && job.result_json ? job.result_json : null;
+  const isSuper = role === 'superadmin';
+  const state = !job ? 'upload' : job.status === 'ready' ? 'preview' : ['running', 'analyzing'].includes(job.status) ? 'progress' : job.status === 'completed' ? 'done' : 'upload';
+  const B = btn || { primary: 'btn btn-primary', secondary: 'btn btn-outline-secondary', danger: 'btn btn-danger', sm: 'btn-sm' };
+%>
+<style>
+    .mig { --mig-border: var(--saas-border, #e2e8f0); --mig-muted: var(--text-muted, #64748b); --mig-accent: var(--saas-primary, #2563eb); font-size: 14px; }
+    .mig-card { border: 1px solid var(--mig-border); border-radius: 8px; background: var(--card-bg, #fff); margin-bottom: 16px; }
+    .mig-card > header { padding: 14px 18px; border-bottom: 1px solid var(--mig-border); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .mig-card > header h2 { font-size: 15px; font-weight: 700; margin: 0; }
+    .mig-card > .mig-body { padding: 18px; }
+    .mig-steps { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; padding: 0; list-style: none; }
+    .mig-steps li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mig-muted); }
+    .mig-steps li b { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid var(--mig-border); font-size: 12px; }
+    .mig-steps li.is-on { color: inherit; font-weight: 600; }
+    .mig-steps li.is-on b { background: var(--mig-accent); border-color: var(--mig-accent); color: #fff; }
+    .mig-steps li + li::before { content: ''; width: 24px; height: 1px; background: var(--mig-border); }
+    .mig-muted { color: var(--mig-muted); }
+    .mig-num { font-variant-numeric: tabular-nums; }
+    .mig-drop { border: 1.5px dashed var(--mig-border); border-radius: 8px; padding: 22px; text-align: center; position: relative; }
+    .mig-drop.is-over { border-color: var(--mig-accent); background: rgba(37, 99, 235, .04); }
+    .mig-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .mig-drop .mig-file { font-weight: 600; margin-top: 6px; word-break: break-all; }
+    .mig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .mig-stat { border: 1px solid var(--mig-border); border-radius: 8px; padding: 10px 12px; }
+    .mig-stat span { display: block; font-size: 12px; color: var(--mig-muted); }
+    .mig-stat strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .mig-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .mig-table th, .mig-table td { padding: 7px 10px; border-bottom: 1px solid var(--mig-border); text-align: left; vertical-align: top; }
+    .mig-table th { font-size: 12px; color: var(--mig-muted); font-weight: 600; }
+    .mig-table td.r, .mig-table th.r { text-align: right; font-variant-numeric: tabular-nums; }
+    .mig-scroll { overflow-x: auto; }
+    .mig-alert { border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid; display: flex; gap: 10px; align-items: flex-start; }
+    .mig-alert-danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .mig-alert-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .mig-alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .mig-alert-ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .mig-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--mig-border); }
+    .mig-pill-danger { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    .mig-pill-success { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+    .mig-pill-info { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+    .mig-mode { display: block; border: 1px solid var(--mig-border); border-radius: 8px; padding: 12px 14px; cursor: pointer; margin-bottom: 10px; }
+    .mig-mode:has(input:checked) { border-color: var(--mig-accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+    .mig-mode input { margin-right: 8px; }
+    .mig-bar { height: 8px; background: var(--mig-border); border-radius: 999px; overflow: hidden; }
+    .mig-bar > span { display: block; height: 100%; width: 0; background: var(--mig-accent); transition: width .4s; }
+    .mig-tiers { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; }
+    .mig-tiers li { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--mig-muted); }
+    .mig-tiers li i { width: 18px; text-align: center; }
+    .mig-tiers li.is-done { color: #15803d; }
+    .mig-tiers li.is-on { color: inherit; font-weight: 600; }
+    .mig-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mig details summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 6px 0; }
+    @media (max-width: 575px) {
+        .mig-steps { gap: 6px 14px; }
+        .mig-steps li + li::before { display: none; }
+        .mig-card > .mig-body { padding: 14px; }
+    }
+    .mig input.mig-input { border: 1px solid var(--mig-border); border-radius: 6px; padding: 7px 10px; font-family: ui-monospace, monospace; width: 100%; max-width: 320px; }
+</style>
+
+<div class="mig">
+    <ol class="mig-steps" aria-label="Tahapan migrasi">
+        <li class="<%= state === 'upload' ? 'is-on' : '' %>"><b>1</b> Unggah &amp; analisis</li>
+        <li class="<%= state === 'preview' ? 'is-on' : '' %>"><b>2</b> Pilih mode &amp; eksekusi</li>
+        <li class="<%= ['progress', 'done'].includes(state) ? 'is-on' : '' %>"><b>3</b> Laporan</li>
+    </ol>
+
+    <% if (error) { %>
+        <div class="mig-alert mig-alert-danger" role="alert"><i class="bi bi-x-octagon"></i><div><%= error %></div></div>
+    <% } %>
+    <% if (job && job.status === 'failed') { %>
+        <div class="mig-alert mig-alert-danger" role="alert"><i class="bi bi-x-octagon"></i>
+            <div><b>Migrasi gagal — tidak ada data yang berubah.</b><br><%= job.error_message || 'Proses berhenti.' %><br><span style="font-size:12.5px">Seluruh perubahan dibatalkan (ROLLBACK) dan file sementara sudah dihapus. Perbaiki penyebabnya lalu unggah ulang.</span></div>
+        </div>
+    <% } else if (job && ['expired', 'cancelled'].includes(job.status)) { %>
+        <div class="mig-alert mig-alert-info" role="status"><i class="bi bi-info-circle"></i><div>Job ini <%= STATUS[job.status][0].toLowerCase() %> dan file sementaranya sudah dihapus. Unggah ulang untuk memulai lagi.</div></div>
+    <% } %>
+
+    <% if (state === 'upload') { %>
+    <section class="mig-card">
+        <header><h2><i class="bi bi-database-up"></i> Langkah 1 — Unggah database lama</h2><span class="mig-muted" style="font-size:12.5px">Analisis tidak mengubah data apa pun</span></header>
+        <div class="mig-body">
+            <p style="margin-top:0">Unggah file <b>billing.db</b> dari instalasi standalone lama (biasanya di folder <code>data/</code> aplikasi). Data akan dipindahkan ke workspace ini dengan id baru — relasi pelanggan, paket, ODP, invoice, dan pembayaran tetap terhubung.</p>
+            <form method="post" action="<%= base %>/analyze" enctype="multipart/form-data" id="mig-upload">
+                <label class="mig-drop" id="mig-drop">
+                    <input type="file" name="billing_db" accept=".db,.sqlite,.sqlite3" required aria-label="File billing.db">
+                    <i class="bi bi-cloud-arrow-up" style="font-size:28px" aria-hidden="true"></i>
+                    <div><b>Pilih atau seret file billing.db</b></div>
+                    <div class="mig-muted" style="font-size:12.5px">.db / .sqlite / .sqlite3 · maks <%= maxMb %> MB · dibuka hanya-baca</div>
+                    <div class="mig-file" id="mig-file" aria-live="polite"></div>
+                </label>
+                <p class="mig-muted" style="font-size:12.5px;margin:10px 0 14px">Tips: hentikan aplikasi lama sebelum menyalin billing.db agar datanya konsisten. File disimpan sementara di server dan dihapus otomatis setelah migrasi selesai, dibatalkan, atau 2 jam tidak dipakai. Pengaturan (<code>settings.json</code>) dan peta GIS menyusul di tahap berikutnya.</p>
+                <div class="mig-actions">
+                    <button type="submit" class="<%= B.primary %>" id="mig-upload-btn"><i class="bi bi-search"></i> Unggah &amp; analisis</button>
+                    <span class="mig-muted" id="mig-upload-wait" hidden><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Mengunggah dan menganalisis… jangan tutup halaman ini.</span>
+                </div>
+            </form>
+        </div>
+    </section>
+    <% } %>
+
+    <% if (state === 'preview' && s) { %>
+    <%
+      const q = s.quota || { resources: [], exceeded: { merge: [], clean_replace: [] } };
+      const blocked = (s.blocking || []).length > 0;
+      const w = s.warningsTotal || {};
+    %>
+    <section class="mig-card">
+        <header>
+            <h2><i class="bi bi-clipboard-data"></i> Hasil analisis</h2>
+            <span class="mig-muted mig-num" style="font-size:12.5px"><%= nf(s.source.rows) %> baris · <%= nf(s.source.tables) %> tabel · <%= (s.source.sizeBytes / 1024 / 1024).toFixed(1) %> MB · <%= (s.durationMs / 1000).toFixed(1) %> dtk</span>
+        </header>
+        <div class="mig-body">
+            <div class="mig-grid" style="margin-bottom:16px">
+                <% s.counts.forEach(function (c) { %>
+                    <div class="mig-stat"><span><%= c.label %></span><strong><%= nf(c.value) %></strong></div>
+                <% }) %>
+            </div>
+
+            <% if (blocked) { %>
+                <div class="mig-alert mig-alert-danger" role="alert"><i class="bi bi-slash-circle"></i><div><b>Impor dikunci.</b><ul style="margin:6px 0 0;padding-left:18px"><% s.blocking.forEach(function (b) { %><li><%= b.message %></li><% }) %></ul>Hubungi tim MediaTech agar kolom tersebut dipetakan.</div></div>
+            <% } %>
+
+            <h3 style="font-size:14px;font-weight:700;margin:4px 0 8px">Kuota paket workspace<% if (q.plan) { %> · <%= q.plan %><% } %></h3>
+            <div class="mig-scroll">
+                <table class="mig-table">
+                    <thead><tr><th>Sumber daya</th><th class="r">Di file</th><th class="r">Saat ini</th><th class="r">Setelah (bersihkan)</th><th class="r">Setelah (gabung)</th><th class="r">Batas</th></tr></thead>
+                    <tbody>
+                    <% q.resources.forEach(function (x) { const over = (m) => q.exceeded[m].includes(x.key); %>
+                        <tr>
+                            <td><%= x.label %></td>
+                            <td class="r"><%= nf(x.source) %></td>
+                            <td class="r"><%= nf(x.existing) %></td>
+                            <td class="r"><%= nf(x.projected.clean_replace) %> <% if (over('clean_replace')) { %><span class="mig-pill mig-pill-danger">lebih</span><% } %></td>
+                            <td class="r"><%= nf(x.projected.merge) %> <% if (over('merge')) { %><span class="mig-pill mig-pill-danger">lebih</span><% } %></td>
+                            <td class="r"><%= x.limit === null || x.limit === undefined ? '∞' : nf(x.limit) %></td>
+                        </tr>
+                    <% }) %>
+                    </tbody>
+                </table>
+            </div>
+            <% if (q.exceeded.clean_replace.length || q.exceeded.merge.length) { %>
+                <div class="mig-alert mig-alert-warn" style="margin-top:12px" role="status"><i class="bi bi-exclamation-triangle"></i>
+                    <div>Data di file melebihi kuota paket untuk mode yang ditandai <b>lebih</b>.
+                        <% if (isSuper) { %> Sebagai superadmin Anda dapat mencentang override kuota di bawah.
+                        <% } else { %> Upgrade paket terlebih dahulu, lalu kembali ke halaman ini (hasil analisis berlaku 2 jam).<% } %>
+                    </div>
+                </div>
+            <% } %>
+
+            <details style="margin-top:14px">
+                <summary>Catatan kompatibilitas &amp; perbaikan data otomatis</summary>
+                <ul style="font-size:13px;padding-left:18px;margin:8px 0">
+                    <li class="mig-num"><%= nf(w.typeFixes) %> nilai disesuaikan tipenya (mis. teks kosong di kolom angka/tanggal → kosong/NULL).</li>
+                    <li class="mig-num"><%= nf(w.orphanNull) %> referensi ke data yang sudah tidak ada dikosongkan.</li>
+                    <li class="mig-num"><%= nf(w.rowsSkipped) %> baris dilewati karena data induknya sudah tidak ada di file lama.</li>
+                    <li class="mig-num"><%= nf(w.cleared) %> referensi log/audit yang tidak bisa dipastikan dikosongkan.</li>
+                    <li class="mig-num"><%= nf(w.merged) %> baris digabung dengan data yang sudah ada (username/kode sama), contoh: akun admin pemilik.</li>
+                </ul>
+                <% const detail = [].concat(s.issues.orphanSkip || [], s.issues.requiredSkip || []); if (detail.length) { %>
+                    <div class="mig-scroll"><table class="mig-table"><thead><tr><th>Baris dilewati</th><th>Alasan</th><th class="r">Jumlah</th></tr></thead><tbody>
+                    <% detail.forEach(function (d) { %><tr><td><code><%= d.column %></code></td><td><%= d.note || 'induk tidak ada' %></td><td class="r"><%= nf(d.count) %></td></tr><% }) %>
+                    </tbody></table></div>
+                <% } %>
+                <% if ((s.skippedTables || []).length) { %>
+                    <p style="font-size:13px;margin:12px 0 4px"><b>Tabel yang sengaja tidak dibawa</b> (sesi login, antrean pesan/perintah, cache, artefak server lama):</p>
+                    <p class="mig-muted" style="font-size:12.5px;margin:0"><%= s.skippedTables.map(function (t) { return t.name + ' (' + nf(t.rows) + ')'; }).join(', ') %></p>
+                <% } %>
+                <% if ((s.unknownTables || []).length) { %>
+                    <p style="font-size:13px;margin:12px 0 4px"><b>Tabel tidak dikenal</b> (dilewati):</p>
+                    <p class="mig-muted" style="font-size:12.5px;margin:0"><%= s.unknownTables.map(function (t) { return t.name + ' (' + nf(t.rows) + ')'; }).join(', ') %></p>
+                <% } %>
+                <% if ((s.droppedColumns || []).length) { %>
+                    <p style="font-size:13px;margin:12px 0 4px"><b>Kolom versi lama yang tidak dipakai lagi</b> (dilewati):</p>
+                    <p class="mig-muted" style="font-size:12.5px;margin:0"><%= s.droppedColumns.map(function (d) { return d.table + ': ' + d.columns.join(', '); }).join(' · ') %></p>
+                <% } %>
+            </details>
+        </div>
+    </section>
+
+    <section class="mig-card">
+        <header><h2><i class="bi bi-play-circle"></i> Langkah 2 — Pilih mode &amp; jalankan</h2></header>
+        <div class="mig-body">
+            <form method="post" action="<%= base %>/jobs/<%= job.job_uuid %>/execute" id="mig-exec">
+                <label class="mig-mode">
+                    <input type="radio" name="mode" value="clean_replace" <%= s.existing.invoices > 0 || s.existing.customers > 0 ? '' : 'checked' %> required>
+                    <b>Bersihkan data awal &amp; impor penuh</b> <span class="mig-pill mig-pill-info">disarankan untuk workspace baru</span>
+                    <div class="mig-muted" style="font-size:12.5px;margin:4px 0 0 24px">Menghapus data uji coba di workspace ini (pelanggan, paket, router, invoice, dst.) lalu mengimpor seluruh isi file. Akun admin workspace, langganan SaaS, dan pengaturan tetap dipertahankan.
+                        Saat ini: <span class="mig-num"><%= nf(s.existing.customers) %></span> pelanggan, <span class="mig-num"><%= nf(s.existing.invoices) %></span> invoice.</div>
+                </label>
+                <label class="mig-mode">
+                    <input type="radio" name="mode" value="merge" <%= s.existing.invoices > 0 || s.existing.customers > 0 ? 'checked' : '' %>>
+                    <b>Gabungkan data baru</b>
+                    <div class="mig-muted" style="font-size:12.5px;margin:4px 0 0 24px">Menambahkan data dari file tanpa menghapus data yang ada. Data dengan username/kode/nomor invoice yang sama dianggap sudah ada dan tidak digandakan.</div>
+                </label>
+                <% if (s.needsSlugConfirm) { %>
+                    <div id="mig-confirm" style="margin:6px 0 12px">
+                        <label for="confirmSlug" style="font-size:13px;font-weight:600">Workspace ini sudah punya <span class="mig-num"><%= nf(s.existing.invoices) %></span> invoice. Untuk mode <i>bersihkan</i>, ketik ulang slug <code><%= workspaceSlug %></code>:</label>
+                        <input class="mig-input" id="confirmSlug" name="confirmSlug" autocomplete="off" spellcheck="false">
+                    </div>
+                <% } %>
+                <% if (isSuper) { %>
+                    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0 14px">
+                        <input type="checkbox" name="quotaOverride" value="1" style="margin-top:3px">
+                        <span>Override otomatis batas kuota workspace agar sesuai dengan data impor <span class="mig-muted">(custom quota dinaikkan secukupnya, tercatat di audit platform)</span></span>
+                    </label>
+                <% } %>
+                <div class="mig-alert mig-alert-info" style="font-size:12.5px"><i class="bi bi-shield-check"></i><div>Seluruh impor berjalan dalam satu transaksi database. Bila terjadi error di tengah jalan, semua perubahan dibatalkan dan workspace kembali seperti semula.</div></div>
+                <div class="mig-actions">
+                    <% if (!isSuper && q.exceeded.clean_replace.length && q.exceeded.merge.length) { %>
+                        <a class="<%= B.primary %>" href="<%= (links && links.subscription) || '#' %>"><i class="bi bi-arrow-up-circle"></i> Upgrade paket terlebih dahulu</a>
+                        <button type="submit" class="<%= B.secondary %>" disabled>Mulai migrasi sekarang</button>
+                    <% } else { %>
+                        <button type="submit" class="<%= B.primary %>" <%= blocked ? 'disabled' : '' %> id="mig-exec-btn"><i class="bi bi-play-fill"></i> Mulai migrasi sekarang</button>
+                    <% } %>
+                </div>
+            </form>
+            <form method="post" action="<%= base %>/jobs/<%= job.job_uuid %>/cancel" style="margin-top:10px">
+                <button type="submit" class="<%= B.secondary %> <%= B.sm %>"><i class="bi bi-x-lg"></i> Batalkan &amp; hapus file</button>
+            </form>
+        </div>
+    </section>
+    <% } %>
+
+    <% if (state === 'progress') { %>
+    <section class="mig-card" id="mig-progress" data-status-url="<%= base %>/jobs/<%= job.job_uuid %>/status">
+        <header><h2><i class="bi bi-arrow-repeat"></i> Migrasi berjalan</h2><span class="mig-muted" style="font-size:12.5px">Halaman diperbarui otomatis</span></header>
+        <div class="mig-body">
+            <div class="mig-bar" role="progressbar" aria-label="Kemajuan migrasi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="mig-bar"></span></div>
+            <div class="mig-num mig-muted" style="font-size:12.5px;margin-top:6px" id="mig-label" aria-live="polite">Memulai…</div>
+            <ol class="mig-tiers" id="mig-tiers">
+                <% tiers.forEach(function (t) { %><li data-tier="<%= t.n %>"><i class="bi bi-circle"></i><span>Tier <%= t.n %> — <%= t.label %> <span class="mig-muted" style="font-weight:400">· <%= t.hint %></span></span></li><% }) %>
+                <li data-tier="6"><i class="bi bi-circle"></i><span>Verifikasi akhir &amp; commit</span></li>
+            </ol>
+        </div>
+    </section>
+    <% } %>
+
+    <% if (state === 'done' && r) { %>
+    <section class="mig-card">
+        <header><h2><i class="bi bi-check2-circle" style="color:#15803d"></i> Migrasi selesai</h2><span class="mig-muted mig-num" style="font-size:12.5px"><%= r.mode === 'clean_replace' ? 'Bersihkan & impor penuh' : 'Gabungkan data' %> · <%= (r.durationMs / 1000).toFixed(1) %> dtk · <%= fmt(job.completed_at) %></span></header>
+        <div class="mig-body">
+            <% const tot = r.tables.reduce(function (a, t) { a.src += t.source; a.ins += t.inserted; a.mer += t.merged; a.skp += t.skipped + t.conflicts; return a; }, { src: 0, ins: 0, mer: 0, skp: 0 }); %>
+            <div class="mig-alert mig-alert-ok" role="status"><i class="bi bi-check-circle"></i>
+                <div class="mig-num"><b><%= nf(tot.ins) %></b> dari <%= nf(tot.src) %> baris berhasil masuk<% if (tot.mer) { %>, <%= nf(tot.mer) %> digabung dengan data yang sudah ada<% } %><% if (tot.skp) { %>, <%= nf(tot.skp) %> dilewati<% } %>.</div>
+            </div>
+            <% if (links) { %>
+            <div class="mig-alert mig-alert-info"><i class="bi bi-router"></i>
+                <div><b>Langkah berikutnya:</b> sesuaikan alamat IP / tunnel WireGuard MikroTik dan OLT Anda ke server SaaS ini, karena perangkat masih mengarah ke server lama. Buka <a href="<%= links.routers %>">Pengaturan Router</a> untuk mengecek koneksi tiap router.</div>
+            </div>
+            <div class="mig-actions" style="margin-bottom:16px">
+                <a class="<%= B.primary %>" href="<%= links.customers %>"><i class="bi bi-people"></i> Lihat daftar pelanggan</a>
+                <a class="<%= B.secondary %>" href="<%= links.routers %>"><i class="bi bi-hdd-network"></i> Pengaturan Router / WireGuard</a>
+            </div>
+            <% } %>
+            <details open>
+                <summary>Perbandingan jumlah baris SQLite → PostgreSQL</summary>
+                <div class="mig-scroll"><table class="mig-table">
+                    <thead><tr><th>Tabel</th><th>Tier</th><th class="r">SQLite</th><th class="r">Masuk</th><th class="r">Digabung</th><th class="r">Dilewati</th><th class="r">Total di workspace</th></tr></thead>
+                    <tbody>
+                    <% r.tables.filter(function (t) { return t.source > 0; }).forEach(function (t) { %>
+                        <tr><td><code><%= t.name %></code></td><td><%= t.tier %></td><td class="r"><%= nf(t.source) %></td><td class="r"><%= nf(t.inserted) %></td><td class="r"><%= nf(t.merged) %></td><td class="r"><%= nf(t.skipped + t.conflicts) %></td><td class="r"><%= t.after === null ? '—' : nf(t.after) %></td></tr>
+                    <% }) %>
+                    </tbody>
+                </table></div>
+            </details>
+        </div>
+    </section>
+    <% } %>
+
+    <% if ((jobs || []).length) { %>
+    <section class="mig-card">
+        <header><h2><i class="bi bi-clock-history"></i> Riwayat migrasi</h2></header>
+        <div class="mig-scroll"><table class="mig-table">
+            <thead><tr><th>Waktu</th><th>Oleh</th><th>Mode</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <% jobs.forEach(function (j) { const st = STATUS[j.status] || [j.status, 'neutral']; %>
+                <tr>
+                    <td class="mig-num"><%= fmt(j.created_at) %></td>
+                    <td><%= j.initiated_by_role === 'superadmin' ? 'Tim platform' : 'Admin workspace' %></td>
+                    <td><%= j.mode === 'clean_replace' ? 'Bersihkan & impor' : j.mode === 'merge' ? 'Gabungkan' : '—' %></td>
+                    <td><span class="mig-pill mig-pill-<%= st[1] %>"><%= st[0] %></span></td>
+                    <td><a href="<%= base %>?job=<%= j.job_uuid %>">Lihat</a></td>
+                </tr>
+            <% }) %>
+            </tbody>
+        </table></div>
+    </section>
+    <% } %>
+</div>
+
+<script>
+(function () {
+    var drop = document.getElementById('mig-drop');
+    if (drop) {
+        var input = drop.querySelector('input[type=file]');
+        var label = document.getElementById('mig-file');
+        input.addEventListener('change', function () { label.textContent = input.files[0] ? input.files[0].name + ' · ' + (input.files[0].size / 1048576).toFixed(1) + ' MB' : ''; });
+        ['dragenter', 'dragover'].forEach(function (e) { drop.addEventListener(e, function () { drop.classList.add('is-over'); }); });
+        ['dragleave', 'drop'].forEach(function (e) { drop.addEventListener(e, function () { drop.classList.remove('is-over'); }); });
+        document.getElementById('mig-upload').addEventListener('submit', function () {
+            document.getElementById('mig-upload-btn').disabled = true;
+            document.getElementById('mig-upload-wait').hidden = false;
+        });
+    }
+    var exec = document.getElementById('mig-exec');
+    if (exec) {
+        var confirmBox = document.getElementById('mig-confirm');
+        var sync = function () {
+            var m = exec.querySelector('input[name=mode]:checked');
+            if (confirmBox) confirmBox.hidden = !(m && m.value === 'clean_replace');
+        };
+        exec.addEventListener('change', sync);
+        sync();
+        exec.addEventListener('submit', function (ev) {
+            var m = exec.querySelector('input[name=mode]:checked');
+            if (m && m.value === 'clean_replace' && !window.confirm('Data lama di workspace ini (selain akun admin) akan dihapus lalu diganti isi file. Lanjutkan?')) { ev.preventDefault(); return; }
+            var b = document.getElementById('mig-exec-btn');
+            if (b) b.disabled = true;
+        });
+    }
+    var box = document.getElementById('mig-progress');
+    if (box) {
+        var bar = document.getElementById('mig-bar');
+        var lbl = document.getElementById('mig-label');
+        var tiers = document.querySelectorAll('#mig-tiers li');
+        var maxTier = 0;
+        var PHASE = { integrity: 'Memeriksa integritas file', allocate: 'Menyiapkan pemetaan id', clean: 'Membersihkan data awal', verify: 'Verifikasi akhir', start: 'Memulai' };
+        var paint = function (p) {
+            if (!p) return;
+            var pct = p.totalRows ? Math.min(99, Math.round((p.doneRows || 0) / p.totalRows * 100)) : 2;
+            if (p.phase === 'verify') { pct = 99; maxTier = 6; }
+            else if (p.tier) maxTier = Math.max(maxTier, p.tier);
+            bar.style.width = pct + '%';
+            bar.parentNode.setAttribute('aria-valuenow', String(pct));
+            lbl.textContent = (p.phase === 'import' ? 'Mengimpor ' + p.table : (p.message || PHASE[p.phase] || 'Memproses')) + (p.totalRows ? ' · ' + (p.doneRows || 0).toLocaleString('id-ID') + ' / ' + p.totalRows.toLocaleString('id-ID') + ' baris' : '');
+            tiers.forEach(function (li) {
+                var n = Number(li.getAttribute('data-tier'));
+                li.className = n < maxTier ? 'is-done' : n === maxTier ? 'is-on' : '';
+                li.querySelector('i').className = n < maxTier ? 'bi bi-check-circle-fill' : n === maxTier ? 'bi bi-arrow-right-circle' : 'bi bi-circle';
+            });
+        };
+        var poll = function () {
+            fetch(box.getAttribute('data-status-url'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d || !d.success) return setTimeout(poll, 3000);
+                    if (d.status !== 'running' && d.status !== 'analyzing') return window.location.reload();
+                    paint(d.progress);
+                    setTimeout(poll, 1200);
+                })
+                .catch(function () { setTimeout(poll, 3000); });
+        };
+        poll();
+    }
+})();
+</script>

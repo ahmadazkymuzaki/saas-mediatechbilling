@@ -203,4 +203,24 @@ router.post('/domains/reserved', handle(async (req, res) => {
     res.redirect(303, '/superadmin/domains');
 }, '/superadmin/domains'));
 
+// ===== Import SQLite (billing.db) ke workspace — wizard bersama dengan /admin/settings/migrate-sqlite =====
+// RBAC: tenants.manage (baca & tulis), lihat services/saas/superadminRbac.js. Superadmin boleh override kuota.
+router.use(
+    '/tenants/:id/import-sqlite',
+    tenantParam,
+    require('../sqliteImportWizardRouter').createWizardRouter({
+        tenantId: (req) => req.params.id,
+        actor: (req) => ({ role: 'superadmin', ...actor(req) }),
+        baseUrl: (req) => `/superadmin/tenants/${req.params.id}/import-sqlite`,
+        render: async (req, res, data) => {
+            const { runAsPlatform } = require('../../services/tenantContext');
+            const r = await runAsPlatform(() =>
+                require('../../services/pgPool').query('SELECT id, slug, name FROM public.tenants WHERE id = $1', [req.params.id])
+            );
+            if (!r.rows[0]) return res.status(404).render('platform/superadmin/not-found', { active: '', flash: null });
+            return view(req, res, 'tenant-import', { tenant: r.rows[0], ...data, active: 'tenants' });
+        },
+    })
+);
+
 module.exports = router;

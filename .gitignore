@@ -112,6 +112,7 @@ scratch_archive/
 storage/tenants/
 storage/platform-backups/
 storage/platform-uploads/
+storage/tmp-migrations/
 
 # Folder sampah hasil rapikan (lihat _sampah/<tanggal>/MANIFEST.txt)
 _sampah/

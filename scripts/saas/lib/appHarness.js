@@ -93,7 +93,7 @@ function makeClient(port) {
         if (!jars.has(host)) jars.set(host, new Map());
         return jars.get(host);
     };
-    function request(method, host, urlPath, { form, json, headers = {}, accept = 'application/json' } = {}) {
+    function request(method, host, urlPath, { form, json, multipart, headers = {}, accept = 'application/json' } = {}) {
         return new Promise((resolve, reject) => {
             let data = null;
             const h = { Host: `${host}:${port}`, Accept: accept, ...headers };
@@ -104,6 +104,20 @@ function makeClient(port) {
             } else if (json) {
                 data = JSON.stringify(json);
                 h['Content-Type'] = 'application/json';
+            } else if (multipart) {
+                // multipart: { fields: { k: v }, files: { field: { filename, content: Buffer } } }
+                const boundary = `----mt${Date.now().toString(16)}`;
+                const parts = [];
+                for (const [k, v] of Object.entries(multipart.fields || {})) {
+                    parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`));
+                }
+                for (const [k, f] of Object.entries(multipart.files || {})) {
+                    parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"; filename="${f.filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`));
+                    parts.push(f.content, Buffer.from('\r\n'));
+                }
+                parts.push(Buffer.from(`--${boundary}--\r\n`));
+                data = Buffer.concat(parts);
+                h['Content-Type'] = `multipart/form-data; boundary=${boundary}`;
             }
             if (accept.includes('json')) h['X-Requested-With'] = 'XMLHttpRequest';
             if (data) h['Content-Length'] = Buffer.byteLength(data);

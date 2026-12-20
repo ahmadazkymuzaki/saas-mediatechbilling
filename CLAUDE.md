@@ -97,6 +97,7 @@ Format: Domain · Route masuk · Service/config inti · Direktori view. (Indeks 
 | Digital Signature (TTE/PAdES) | `routes/adminDigitalSignature.js`, `routes/publicPki.js`, `routes/publicVerifyPdf.js` | `services/pdfSignService.js`, `services/digitalSignature/digitalSignatureService.js` | `views/admin/digital-signature` |
 | Teknisi & gangguan | `routes/technicianDashboard.js`, `routes/adminTechnicians.js`, `routes/troubleReport.js` | `routes/technicianAuth.js`, `config/troubleReport.js` | `views/technician` |
 | Mini-CMS tenant (`/`) | `routes/public.js`, `routes/adminCMS.js` | `config/corporateWebsite.js`, `config/seoLanding.js` | `views/public`, `views/admin/cms` |
+| Migrasi SQLite → workspace | `routes/adminSqliteMigration.js` (`/admin/settings/migrate-sqlite`), `routes/superadmin/tenants.js` (`/superadmin/tenants/:id/import-sqlite`), `routes/sqliteImportWizardRouter.js` | `services/saasSqliteImporterService.js`, `services/saas/sqliteImport/relationRegistry.js`, worker `scripts/saas/sqlite-workspace-import-worker.js` | `views/partials/saas`, `views/admin/saas` |
 
 ## 8. Kapan membaca apa (`docs/ai-context/`)
 - `01-tenancy-auth-and-routing.md` — sebelum menyentuh `app.js`, middleware, login/sesi 8 portal, `tenantContext`, kuota, settings terenkripsi, storage tenant, batas tenant vs superadmin.

@@ -110,14 +110,14 @@ test('error satu tenant tidak menghentikan tenant lain; forEachTenant mengikuti 
     assert.strictEqual(minePart.find((r) => r.tenant === B.slug).result, B.id);
 });
 
-test('InvoiceScheduler mode SaaS: 8 job per tenant terdaftar, tanpa cron global', async () => {
+test('InvoiceScheduler mode SaaS: 9 job per tenant terdaftar, tanpa cron global', async () => {
     const before = new Set(orch._jobs.keys());
     const scheduler = require('../../config/scheduler');
     orch.stop();
     const names = [...orch._jobs.keys()].filter((n) => !before.has(n));
     assert.deepStrictEqual(names.sort(), [
         'broadcast_granular', 'monthly_invoice_generation', 'monthly_reset', 'monthly_summary',
-        'payment_reminders', 'service_restoration', 'service_suspension', 'voucher_cleanup',
+        'payment_reminders', 'service_restoration', 'service_suspension', 'sqlite_import_cleanup', 'voucher_cleanup',
     ]);
     assert.deepStrictEqual(Object.keys(scheduler.jobs), []);
     assert.deepStrictEqual(Object.keys(scheduler.staticJobs), []);

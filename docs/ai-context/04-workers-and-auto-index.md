@@ -41,7 +41,7 @@ Dihasilkan `npm run ai:map` dari kode; jangan edit manual. Bagian A = urutan mou
 <!-- AUTO-GENERATED-START -->
 > Dibuat otomatis oleh `npm run ai:map` (scripts/update-ai-map.js). **Jangan edit manual** — perubahan di antara penanda akan ditimpa.
 
-Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 worker `startTenantWorker` · 9 job cron orkestrator · 16 file migrasi · 264 tabel.
+Ringkasan: 153 mount `app.use` · 128 file routes/ · 209 file services/ · 18 worker `startTenantWorker` · 10 job cron orkestrator · 17 file migrasi · 265 tabel.
 
 ### A. Mount rute di `app.js` (urutan = urutan eksekusi)
 
@@ -85,120 +85,121 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | 580 | `/admin/subscription` | noCache, blockTechnicianAccess, adminAuth | `routes/adminSubscription` |
 | 581 | `/admin/workspace-export` | noCache, blockTechnicianAccess, adminAuth | `routes/adminWorkspaceExport` |
 | 582 | `/admin/platform-support` | noCache, blockTechnicianAccess, adminAuth | `routes/adminPlatformSupport` |
-| 592 | `/admin/modem-proxy` | - | `routes/adminModemProxy` |
-| 596 | `/admin` | noCache, blockTechnicianAccess | `routes/adminDashboard` |
-| 600 | `/admin/finance` | noCache, blockTechnicianAccess | `routes/adminFinance` |
-| 603 | `/admin` | blockTechnicianAccess | `routes/adminAcsLite` |
-| 609 | `/admin` | blockTechnicianAccess | `routes/adminMappingNew` |
-| 610 | `/admin` | blockTechnicianAccess | `routes/adminMapLayers` |
-| 611 | `/admin` | blockTechnicianAccess | `routes/adminGis` |
-| 614 | `/gis` | - | `routes/gisMapPage` |
-| 619 | `/api/gis/google-earth` | - | `routes/gisPublic` |
-| 624 | `/api/gis` | blockTechnicianAccess | `routes/gisApi` |
-| 634 | `/admin` | blockTechnicianAccess | `routes/adminMikrotik` |
-| 635 | `/admin` | blockTechnicianAccess | `routes/adminMikrotikBackup` |
-| 639 | `/admin/hotspot` | blockTechnicianAccess | `routes/adminHotspot` |
-| 644 | `/admin/digital-signature` | noCache, blockTechnicianAccess, adminAuth | `routes/adminDigitalSignature` |
-| 650 | `(global)` | noCache | `middleware/saasPlatformOperationGuard` |
-| 655 | `/admin/settings` | noCache, blockTechnicianAccess, adminAuth | `routes/adminSetting` |
-| 659 | `/admin/bot-replies` | noCache, blockTechnicianAccess, adminAuth | `routes/admin/botReplies` |
-| 663 | `/api` | - | `routes/mikrotikBackupReceiver` |
-| 670 | `/admin/update` | blockTechnicianAccess, adminAuth | `routes/adminUpdate` |
-| 671 | `/admin/apk-builder` | noCache, blockTechnicianAccess | `routes/adminApkBuilder` |
-| 672 | `/admin/backup-restore` | noCache, blockTechnicianAccess | `routes/adminBackupRestore` |
-| 673 | `/admin/oauth-management` | noCache, blockTechnicianAccess | `routes/adminOAuthManagement` |
-| 677 | `/admin/config` | noCache, blockTechnicianAccess | `routes/configValidation` |
-| 681 | `/admin/trouble` | blockTechnicianAccess, adminAuth | `routes/adminTroubleReport` |
-| 687 | `/admin/billing` | noCache, blockTechnicianAccess, adminAuth | `routes/registrationForm` |
-| 689 | `/admin/billing` | noCache, blockTechnicianAccess, adminAuth | `routes/adminCustomerSummary` |
-| 692 | `/admin/billing/megadata-migration` | noCache, blockTechnicianAccess, adminAuth | `routes/megadataMigration` |
-| 693 | `/admin/billing` | noCache, blockTechnicianAccess, adminAuth | `routes/adminBilling` |
-| 697 | `/admin/installations` | blockTechnicianAccess, adminAuth | `routes/adminInstallationJobs` |
-| 701 | `/admin/technicians` | blockTechnicianAccess, adminAuth | `routes/adminTechnicians` |
-| 705 | `/agent` | - | `routes/agentAuth` |
-| 709 | `/agent` | noCache | `routes/agent` |
-| 713 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminAgents` |
-| 717 | `/admin/sync` | blockTechnicianAccess | `routes/adminSync` |
-| 721 | `/admin/voucher` | blockTechnicianAccess, adminAuth | `routes/adminVoucherSales` |
-| 725 | `/admin/voucher-pricing` | blockTechnicianAccess, adminAuth | `routes/adminVoucherPricing` |
-| 736 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminCableNetwork` |
-| 737 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsCables` |
-| 738 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsSplicing` |
-| 739 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsSplitters` |
-| 740 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsTrace` |
-| 741 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsOutages` |
-| 742 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsGis` |
-| 743 | `/technician/fnms` | - | `routes/technicianFnms` |
-| 747 | `/admin/collectors` | noCache, blockTechnicianAccess | `routes/adminCollectors` |
-| 751 | `/admin/inventory` | noCache, blockTechnicianAccess | `routes/adminInventory` |
-| 755 | `/admin/auth-history` | blockTechnicianAccess, adminAuth | `routes/adminAuthHistory` |
-| 763 | `/admin/network` | blockTechnicianAccess, adminAuth | `routes/adminOlt` |
-| 764 | `/admin/network` | blockTechnicianAccess, adminAuth | `routes/adminTraffic` |
-| 765 | `/admin/whatsapp/billing-broadcast` | noCache, blockTechnicianAccess, adminAuth | `routes/adminWhatsAppBroadcast` |
-| 766 | `/admin/push` | noCache, blockTechnicianAccess, adminAuth | `routes/adminPushBroadcast` |
-| 767 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminWhatsAppChats` |
-| 768 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminPppoeDowntime` |
-| 772 | `/admin/network/ap` | blockTechnicianAccess, adminAuth | `routes/adminAccessPoint` |
-| 776 | `/admin/layanan/coverage` | blockTechnicianAccess, adminAuth | `routes/adminCoverageArea` |
-| 780 | `/admin/layanan/packages` | blockTechnicianAccess, adminAuth | `routes/adminPackage` |
-| 787 | `/admin` | blockTechnicianAccess | `routes/adminCMS` |
-| 788 | `/admin` | blockTechnicianAccess | `routes/adminCmsEditor` |
-| 789 | `/admin` | blockTechnicianAccess | `routes/adminCmsProducts` |
-| 790 | `/admin/hris` | blockTechnicianAccess, adminAuth | `routes/adminHris` |
-| 797 | `/` | - | `routes/public` |
-| 801 | `/` | - | `routes/publicVerifyPdf` |
-| 805 | `/api/nms` | blockTechnicianAccess, adminAuth | `routes/api/nms` |
-| 809 | `/api/webhook` | - | `routes/mikrotikWebhook` |
-| 813 | `/api` | - | `routes/api/checkCoverage` |
-| 817 | `/admin/cache` | noCache, blockTechnicianAccess | `routes/cacheManagement` |
-| 821 | `/admin/monitoring` | blockTechnicianAccess, adminAuth | `routes/adminMonitoring` |
-| 826 | `/api/fcm` | noCache | `routes/fcmClientRoutes` |
-| 827 | `/admin/fcm-management` | noCache, blockTechnicianAccess | `routes/adminFcmManagement` |
-| 828 | `/admin/monitoring-center/fcm` | noCache, blockTechnicianAccess | `routes/adminFcmManagement` |
-| 832 | `/admin/monitoring-center` | noCache, blockTechnicianAccess, adminAuth | `routes/adminMonitoringCenter` |
-| 838 | `/admin/notifications` | blockTechnicianAccess, adminAuth | `routes/adminNotifications` |
-| 842 | `/admin/broadcast` | blockTechnicianAccess, adminAuth | `routes/admin/broadcast` |
-| 846 | `/admin/routers` | blockTechnicianAccess, adminAuth | `routes/admin/routers` |
-| 850 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminMutasi` |
-| 854 | `/admin/security` | noCache, blockTechnicianAccess, adminAuth | `routes/adminSecurity` |
-| 856 | `/admin/email` | noCache, blockTechnicianAccess, adminAuth | `routes/adminEmail` |
-| 860 | `/admin/users` | noCache, blockTechnicianAccess, adminAuth | `routes/adminUsers` |
-| 864 | `/payment` | - | `routes/payment` |
-| 868 | `/test/trouble` | blockTechnicianAccess, adminAuth | `routes/testTroubleReport` |
-| 872 | `/customer/trouble` | - | `routes/troubleReport` |
-| 876 | `/voucher` | - | `routes/publicVoucher` |
-| 880 | `/tools` | - | `routes/publicTools` |
-| 884 | `/api/speedtest` | - | `routes/speedtest` |
-| 892 | `/status` | - | `routes/publicStatus` |
-| 896 | `/` | - | `routes/publicRegistration` |
-| 902 | `/` | - | `routes/publicHub` |
-| 905 | `/webhook/voucher` | - | `routes/publicVoucher` |
-| 909 | `/api` | - | `routes/apiDashboard` |
-| 913 | `/api/diagnostics` | - | `routes/apiDiagnostics` |
-| 917 | `/api/customers` | - | `routes/ocrRoutes` |
-| 1014 | `(global)` | - | `(handler inline)` |
-| 1032 | `/` | - | `routes/staticIcons` |
-| 1038 | `/customer` | noCache | `routes/registrationForm` |
-| 1040 | `/customer` | noCache | `routes/customerPortal` |
-| 1044 | `/employee` | - | `routes/employee` |
-| 1048 | `/customer/auth` | - | `routes/customerAuthGoogle` |
-| 1052 | `/customer/billing` | - | `routes/customerBilling` |
-| 1060 | `/technician` | - | `routes/technicianAuth` |
-| 1062 | `/teknisi` | - | `routes/technicianAuth` |
-| 1066 | `/technician` | - | `routes/technicianDashboard` |
-| 1068 | `/teknisi` | - | `routes/technicianDashboard` |
-| 1072 | `/technician` | - | `routes/technicianCableNetwork` |
-| 1074 | `/teknisi` | - | `routes/technicianCableNetwork` |
-| 1082 | `/cashier` | noCache | `routes/cashierAuth` |
-| 1086 | `/cashier` | noCache | `routes/cashierDashboard` |
-| 1090 | `/admin/cashiers` | noCache, blockTechnicianAccess, adminAuth | `routes/adminCashiers` |
-| 1104 | `/admin/isolir-portal` | noCache, blockTechnicianAccess, adminAuth | `routes/adminIsolirPortal` |
-| 1224 | `/collector` | - | `routes/collectorAuth` |
-| 1228 | `/collector` | noCache | `routes/collectorDashboard` |
-| 1232 | `/api/version` | - | `routes/versionCheck` |
-| 1257 | `(global)` | - | `(handler inline)` |
-| 1281 | `(global)` | - | `(handler inline)` |
-| 1628 | `(global)` | - | `errorHandler` |
+| 583 | `/admin/settings/migrate-sqlite` | noCache, blockTechnicianAccess, adminAuth | `routes/adminSqliteMigration` |
+| 593 | `/admin/modem-proxy` | - | `routes/adminModemProxy` |
+| 597 | `/admin` | noCache, blockTechnicianAccess | `routes/adminDashboard` |
+| 601 | `/admin/finance` | noCache, blockTechnicianAccess | `routes/adminFinance` |
+| 604 | `/admin` | blockTechnicianAccess | `routes/adminAcsLite` |
+| 610 | `/admin` | blockTechnicianAccess | `routes/adminMappingNew` |
+| 611 | `/admin` | blockTechnicianAccess | `routes/adminMapLayers` |
+| 612 | `/admin` | blockTechnicianAccess | `routes/adminGis` |
+| 615 | `/gis` | - | `routes/gisMapPage` |
+| 620 | `/api/gis/google-earth` | - | `routes/gisPublic` |
+| 625 | `/api/gis` | blockTechnicianAccess | `routes/gisApi` |
+| 635 | `/admin` | blockTechnicianAccess | `routes/adminMikrotik` |
+| 636 | `/admin` | blockTechnicianAccess | `routes/adminMikrotikBackup` |
+| 640 | `/admin/hotspot` | blockTechnicianAccess | `routes/adminHotspot` |
+| 645 | `/admin/digital-signature` | noCache, blockTechnicianAccess, adminAuth | `routes/adminDigitalSignature` |
+| 651 | `(global)` | noCache | `middleware/saasPlatformOperationGuard` |
+| 656 | `/admin/settings` | noCache, blockTechnicianAccess, adminAuth | `routes/adminSetting` |
+| 660 | `/admin/bot-replies` | noCache, blockTechnicianAccess, adminAuth | `routes/admin/botReplies` |
+| 664 | `/api` | - | `routes/mikrotikBackupReceiver` |
+| 671 | `/admin/update` | blockTechnicianAccess, adminAuth | `routes/adminUpdate` |
+| 672 | `/admin/apk-builder` | noCache, blockTechnicianAccess | `routes/adminApkBuilder` |
+| 673 | `/admin/backup-restore` | noCache, blockTechnicianAccess | `routes/adminBackupRestore` |
+| 674 | `/admin/oauth-management` | noCache, blockTechnicianAccess | `routes/adminOAuthManagement` |
+| 678 | `/admin/config` | noCache, blockTechnicianAccess | `routes/configValidation` |
+| 682 | `/admin/trouble` | blockTechnicianAccess, adminAuth | `routes/adminTroubleReport` |
+| 688 | `/admin/billing` | noCache, blockTechnicianAccess, adminAuth | `routes/registrationForm` |
+| 690 | `/admin/billing` | noCache, blockTechnicianAccess, adminAuth | `routes/adminCustomerSummary` |
+| 693 | `/admin/billing/megadata-migration` | noCache, blockTechnicianAccess, adminAuth | `routes/megadataMigration` |
+| 694 | `/admin/billing` | noCache, blockTechnicianAccess, adminAuth | `routes/adminBilling` |
+| 698 | `/admin/installations` | blockTechnicianAccess, adminAuth | `routes/adminInstallationJobs` |
+| 702 | `/admin/technicians` | blockTechnicianAccess, adminAuth | `routes/adminTechnicians` |
+| 706 | `/agent` | - | `routes/agentAuth` |
+| 710 | `/agent` | noCache | `routes/agent` |
+| 714 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminAgents` |
+| 718 | `/admin/sync` | blockTechnicianAccess | `routes/adminSync` |
+| 722 | `/admin/voucher` | blockTechnicianAccess, adminAuth | `routes/adminVoucherSales` |
+| 726 | `/admin/voucher-pricing` | blockTechnicianAccess, adminAuth | `routes/adminVoucherPricing` |
+| 737 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminCableNetwork` |
+| 738 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsCables` |
+| 739 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsSplicing` |
+| 740 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsSplitters` |
+| 741 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsTrace` |
+| 742 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsOutages` |
+| 743 | `/admin/cable-network` | blockTechnicianAccess, adminAuth | `routes/adminFnmsGis` |
+| 744 | `/technician/fnms` | - | `routes/technicianFnms` |
+| 748 | `/admin/collectors` | noCache, blockTechnicianAccess | `routes/adminCollectors` |
+| 752 | `/admin/inventory` | noCache, blockTechnicianAccess | `routes/adminInventory` |
+| 756 | `/admin/auth-history` | blockTechnicianAccess, adminAuth | `routes/adminAuthHistory` |
+| 764 | `/admin/network` | blockTechnicianAccess, adminAuth | `routes/adminOlt` |
+| 765 | `/admin/network` | blockTechnicianAccess, adminAuth | `routes/adminTraffic` |
+| 766 | `/admin/whatsapp/billing-broadcast` | noCache, blockTechnicianAccess, adminAuth | `routes/adminWhatsAppBroadcast` |
+| 767 | `/admin/push` | noCache, blockTechnicianAccess, adminAuth | `routes/adminPushBroadcast` |
+| 768 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminWhatsAppChats` |
+| 769 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminPppoeDowntime` |
+| 773 | `/admin/network/ap` | blockTechnicianAccess, adminAuth | `routes/adminAccessPoint` |
+| 777 | `/admin/layanan/coverage` | blockTechnicianAccess, adminAuth | `routes/adminCoverageArea` |
+| 781 | `/admin/layanan/packages` | blockTechnicianAccess, adminAuth | `routes/adminPackage` |
+| 788 | `/admin` | blockTechnicianAccess | `routes/adminCMS` |
+| 789 | `/admin` | blockTechnicianAccess | `routes/adminCmsEditor` |
+| 790 | `/admin` | blockTechnicianAccess | `routes/adminCmsProducts` |
+| 791 | `/admin/hris` | blockTechnicianAccess, adminAuth | `routes/adminHris` |
+| 798 | `/` | - | `routes/public` |
+| 802 | `/` | - | `routes/publicVerifyPdf` |
+| 806 | `/api/nms` | blockTechnicianAccess, adminAuth | `routes/api/nms` |
+| 810 | `/api/webhook` | - | `routes/mikrotikWebhook` |
+| 814 | `/api` | - | `routes/api/checkCoverage` |
+| 818 | `/admin/cache` | noCache, blockTechnicianAccess | `routes/cacheManagement` |
+| 822 | `/admin/monitoring` | blockTechnicianAccess, adminAuth | `routes/adminMonitoring` |
+| 827 | `/api/fcm` | noCache | `routes/fcmClientRoutes` |
+| 828 | `/admin/fcm-management` | noCache, blockTechnicianAccess | `routes/adminFcmManagement` |
+| 829 | `/admin/monitoring-center/fcm` | noCache, blockTechnicianAccess | `routes/adminFcmManagement` |
+| 833 | `/admin/monitoring-center` | noCache, blockTechnicianAccess, adminAuth | `routes/adminMonitoringCenter` |
+| 839 | `/admin/notifications` | blockTechnicianAccess, adminAuth | `routes/adminNotifications` |
+| 843 | `/admin/broadcast` | blockTechnicianAccess, adminAuth | `routes/admin/broadcast` |
+| 847 | `/admin/routers` | blockTechnicianAccess, adminAuth | `routes/admin/routers` |
+| 851 | `/admin` | blockTechnicianAccess, adminAuth | `routes/adminMutasi` |
+| 855 | `/admin/security` | noCache, blockTechnicianAccess, adminAuth | `routes/adminSecurity` |
+| 857 | `/admin/email` | noCache, blockTechnicianAccess, adminAuth | `routes/adminEmail` |
+| 861 | `/admin/users` | noCache, blockTechnicianAccess, adminAuth | `routes/adminUsers` |
+| 865 | `/payment` | - | `routes/payment` |
+| 869 | `/test/trouble` | blockTechnicianAccess, adminAuth | `routes/testTroubleReport` |
+| 873 | `/customer/trouble` | - | `routes/troubleReport` |
+| 877 | `/voucher` | - | `routes/publicVoucher` |
+| 881 | `/tools` | - | `routes/publicTools` |
+| 885 | `/api/speedtest` | - | `routes/speedtest` |
+| 893 | `/status` | - | `routes/publicStatus` |
+| 897 | `/` | - | `routes/publicRegistration` |
+| 903 | `/` | - | `routes/publicHub` |
+| 906 | `/webhook/voucher` | - | `routes/publicVoucher` |
+| 910 | `/api` | - | `routes/apiDashboard` |
+| 914 | `/api/diagnostics` | - | `routes/apiDiagnostics` |
+| 918 | `/api/customers` | - | `routes/ocrRoutes` |
+| 1015 | `(global)` | - | `(handler inline)` |
+| 1033 | `/` | - | `routes/staticIcons` |
+| 1039 | `/customer` | noCache | `routes/registrationForm` |
+| 1041 | `/customer` | noCache | `routes/customerPortal` |
+| 1045 | `/employee` | - | `routes/employee` |
+| 1049 | `/customer/auth` | - | `routes/customerAuthGoogle` |
+| 1053 | `/customer/billing` | - | `routes/customerBilling` |
+| 1061 | `/technician` | - | `routes/technicianAuth` |
+| 1063 | `/teknisi` | - | `routes/technicianAuth` |
+| 1067 | `/technician` | - | `routes/technicianDashboard` |
+| 1069 | `/teknisi` | - | `routes/technicianDashboard` |
+| 1073 | `/technician` | - | `routes/technicianCableNetwork` |
+| 1075 | `/teknisi` | - | `routes/technicianCableNetwork` |
+| 1083 | `/cashier` | noCache | `routes/cashierAuth` |
+| 1087 | `/cashier` | noCache | `routes/cashierDashboard` |
+| 1091 | `/admin/cashiers` | noCache, blockTechnicianAccess, adminAuth | `routes/adminCashiers` |
+| 1105 | `/admin/isolir-portal` | noCache, blockTechnicianAccess, adminAuth | `routes/adminIsolirPortal` |
+| 1225 | `/collector` | - | `routes/collectorAuth` |
+| 1229 | `/collector` | noCache | `routes/collectorDashboard` |
+| 1233 | `/api/version` | - | `routes/versionCheck` |
+| 1258 | `(global)` | - | `(handler inline)` |
+| 1282 | `(global)` | - | `(handler inline)` |
+| 1629 | `(global)` | - | `errorHandler` |
 
 ### B. File `routes/` (jumlah handler HTTP · service yang di-require)
 
@@ -257,6 +258,7 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `routes/adminPushBroadcast.js` | 6 | `database`, `userNotificationService` |
 | `routes/adminSecurity.js` | 20 | `auditService`, `backupService`, `authSecurityService`, `database`, `userManagementService`, `quotaGuardService` |
 | `routes/adminSetting.js` | 44 | `dbConnection`, `auditService`, `database`, `whatsappOutboundQueue`, `fcmService`, `dbService` +2 |
+| `routes/adminSqliteMigration.js` | 0 |  |
 | `routes/adminSubscription.js` | 10 | `quotaGuardService`, `saas/saasBillingService`, `saas/customDomainService`, `pgPool`, `tenantContext`, `saas/platformSettingsService` +2 |
 | `routes/adminSync.js` | 8 | `mikrotikSync`, `dbService` |
 | `routes/adminTechnicians.js` | 10 | `database`, `userManagementService` |
@@ -313,6 +315,7 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `routes/saasPublic.js` | 14 | `tenantContext`, `tenantProvisioningService`, `saas/platformAuthService`, `saas/platformRateLimit`, `pgPool`, `saas/platformSettingsService` +2 |
 | `routes/saasTenantSso.js` | 2 | `auditService`, `saas/platformAuthService`, `pgPool` |
 | `routes/speedtest.js` | 5 |  |
+| `routes/sqliteImportWizardRouter.js` | 5 | `saasSqliteImporterService` |
 | `routes/staticIcons.js` | 3 |  |
 | `routes/superadmin.js` | 1 | `saas/superadminService`, `saas/superadminInsightsService`, `saas/systemHealthService` |
 | `routes/superadminAuth.js` | 5 | `saas/platformAuthService`, `saas/platformRateLimit`, `saas/superadminTeamService`, `saas/superadminRbac` |
@@ -321,7 +324,7 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `routes/superadmin/settings.js` | 7 | `saas/platformSettingsService`, `saas/platformNotifier`, `saas/platformMailer` |
 | `routes/superadmin/support.js` | 11 | `saas/supportService`, `saas/broadcastService`, `saas/platformNotifier`, `saas/superadminTeamService`, `saas/platformMailer` |
 | `routes/superadmin/system.js` | 22 | `saas/systemHealthService`, `saas/dbBackupService`, `saas/appUpdateService`, `saas/platformSettingsService`, `saas/superadminTeamService`, `saas/superadminRbac` +2 |
-| `routes/superadmin/tenants.js` | 19 | `saas/superadminService`, `saas/superadminInsightsService`, `saas/saasBillingService`, `saas/platformAuthService`, `tenantProvisioningService`, `quotaGuardService` +5 |
+| `routes/superadmin/tenants.js` | 19 | `saas/superadminService`, `saas/superadminInsightsService`, `saas/saasBillingService`, `saas/platformAuthService`, `tenantProvisioningService`, `quotaGuardService` +6 |
 | `routes/technicianAuth.js` | 9 | `dbService`, `auditService`, `email/otp`, `authHistoryService`, `email/settings`, `fcmDeviceService` |
 | `routes/technicianCableNetwork.js` | 14 | `dbConnection` |
 | `routes/technicianDashboard.js` | 60 | `dbConnection`, `saas/tenantStorage`, `userNotificationService`, `coverageAreaService`, `adminNotificationService`, `database` +6 |
@@ -491,6 +494,7 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `services/registrationDraftService.js` | `DRAFT_UPLOAD_DIR`, `draftUploadDir`, `ALLOWED_UPLOAD_FIELDS`, `encryptPayload`, `decryptPayload`, `getOwnerContext`, `getActiveDraft`, `getOwnedDraftRow` +11 |
 | `services/registrationFormService.js` | `getRegistrationForm`, `generateOnRegistration`, `listVersions`, `loadFormData`, `resolveCustomerId`, `buildRegNumber`, `computeDataHash`, `renderPdfBuffer` +8 |
 | `services/registrationValidationService.js` | `isTruthyFlag`, `validateStep1`, `validateStep2`, `validateStep3`, `validateStep4`, `validateRegistrationStep` |
+| `services/saasSqliteImporterService.js` | `uploadMiddleware`, `analyzeUpload`, `startExecute`, `getJob`, `listJobs`, `cancelJob`, `sweepExpired`, `sweepOrphanDirs` +7 |
 | `services/saas/appUpdateService.js` | `info`, `checkRemote`, `list`, `get`, `runUpdate`, `processManager`, `isRunning` |
 | `services/saas/broadcastService.js` | `list`, `create`, `cancel`, `kick`, `resumePending`, `DELAY_MS` |
 | `services/saas/couponService.js` | `CouponError`, `CODE_RE`, `normalizeCode`, `discountFor`, `validate`, `reserve`, `attachInvoice`, `releaseForClosedInvoices` +5 |
@@ -511,6 +515,7 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `services/saas/setupMode.js` | `shouldEnterSetup`, `runPendingMigrations`, `hasPgConnection`, `legacySqlitePresent` |
 | `services/saas/setupServer.js` | `start`, `setupPort` |
 | `services/saas/setupWizard.js` | `SetupError`, `APP_ROLE`, `STEP_DEFS`, `envFilePath`, `parseDbInput`, `parsePlatformInput`, `inspectDatabase`, `buildUrl` +4 |
+| `services/saas/sqliteImport/relationRegistry.js` | `COLUMNS`, `SKIP_TABLES`, `KEEP`, `CLEAR`, `NODE_MAP`, `ROLE_MAP`, `ENTITY_MAP`, `TIERS` +3 |
 | `services/saas/superadminInsightsService.js` | `kpis`, `actionCenter`, `listWorkspaces`, `waLink`, `waNumber` |
 | `services/saas/superadminRbac.js` | `ROLES`, `RULES`, `can`, `requiredPermission`, `isAllowed`, `normalizeRole` |
 | `services/saas/superadminService.js` | `overview`, `systemStatus`, `listTenants`, `getTenant`, `tenantDetail`, `ownerAdmin`, `setPlan`, `buildCustomQuota` +12 |
@@ -549,22 +554,22 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 |---|---|---|---|
 | `mikrotikProvisioningQueue` | `services/mikrotikProvisioningQueue` | - | 72 |
 | `nocMonitoringWorker` | `services/noc/nocMonitoringWorker` | 60000 | 567 |
-| `acsliteSync` | `services/acslite/sync` | - | 604 |
-| `subscriberVoucher` | `services/subscriberVoucher` | - | 605 |
-| `scheduledTasks` | `config/scheduledTasks` | - | 1376 |
-| `pppoeMonitor` | `(blok inline di app.js)` | - | 1402 |
-| `monitoringService` | `services/monitoringService` | - | 1416 |
-| `usageService` | `services/usageService` | - | 1419 |
-| `intervalManager` | `config/intervalManager` | - | 1428 |
-| `mikrotikMirrorService` | `services/mikrotikMirrorService` | - | 1437 |
-| `isolirPortal` | `services/isolirPortal` | - | 1518 |
-| `isolirStage` | `services/isolirStage` | - | 1519 |
-| `upstreamAlert` | `services/upstreamAlert` | - | 1520 |
-| `metroMonitor` | `services/metroMonitor` | - | 1521 |
-| `pppoeDowntime` | `services/pppoeDowntime` | - | 1522 |
-| `oltTrafficStats` | `services/oltTrafficStatsService` | - | 1527 |
-| `mikrotikSnmpMonitor` | `services/mikrotikSnmpMonitorService` | 60000 | 1528 |
-| `apSnmpMonitor` | `services/apSnmpMonitorService` | 60000 | 1529 |
+| `acsliteSync` | `services/acslite/sync` | - | 605 |
+| `subscriberVoucher` | `services/subscriberVoucher` | - | 606 |
+| `scheduledTasks` | `config/scheduledTasks` | - | 1377 |
+| `pppoeMonitor` | `(blok inline di app.js)` | - | 1403 |
+| `monitoringService` | `services/monitoringService` | - | 1417 |
+| `usageService` | `services/usageService` | - | 1420 |
+| `intervalManager` | `config/intervalManager` | - | 1429 |
+| `mikrotikMirrorService` | `services/mikrotikMirrorService` | - | 1438 |
+| `isolirPortal` | `services/isolirPortal` | - | 1519 |
+| `isolirStage` | `services/isolirStage` | - | 1520 |
+| `upstreamAlert` | `services/upstreamAlert` | - | 1521 |
+| `metroMonitor` | `services/metroMonitor` | - | 1522 |
+| `pppoeDowntime` | `services/pppoeDowntime` | - | 1523 |
+| `oltTrafficStats` | `services/oltTrafficStatsService` | - | 1528 |
+| `mikrotikSnmpMonitor` | `services/mikrotikSnmpMonitorService` | 60000 | 1529 |
+| `apSnmpMonitor` | `services/apSnmpMonitorService` | 60000 | 1530 |
 
 ### E. Job cron per-tenant (orkestrator `registerJob`)
 
@@ -578,6 +583,7 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `service_restoration` | `atTime(s.get('auto_restoration_time', '11:00'))` | `config/scheduler.js` |
 | `payment_reminders` | `atTime(s.get('billing_reminders_time', '09:00'))` | `config/scheduler.js` |
 | `broadcast_granular` | `0 * * * *` | `config/scheduler.js` |
+| `sqlite_import_cleanup` | `*/15 * * * *` | `config/scheduler.js` |
 | `mikrotik_backup` | `(dinamis dari settings tenant)` | `services/mikrotikBackupService.js` |
 
 ### F. File dengan timer sendiri (`setInterval` / `cron.schedule`)
@@ -634,12 +640,13 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `014_superadmin_control_plane.sql` | 014 — Control plane superadmin: RBAC + 2FA superadmin, kupon promo, pengumuman & broadcast, tiket bantuan B2B, | 9 |
 | `015_plan_feature_defaults.sql` | 015 — Fitur premium baru yang kini digerbang (mikrotik_snmp, auto_wireguard, whatsapp_ai) diset AKTIF pada paket yang sudah ada | - |
 | `016_saas_invoice_tax.sql` | 016 — PPN opsional pada invoice langganan SaaS (Pengaturan Platform → Kebijakan Trial & Billing). | - |
+| `017_tenant_migration_jobs.sql` | 017 — Riwayat job "Migrasi dari SQLite (billing.db)" per workspace. | 1 |
 
 ### H. Direktori view
 
 | Direktori | File .ejs |
 |---|---|
-| `views/admin` | 189 |
+| `views/admin` | 190 |
 | `views/agent` | 15 |
 | `views/cashier` | 10 |
 | `views/collector` | 10 |
@@ -648,9 +655,9 @@ Ringkasan: 152 mount `app.use` · 126 file routes/ · 207 file services/ · 18 w
 | `views/layouts` | 0 |
 | `views/locales` | 0 |
 | `views/noc` | 1 |
-| `views/partials` | 12 |
+| `views/partials` | 13 |
 | `views/payment` | 0 |
-| `views/platform` | 41 |
+| `views/platform` | 42 |
 | `views/public` | 22 |
 | `views/technician` | 26 |
 <!-- AUTO-GENERATED-END -->

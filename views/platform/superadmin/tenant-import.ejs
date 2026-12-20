@@ -1,0 +1,21 @@
+<%- include('partials/top', { title: 'Import SQLite · ' + tenant.name }) %>
+<div class="sa-head">
+    <div>
+        <h1>Import SQLite (billing.db)</h1>
+        <p class="sp-mono"><a href="/superadmin/tenants/<%= tenant.id %>"><%= tenant.name %></a> · <%= tenant.slug %><%= baseDomain ? '.' + baseDomain : '' %></p>
+    </div>
+    <div class="sa-actions">
+        <a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/tenants/<%= tenant.id %>"><i class="bi bi-arrow-left"></i> Detail workspace</a>
+    </div>
+</div>
+<section class="sa-panel">
+    <div class="sa-panel-body">
+        <%- include('../../partials/saas/sqlite-import-wizard', {
+            base, job, jobs, role, tiers, maxMb, error, notice,
+            links: null,
+            workspaceSlug: tenant.slug,
+            btn: { primary: 'sp-btn sp-btn-primary', secondary: 'sp-btn sp-btn-secondary', danger: 'sp-btn sp-btn-danger', sm: 'sp-btn-sm' }
+        }) %>
+    </div>
+</section>
+<%- include('partials/bottom') %>
