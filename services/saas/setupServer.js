@@ -130,8 +130,19 @@ function start({ onComplete } = {}) {
         const origin = req.get('origin');
         if (origin) {
             let host = '';
-            try { host = new URL(origin).host; } catch (_) { /* origin rusak */ }
-            if (host !== req.get('host')) return res.status(403).send('Origin tidak diizinkan');
+            try { host = new URL(origin).host.toLowerCase(); } catch (_) { /* origin rusak */ }
+            const seen = String(req.get('host') || '').toLowerCase();
+            const allowed = new Set([seen]);
+            // Di belakang reverse proxy lokal (Nginx/aaPanel) Host bisa tidak diteruskan apa adanya;
+            // percayai X-Forwarded-Host HANYA bila koneksi datang dari loopback.
+            const peer = String((req.socket && req.socket.remoteAddress) || '');
+            if (/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(peer)) {
+                const fwd = String(req.get('x-forwarded-host') || '').split(',')[0].trim().toLowerCase();
+                if (fwd) allowed.add(fwd);
+            }
+            if (!host || !allowed.has(host)) {
+                return res.status(403).send(`Origin tidak diizinkan (origin: ${host || 'tidak valid'}, host diterima server: ${seen || '-'}). Pastikan reverse proxy meneruskan "Host $host" dan "X-Forwarded-Host $host".`);
+            }
         }
         if (!req.setup) return res.redirect(303, '/setup');
         if (!safeEqual(req.body && req.body._csrf, req.setup.csrf)) return res.status(403).send('Token formulir kedaluwarsa — muat ulang halaman.');
