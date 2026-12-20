@@ -69,7 +69,7 @@ function start({ onComplete } = {}) {
             'Cache-Control': 'no-store',
             'X-Frame-Options': 'DENY',
             'X-Content-Type-Options': 'nosniff',
-            'Referrer-Policy': 'no-referrer',
+            'Referrer-Policy': 'same-origin',
             'X-Robots-Tag': 'noindex, nofollow',
             'Content-Security-Policy': [
                 "default-src 'self'",
@@ -128,7 +128,10 @@ function start({ onComplete } = {}) {
     // Hanya POST dengan sesi + CSRF + Origin yang sama
     const guard = (req, res, next) => {
         const origin = req.get('origin');
-        if (origin) {
+        // Origin 'null' (kebijakan referrer ketat / sandbox): terima hanya bila browser menyatakan same-origin;
+        // sesi + token CSRF tetap wajib di bawah.
+        const nullOk = origin === 'null' && (!req.get('sec-fetch-site') || req.get('sec-fetch-site') === 'same-origin');
+        if (origin && !nullOk) {
             let host = '';
             try { host = new URL(origin).host.toLowerCase(); } catch (_) { /* origin rusak */ }
             const seen = String(req.get('host') || '').toLowerCase();
