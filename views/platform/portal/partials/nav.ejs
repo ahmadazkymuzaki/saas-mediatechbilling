@@ -9,7 +9,7 @@
     <div class="px-container px-nav-inner">
         <a href="/" class="px-brand" aria-label="<%= _name %> — beranda">
             <img src="/public/logo-192.png" alt="" width="30" height="30">
-            <% if (_cut > 0) { %><%= _name.slice(0, _cut) %> <span><%= _name.slice(_cut + 1) %></span><% } else { %><%= _name %><% } %>
+            <span class="px-brand-text"><% if (_cut > 0) { %><%= _name.slice(0, _cut) %> <em><%= _name.slice(_cut + 1) %></em><% } else { %><%= _name %><% } %></span>
         </a>
         <nav class="px-nav-links" id="px-nav-links" aria-label="Navigasi utama">
             <a href="<%= _base %>#beranda" <%- _page === 'landing' ? 'data-spy' : '' %>>Beranda</a>

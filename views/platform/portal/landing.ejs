@@ -14,50 +14,46 @@
             <div class="px-ambient" aria-hidden="true"></div>
             <div class="px-gridlines" aria-hidden="true"></div>
 
-            <div class="px-layer px-prism" data-parallax-speed="-0.18" aria-hidden="true">
-                <svg viewBox="0 0 360 360" fill="none">
-                    <defs>
-                        <linearGradient id="pxPrismA" x1="60" y1="40" x2="300" y2="320" gradientUnits="userSpaceOnUse">
-                            <stop stop-color="#11C8F0"/><stop offset=".55" stop-color="#2563EB"/><stop offset="1" stop-color="#1A1642"/>
-                        </linearGradient>
-                        <linearGradient id="pxPrismB" x1="180" y1="30" x2="330" y2="300" gradientUnits="userSpaceOnUse">
-                            <stop stop-color="#8CE9D6" stop-opacity=".9"/><stop offset="1" stop-color="#2563EB" stop-opacity=".15"/>
-                        </linearGradient>
-                    </defs>
-                    <polygon points="180,28 334,300 26,300" fill="url(#pxPrismA)" opacity=".92"/>
-                    <polygon points="180,28 334,300 214,300" fill="url(#pxPrismB)" opacity=".7"/>
-                    <polygon points="180,28 334,300 26,300" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
-                    <line x1="180" y1="28" x2="214" y2="300" stroke="rgba(255,255,255,.35)"/>
-                </svg>
-            </div>
-            <div class="px-layer px-orb" data-parallax-speed="-0.32" aria-hidden="true"></div>
-            <div class="px-layer px-sphere" data-parallax-speed="0.15" aria-hidden="true">
-                <svg viewBox="0 0 420 420" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1">
-                    <circle cx="210" cy="210" r="200"/>
-                    <ellipse cx="210" cy="210" rx="200" ry="70"/><ellipse cx="210" cy="210" rx="200" ry="140"/>
-                    <ellipse cx="210" cy="210" rx="70" ry="200"/><ellipse cx="210" cy="210" rx="140" ry="200"/>
-                    <line x1="10" y1="210" x2="410" y2="210"/><line x1="210" y1="10" x2="210" y2="410"/>
-                </svg>
-            </div>
-
             <div class="px-container">
-                <div class="px-hero-copy">
-                    <span class="px-badge"><b>SAAS</b> Platform ERP &amp; NOC Multi-ISP Berbasis PostgreSQL</span>
-                    <h1>Satu kendali dari <em>NOC JARINGAN</em> hingga <strong>BILLING OTOMATIS</strong></h1>
-                    <p class="px-hero-sub">Tagihan, isolir PPPoE, OLT, MikroTik, dan WhatsApp bot dalam satu workspace.</p>
-                    <p class="px-hero-desc">Pantau redaman ONU HiOSO, ZTE C300, dan HSGQ, trafik SNMP 64-bit MikroTik, serta pembayaran Tripay, Midtrans, dan Xendit — tanpa menggabungkan lima aplikasi berbeda.</p>
-                    <div class="px-hero-cta">
-                        <a href="/register" class="px-btn px-btn-primary px-btn-lg">Mulai Trial 14 Hari <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                        <a href="#harga" class="px-btn px-btn-ghost px-btn-lg">Lihat Paket &amp; Kuota</a>
+                <div class="px-hero-grid">
+                    <div class="px-hero-copy">
+                        <span class="px-badge"><b>SaaS</b> ERP Billing &amp; NOC Multi-ISP</span>
+                        <h1>Satu kendali penuh untuk jaringan NOC dan billing ISP.</h1>
+                        <p class="px-hero-desc">Tagihan, isolir PPPoE, OLT, MikroTik, dan WhatsApp bot dalam satu workspace. Pantau redaman ONU HiOSO, ZTE C300, dan HSGQ, trafik SNMP 64-bit MikroTik, serta pembayaran Tripay, Midtrans, dan Xendit tanpa menggabungkan lima aplikasi berbeda.</p>
+                        <div class="px-hero-cta">
+                            <a href="/register" class="px-btn px-btn-primary px-btn-lg">Mulai trial 14 hari <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                            <a href="#harga" class="px-btn px-btn-ghost px-btn-lg">Lihat paket &amp; kuota</a>
+                        </div>
+                    </div>
+
+                    <div class="px-showcase" role="img" aria-label="Pratinjau dasbor NOC dan billing (data contoh)">
+                        <div class="px-par px-sc-glow" data-parallax-speed="-0.06" aria-hidden="true"></div>
+                        <div class="px-par px-sc-frame" data-parallax-speed="-0.12" aria-hidden="true">
+                            <div class="px-sc-bar"><i></i><i></i><i></i><span>mediatech.billing/admin/noc</span></div>
+                            <div class="px-sc-body">
+                                <div class="px-sc-metrics">
+                                    <div><small>OLT online</small><b>5/5</b></div>
+                                    <div><small>Downstream</small><b>1.35 Gbps</b></div>
+                                    <div><small>Invoice paid</small><b>98.4%</b></div>
+                                </div>
+                                <svg class="px-sc-spark" viewBox="0 0 320 90" preserveAspectRatio="none">
+                                    <defs><linearGradient id="pxSc" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3B82F6" stop-opacity=".28"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></linearGradient></defs>
+                                    <path d="M0 70C24 64 40 68 64 54S104 44 128 48 168 28 192 34 236 16 260 22 300 14 320 18V90H0Z" fill="url(#pxSc)"/>
+                                    <path d="M0 70C24 64 40 68 64 54S104 44 128 48 168 28 192 34 236 16 260 22 300 14 320 18" stroke="#3B82F6" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+                                </svg>
+                                <ul class="px-sc-list">
+                                    <li><i class="is-ok"></i><span>HiOSO HA7304 · PON 0/1</span><b>-18.4 dBm</b></li>
+                                    <li><i class="is-ok"></i><span>ZTE C300 · GPON 1/2</span><b>-19.1 dBm</b></li>
+                                    <li><i class="is-info"></i><span>MikroTik CCR · WireGuard Hub</span><b>14 ms</b></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="px-par px-sc-float" data-parallax-speed="-0.22" aria-hidden="true">
+                            <i></i>
+                            <div><b>Pembayaran QRIS diterima &middot; Rp 250.000</b><span>Isolir PPPoE dibuka otomatis (0.4 dtk)</span></div>
+                        </div>
                     </div>
                 </div>
-
-                <dl class="px-kpis">
-                    <div class="px-kpi"><dt class="px-visually-hidden">Interval sampler</dt><dd style="margin:0"><b>60 dtk</b><span>Sampler SNMP router &amp; AP</span></dd></div>
-                    <div class="px-kpi"><dt class="px-visually-hidden">Vendor OLT</dt><dd style="margin:0"><b>3 Vendor</b><span>OLT HiOSO · ZTE · HSGQ</span></dd></div>
-                    <div class="px-kpi"><dt class="px-visually-hidden">Isolasi data</dt><dd style="margin:0"><b>RLS</b><span>Isolasi data per workspace</span></dd></div>
-                    <div class="px-kpi"><dt class="px-visually-hidden">Portal</dt><dd style="margin:0"><b>7 Portal</b><span>Admin, NOC, teknisi s/d pelanggan</span></dd></div>
-                </dl>
 
                 <hr class="px-dotted">
                 <p class="px-stack-label">Terintegrasi dengan perangkat &amp; layanan yang sudah Anda pakai</p>
@@ -88,7 +84,7 @@
                             <li>Pengingat jatuh tempo lewat WhatsApp</li>
                             <li>Portal kolektor, kasir &amp; agen voucher</li>
                         </ul>
-                        <a href="/register" class="px-btn px-btn-black">Coba modul billing <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/register" class="px-btn px-btn-ghost">Coba modul billing <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     </article>
                     <article class="px-pillar is-olt">
                         <svg class="px-watermark" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" aria-hidden="true"><circle cx="60" cy="20" r="9"/><path d="M60 29v22M60 51L24 78M60 51v27M60 51l36 27"/><circle cx="24" cy="90" r="9"/><circle cx="60" cy="90" r="9"/><circle cx="96" cy="90" r="9"/></svg>
@@ -101,7 +97,7 @@
                             <li>Bedakan LOS (kabel putus) vs power down</li>
                             <li>SFP DDM: tegangan, suhu, bias laser</li>
                         </ul>
-                        <a href="#bento" class="px-btn px-btn-black">Lihat NOC OLT <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        <a href="#bento" class="px-btn px-btn-ghost">Lihat NOC OLT <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     </article>
                     <article class="px-pillar is-mikrotik">
                         <svg class="px-watermark" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="62" width="96" height="34" rx="8"/><path d="M30 79h.01M46 79h.01M84 79h12M40 62l-8-26M80 62l8-26M44 36a22 22 0 0 1 32 0"/></svg>
@@ -114,7 +110,7 @@
                             <li>Auto WireGuard hub tanpa IP publik</li>
                             <li>Sinyal &amp; CCQ radio PTP / AP</li>
                         </ul>
-                        <a href="#arsitektur" class="px-btn px-btn-black">Lihat arsitektur <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        <a href="#arsitektur" class="px-btn px-btn-ghost">Lihat arsitektur <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     </article>
                     <article class="px-pillar is-gis">
                         <svg class="px-watermark" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 108s32-30 32-58a32 32 0 0 0-64 0c0 28 32 58 32 58z"/><circle cx="60" cy="50" r="11"/></svg>
@@ -127,18 +123,20 @@
                             <li>WhatsApp bot per workspace (Baileys)</li>
                             <li>Notifikasi push FCM untuk teknisi</li>
                         </ul>
-                        <a href="#bento" class="px-btn px-btn-black">Lihat modul lapangan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        <a href="#bento" class="px-btn px-btn-ghost">Lihat modul lapangan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     </article>
                 </div>
             </div>
         </section>
 
         <!-- ===== Bento mockup ===== -->
-        <section class="px-section px-section-alt" id="bento" data-spy-for="modul" aria-labelledby="bento-title">
+        <section class="px-section px-section-alt px-scene" id="bento" data-spy-for="modul" data-parallax-scene aria-labelledby="bento-title">
+            <div class="px-par px-bg-grid" data-parallax-speed="0.05" aria-hidden="true"></div>
+            <div class="px-par px-bg-glow" data-parallax-speed="-0.04" aria-hidden="true"></div>
             <div class="px-container">
                 <div class="px-head">
                     <span class="px-kicker">Tampilan modul</span>
-                    <h2 id="bento-title">MODUL OPERASIONAL NYATA</h2>
+                    <h2 id="bento-title">Modul operasional nyata</h2>
                     <p>Cuplikan layar kerja harian NOC dan tim billing. Angka di bawah adalah data contoh.</p>
                 </div>
                 <div class="px-bento">
@@ -162,9 +160,9 @@
                         <div class="px-screen">
                             <div class="px-row"><span>Metro</span><b>662.4 Mbps</b></div>
                             <svg class="px-spark" viewBox="0 0 240 86" preserveAspectRatio="none" aria-hidden="true">
-                                <defs><linearGradient id="pxSpark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12C2E9" stop-opacity=".35"/><stop offset="1" stop-color="#12C2E9" stop-opacity="0"/></linearGradient></defs>
+                                <defs><linearGradient id="pxSpark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3B82F6" stop-opacity=".35"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></linearGradient></defs>
                                 <path d="M0 70 L20 64 L40 66 L60 52 L80 56 L100 40 L120 44 L140 30 L160 36 L180 18 L200 26 L220 14 L240 20 L240 86 L0 86Z" fill="url(#pxSpark)"/>
-                                <path d="M0 70 L20 64 L40 66 L60 52 L80 56 L100 40 L120 44 L140 30 L160 36 L180 18 L200 26 L220 14 L240 20" stroke="#12C2E9" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+                                <path d="M0 70 L20 64 L40 66 L60 52 L80 56 L100 40 L120 44 L140 30 L160 36 L180 18 L200 26 L220 14 L240 20" stroke="#3B82F6" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
                             </svg>
                             <div class="px-row"><span>Puncak 20:41</span><b>812.6 Mbps</b></div>
                             <div class="px-row"><span>Failover ISP-2</span><span class="px-tag"><i></i>Standby</span></div>
@@ -215,7 +213,6 @@
         <section class="px-section" id="arsitektur" aria-labelledby="arsitektur-title">
             <div class="px-container px-arch">
                 <div class="px-arch-card">
-                    <div class="px-layer px-orb" aria-hidden="true" style="z-index:-1"></div>
                     <span class="px-kicker">Arsitektur</span>
                     <h3 style="margin-top:14px">Satu platform, banyak ISP, data tidak bercampur.</h3>
                     <p>Setiap request berjalan dalam konteks workspace; PostgreSQL Row-Level Security menolak baris milik ISP lain.</p>
@@ -287,7 +284,6 @@
                             <% if (!_brand.wa && !_brand.email && _brand.contact) { %><span><i class="bi bi-headset" aria-hidden="true"></i> <%= _brand.contact %></span><% } %>
                             <a href="/login"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Sudah punya workspace? Masuk</a>
                         </div>
-                        <svg class="px-duo-rings" viewBox="0 0 320 320" fill="none" stroke="#fff" stroke-width="1.5" aria-hidden="true"><circle cx="160" cy="160" r="150"/><circle cx="160" cy="160" r="110"/><circle cx="160" cy="160" r="70"/><circle cx="160" cy="160" r="30"/></svg>
                     </div>
                     <div class="px-duo-right">
                         <div class="px-checker">
@@ -307,7 +303,7 @@
                                     <div class="sp-slug-status" id="qc-status" data-slug-status aria-live="polite"></div>
                                     <div class="px-checker-preview" id="qc-preview">Alamat: <b data-slug-preview>nama-isp.<%= baseDomain %></b></div>
                                 </div>
-                                <button type="submit" class="px-btn px-btn-black px-btn-lg px-btn-block">Buat Workspace Gratis 14 Hari <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                                <button type="submit" class="px-btn px-btn-primary px-btn-lg px-btn-block">Buat Workspace Gratis 14 Hari <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
                             </form>
                         </div>
                     </div>

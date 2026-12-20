@@ -57,7 +57,7 @@ body.pa-body {
 }
 .pa-depth-glow::after {
     content: ''; position: absolute; left: 34%; top: 36%; width: 120px; height: 120px; border-radius: 50%;
-    background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.75), transparent 22%), conic-gradient(from 200deg, #11C8F0, #2563EB, #1A1642, #11C8F0);
+    background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.75), transparent 22%), radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.55), rgba(37, 99, 235, 0.12) 70%);
     -webkit-mask-image: radial-gradient(circle, #000 63%, transparent 70%); mask-image: radial-gradient(circle, #000 63%, transparent 70%);
     opacity: .55;
 }
@@ -84,7 +84,7 @@ body.pa-body {
 }
 .pa-telemetry-top { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; }
 .pa-live { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16); flex: none; }
-.pa-telemetry-sub { margin-top: 4px; color: #8CE9D6; font-weight: 600; }
+.pa-telemetry-sub { margin-top: 4px; color: #93C5FD; font-weight: 600; }
 .pa-telemetry dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 16px; margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed rgba(148, 163, 184, 0.2); }
 .pa-telemetry dt { color: #64748b; }
 .pa-telemetry dd { margin: 0; color: #e2e8f0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -203,12 +203,11 @@ button.pa-addon:hover { color: var(--pa-ink); }
 
 /* ---------- Responsif ---------- */
 @media (max-width: 991px) {
-    .pa-shell { grid-template-columns: 1fr; }
-    .pa-aside { position: relative; height: auto; padding: 22px 20px 26px; gap: 18px; border-right: 0; }
-    .pa-telemetry, .pa-aside-foot, .pa-desc, .pa-underline, .pa-depth-grid svg { display: none; }
-    .pa-headline { font-size: 1.4rem; margin-top: 10px; }
-    .pa-depth-glow { width: 300px; height: 300px; right: -120px; top: -140px; }
-    .pa-main { align-items: flex-start; padding: 28px 20px 48px; }
+    body.pa-body { background: #f1f5f9; }
+    .pa-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start; }
+    .pa-aside { display: none; }
+    .pa-main { align-items: flex-start; justify-content: center; background: transparent; padding: 20px 16px 40px; }
+    .pa-panel, .pa-panel.is-wide { max-width: 520px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 22px 18px; }
 }
 @media (max-width: 560px) {
     .pa-grid-2 { grid-template-columns: 1fr; }
@@ -223,7 +222,7 @@ button.pa-addon:hover { color: var(--pa-ink); }
 .pa-addon { flex: none; }
 /* Orb kaca halus (tanpa sambungan conic) */
 .pa-depth-glow::after {
-    background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.7) 0%, #8CE9D6 9%, #11C8F0 24%, #2563EB 52%, #1A1642 82%);
+    background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.35) 0%, #3B82F6 28%, #2563EB 55%, #0B1120 90%);
     -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 71%); mask-image: radial-gradient(circle, #000 60%, transparent 71%);
     opacity: .5;
 }

@@ -27,7 +27,7 @@
             var scene = el.__pxScene;
             var r = scene.getBoundingClientRect();
             var delta = (r.top + r.height / 2) - vh / 2;
-            var y = clamp(delta * el.__pxSpeed * factor, -140, 140);
+            var y = clamp(delta * el.__pxSpeed * factor, -28, 28);
             el.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)';
         }
     }

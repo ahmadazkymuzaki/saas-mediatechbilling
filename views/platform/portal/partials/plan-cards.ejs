@@ -9,7 +9,7 @@
 <div class="px-plans">
     <% plans.forEach(function (p) { const f = p.features || {}; %>
         <article class="px-plan <%= p.is_popular ? 'is-popular' : '' %>" aria-labelledby="plan-<%= p.code %>">
-            <% if (p.is_popular) { %><span class="px-plan-ribbon">PALING POPULER</span><% } %>
+            <% if (p.is_popular) { %><span class="px-plan-ribbon">Paling Populer</span><% } %>
             <h3 id="plan-<%= p.code %>"><%= p.name %></h3>
             <p class="px-plan-tagline"><%= p.tagline || '' %></p>
             <div class="px-price">
