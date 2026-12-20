@@ -2,3 +2,5 @@
 *.sh text eol=lf
 gradlew text eol=lf
 *.bat text eol=crlf
+# Migrasi PostgreSQL: checksum dicatat di schema_migrations — paksa LF di semua OS
+migrations/postgres/*.sql text eol=lf

@@ -32,6 +32,8 @@ test('app.js memutuskan mode sebelum me-require modul aplikasi lain', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
     const decide = src.indexOf("require('./config/dbEngineDefault')");
     assert.ok(decide > 0, 'app.js tidak memakai dbEngineDefault');
-    const firstAppRequire = src.search(/require\('\.\/(?!config\/dbEngineDefault)/);
+    // services/saas/setupMode (tanpa dependensi aplikasi) & setupServer (hanya di mode setup, sisa app.js tidak
+    // dieksekusi) boleh mendahului keputusan mode.
+    const firstAppRequire = src.search(/require\('\.\/(?!config\/dbEngineDefault|services\/saas\/setup(Mode|Server)')/);
     assert.ok(firstAppRequire > decide, 'ada modul aplikasi yang dimuat sebelum mode database diputuskan');
 });

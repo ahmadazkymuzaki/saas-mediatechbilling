@@ -23,8 +23,11 @@ class WhatsAppNotificationManager {
         // Initial defaults
         this.templates = WhatsAppNotificationManager.defaultTemplates();
 
-        // Try to load from DB first, then fallback to JSON
-        this.init();
+        // Try to load from DB first, then fallback to JSON.
+        // Selalu di luar konteks tenant: init() milik instance global (boot). Bila modul pertama kali di-require
+        // di dalam konteks tenant (mis. provisioning dari wizard /setup), init tidak boleh menulis template global
+        // ke tenant tersebut — template tenant dimuat terpisah lewat ensureTemplatesLoaded().
+        require('../services/tenantContext').runOutsideTenant(() => this.init());
     }
 
     /**

@@ -78,7 +78,6 @@ whatsapp-session/
 *.session
 private_uploads/
 public/uploads/
-apps/ZTE/uploads/
 
 # 7. Temporary Build Workspaces, Archives & Caches
 tmp/
@@ -116,3 +115,7 @@ storage/platform-uploads/
 
 # Folder sampah hasil rapikan (lihat _sampah/<tanggal>/MANIFEST.txt)
 _sampah/
+
+# Subproyek terpisah (manajer OLT ZTE, ACS ringan) — tidak lagi disimpan di repositori ini
+apps/ZTE/
+apps/acslite/

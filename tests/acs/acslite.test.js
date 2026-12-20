@@ -11,6 +11,11 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '../..');
+// Panel ACS Lite adalah subproyek terpisah (apps/acslite, tidak lagi di repositori ini): lewati bila tidak terpasang.
+if (!fs.existsSync(path.join(ROOT, 'apps/acslite/panel/server.js'))) {
+    test('integrasi panel ACS Lite', { skip: 'apps/acslite tidak terpasang di folder ini' }, () => {});
+    return;
+}
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acsl-test-'));
 const TOKEN = 'token-uji-integrasi-0123456789-abcdefgh';
 const PANEL_PORT = 7600 + Math.floor(Math.random() * 90);

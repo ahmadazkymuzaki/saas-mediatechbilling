@@ -1,0 +1,224 @@
+<%
+  const fe = fieldErrors || {};
+  const v = values || {};
+  const val = (k, d) => (v[k] !== undefined && v[k] !== null && v[k] !== '' ? v[k] : (d || ''));
+  const err = (k) => fe[k] ? `<div class="sp-field-error">${fe[k].replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</div>` : '';
+  const inv = (k) => fe[k] ? 'aria-invalid="true"' : '';
+  const order = ['token', 'database', 'platform', 'progress'];
+  const idx = stage === 'done' || stage === 'finished' ? 4 : order.indexOf(stage);
+  const labels = ['Token', 'Database', 'Platform', 'Instalasi'];
+%><!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <%- include('portal/partials/head', { title: 'Instalasi', description: null }) %>
+    <meta name="robots" content="noindex, nofollow">
+    <style>
+        .su-wrap { max-width: 720px; width: 100%; }
+        .su-steps { display: flex; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; flex-wrap: wrap; }
+        .su-steps li { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--sp-muted); }
+        .su-steps li + li::before { content: ''; width: 22px; height: 1px; background: var(--sp-border-strong); }
+        .su-dot { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; border: 1px solid var(--sp-border-strong); background: var(--sp-surface); }
+        .su-steps li.is-active { color: var(--sp-ink); }
+        .su-steps li.is-active .su-dot { background: var(--sp-primary); border-color: var(--sp-primary); color: #fff; }
+        .su-steps li.is-done .su-dot { background: var(--sp-success-soft); border-color: transparent; color: var(--sp-success); }
+        .su-section { border-top: 1px solid var(--sp-border); padding-top: 18px; margin-top: 4px; }
+        .su-section h2 { font-size: 15px; font-weight: 800; margin: 0 0 4px; }
+        .su-hint { font-size: 12.5px; color: var(--sp-muted); margin-top: 6px; }
+        .su-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 18px; }
+        .su-fact { border: 1px solid var(--sp-border); border-radius: 12px; padding: 10px 12px; }
+        .su-fact span { display: block; font-size: 11.5px; color: var(--sp-muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+        .su-fact strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+        .su-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .su-list li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; border: 1px solid var(--sp-border); border-radius: 12px; padding: 10px 12px; }
+        .su-list .su-note { font-size: 12.5px; color: var(--sp-muted); word-break: break-word; }
+        .su-ico { font-size: 18px; line-height: 1.2; }
+        .su-ico.is-done { color: var(--sp-success); } .su-ico.is-error { color: var(--sp-danger); } .su-ico.is-running { color: var(--sp-primary); } .su-ico.is-pending, .su-ico.is-skipped { color: var(--sp-muted); }
+        .su-ws[hidden] { display: none; }
+        .su-actions { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+        code.su-code { font-family: var(--sp-mono); font-size: 12.5px; background: var(--sp-subtle); padding: 2px 6px; border-radius: 6px; }
+        @media (max-width: 560px) { .sp-card { padding: 22px; } .sp-form-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main class="sp-auth" style="min-height:100vh">
+<div class="sp-card su-wrap">
+    <div class="sp-brand" style="margin-bottom:18px"><span class="sp-brand-mark" aria-hidden="true">M</span><span>MediaTech Billing · Instalasi</span></div>
+
+    <ol class="su-steps" aria-label="Tahap instalasi">
+        <% labels.forEach((l, i) => { %>
+        <li class="<%= i < idx ? 'is-done' : (i === idx ? 'is-active' : '') %>"><span class="su-dot"><% if (i < idx) { %><i class="bi bi-check-lg"></i><% } else { %><%= i + 1 %><% } %></span><%= l %></li>
+        <% }) %>
+    </ol>
+
+    <% if (error) { %><div class="sp-alert sp-alert-danger" role="alert" style="margin-bottom:16px"><i class="bi bi-exclamation-circle"></i><span><%= error %></span></div><% } %>
+
+    <% if (stage === 'token') { %>
+        <h1>Selamat datang</h1>
+        <p class="sp-muted" style="margin:6px 0 20px">Aplikasi belum terhubung ke PostgreSQL. Wizard ini menyiapkan database, menjalankan migrasi, dan membuat akun superadmin pertama. Untuk keamanan, masukkan <strong>token setup</strong> yang tercetak di console server (<code class="su-code">npm start</code> atau <code class="su-code">pm2 logs</code>).</p>
+        <form class="sp-form" method="post" action="/setup/token" autocomplete="off">
+            <div class="sp-field"><label for="token">Token setup</label><input class="sp-input" id="token" name="token" required autofocus spellcheck="false" inputmode="latin" style="font-family:var(--sp-mono)" <%- lockedMinutes ? 'disabled' : '' %>></div>
+            <button class="sp-btn sp-btn-primary sp-btn-lg sp-btn-block" type="submit" <%- lockedMinutes ? 'disabled' : '' %>>Lanjut</button>
+        </form>
+
+    <% } else if (stage === 'database') { %>
+        <h1>Koneksi PostgreSQL</h1>
+        <p class="sp-muted" style="margin:6px 0 18px">Pakai user <strong>superuser</strong> (mis. <code class="su-code">postgres</code>). User ini dipakai untuk migrasi skema; aplikasi berjalan dengan role terpisah <code class="su-code"><%= appRole %></code> tanpa hak SUPERUSER/BYPASSRLS. Database yang sudah ada dipakai ulang — wizard tidak pernah menghapus data.</p>
+        <form class="sp-form" method="post" action="/setup/database" autocomplete="off">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="sp-form-row">
+                <div class="sp-field"><label for="db_host">Host</label><input class="sp-input" id="db_host" name="db_host" value="<%= val('db_host', 'localhost') %>" required <%- inv('db_host') %>><%- err('db_host') %></div>
+                <div class="sp-field"><label for="db_port">Port</label><input class="sp-input" id="db_port" name="db_port" inputmode="numeric" value="<%= val('db_port', '5432') %>" required <%- inv('db_port') %>><%- err('db_port') %></div>
+            </div>
+            <div class="sp-form-row">
+                <div class="sp-field"><label for="db_user">User superuser</label><input class="sp-input" id="db_user" name="db_user" value="<%= val('db_user', 'postgres') %>" required <%- inv('db_user') %>><%- err('db_user') %></div>
+                <div class="sp-field"><label for="db_password">Password</label><input class="sp-input" id="db_password" name="db_password" type="password" required autocomplete="new-password" <%- inv('db_password') %>><%- err('db_password') %></div>
+            </div>
+            <div class="sp-form-row">
+                <div class="sp-field"><label for="db_name">Nama database</label><input class="sp-input" id="db_name" name="db_name" value="<%= val('db_name', 'billing_saas') %>" required <%- inv('db_name') %>><%- err('db_name') %><div class="su-hint">Dibuat otomatis bila belum ada.</div></div>
+                <div class="sp-field"><label for="db_ssl">SSL</label><select class="sp-select" id="db_ssl" name="db_ssl"><option value="disable" <%= val('db_ssl') !== 'require' ? 'selected' : '' %>>Tidak (server lokal)</option><option value="require" <%= val('db_ssl') === 'require' ? 'selected' : '' %>>Wajib (server terpisah / cloud)</option></select></div>
+            </div>
+            <% if (typeof askForeign !== 'undefined' && askForeign) { %>
+            <label class="sp-check"><input type="checkbox" name="allow_foreign" value="1"> Saya paham database ini sudah berisi tabel lain dan tetap ingin memakainya.</label>
+            <% } %>
+            <button class="sp-btn sp-btn-primary sp-btn-lg sp-btn-block" type="submit" data-loading-text="Memeriksa koneksi…">Tes koneksi &amp; lanjut</button>
+        </form>
+
+    <% } else if (stage === 'platform') { %>
+        <h1>Data platform</h1>
+        <div class="su-facts" style="margin-top:14px">
+            <div class="su-fact"><span>Server</span><strong><%= db.host %>:<%= db.port %></strong></div>
+            <div class="su-fact"><span>PostgreSQL</span><strong><%= String(dbInfo.version).split(' ')[0] %></strong></div>
+            <div class="su-fact"><span>Database</span><strong><%= db.database %></strong> <span class="sp-badge <%= dbInfo.dbExists ? 'sp-badge-warning' : 'sp-badge-success' %>" style="text-transform:none;display:inline-flex"><%= dbInfo.dbExists ? 'sudah ada' : 'akan dibuat' %></span></div>
+            <div class="su-fact"><span>Migrasi tercatat</span><strong><%= dbInfo.appliedMigrations %></strong></div>
+        </div>
+        <% if (dbInfo.hasData) { %>
+        <div class="sp-alert sp-alert-info" role="status" style="margin-bottom:16px"><i class="bi bi-info-circle"></i><span>Database sudah berisi <strong><%= dbInfo.tenantCount %></strong> workspace dan <strong><%= dbInfo.superadminCount %></strong> superadmin. Wizard hanya menerapkan migrasi yang tertunda dan menambah data yang belum ada — tidak ada yang dihapus atau ditimpa.</span></div>
+        <% } %>
+        <form class="sp-form" method="post" action="/setup/install" autocomplete="off" id="platform-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="sp-field"><label for="base_domain">Domain dasar platform</label><input class="sp-input" id="base_domain" name="base_domain" value="<%= val('base_domain', 'localhost') %>" required <%- inv('base_domain') %>><%- err('base_domain') %><div class="su-hint">Workspace ISP diakses di <code class="su-code">&lt;slug&gt;.domain</code>. Isi <code class="su-code">localhost</code> untuk uji lokal.</div></div>
+
+            <% if (dbInfo.roleExists) { %>
+            <div class="su-section">
+                <h2>Role aplikasi <%= appRole %> sudah ada</h2>
+                <p class="su-hint" style="margin:0 0 10px">Role berlaku untuk seluruh server PostgreSQL dan mungkin dipakai instalasi lain. Masukkan password-nya, atau ganti password (instalasi lain yang memakai role ini harus memperbarui <code class="su-code">.env</code>-nya).</p>
+                <div class="sp-field"><label for="app_role_password">Password <%= appRole %></label><input class="sp-input" id="app_role_password" name="app_role_password" type="password" autocomplete="new-password" <%- inv('app_role_password') %>><%- err('app_role_password') %></div>
+                <label class="sp-check" style="margin-top:10px"><input type="checkbox" name="rotate_app_role" value="1" <%= val('rotate_app_role') === '1' ? 'checked' : '' %>> Ganti password role dengan password acak baru</label>
+            </div>
+            <% } %>
+
+            <% if (dbInfo.hasData || !hasMasterKey) { %>
+            <div class="sp-field"><label for="master_key">SAAS_MASTER_KEY <%= dbInfo.hasData ? '' : '(opsional)' %></label><input class="sp-input" id="master_key" name="master_key" type="password" autocomplete="off" style="font-family:var(--sp-mono)" <%- inv('master_key') %>><%- err('master_key') %><div class="su-hint"><%= dbInfo.hasData ? 'Wajib: kunci lama yang dipakai mengenkripsi secret tenant di database ini.' : 'Kosongkan untuk dibuat otomatis (64 karakter hex). Simpan salinannya di tempat aman.' %></div></div>
+            <% } %>
+
+            <div class="su-section">
+                <h2>Akun superadmin pertama</h2>
+                <p class="su-hint" style="margin:0 0 12px">Untuk masuk ke <code class="su-code">/superadmin</code>. Aktifkan 2FA setelah masuk.</p>
+                <div class="sp-form-row">
+                    <div class="sp-field"><label for="sa_name">Nama</label><input class="sp-input" id="sa_name" name="sa_name" value="<%= val('sa_name') %>" required <%- inv('sa_name') %>><%- err('sa_name') %></div>
+                    <div class="sp-field"><label for="sa_email">Email</label><input class="sp-input" id="sa_email" name="sa_email" type="email" value="<%= val('sa_email') %>" required autocomplete="username" <%- inv('sa_email') %>><%- err('sa_email') %></div>
+                </div>
+                <div class="sp-form-row" style="margin-top:14px">
+                    <div class="sp-field"><label for="sa_password">Password</label><input class="sp-input" id="sa_password" name="sa_password" type="password" required autocomplete="new-password" <%- inv('sa_password') %>><%- err('sa_password') %></div>
+                    <div class="sp-field"><label for="sa_password2">Ulangi password</label><input class="sp-input" id="sa_password2" name="sa_password2" type="password" required autocomplete="new-password" <%- inv('sa_password2') %>><%- err('sa_password2') %></div>
+                </div>
+            </div>
+
+            <div class="su-section">
+                <label class="sp-check"><input type="checkbox" name="ws_create" value="1" id="ws_create" <%= val('ws_create') === '1' ? 'checked' : '' %>> <span><strong>Buat juga workspace ISP pertama</strong> (ISP Anda sendiri; dijadikan tenant default untuk worker MikroTik/OLT/WhatsApp)</span></label>
+                <div class="su-ws sp-form" id="ws_fields" style="margin-top:14px" <%= val('ws_create') === '1' ? '' : 'hidden' %>>
+                    <div class="sp-form-row">
+                        <div class="sp-field"><label for="ws_company">Nama ISP</label><input class="sp-input" id="ws_company" name="ws_company" value="<%= val('ws_company') %>" <%- inv('ws_company') %>><%- err('ws_company') %></div>
+                        <div class="sp-field"><label for="ws_slug">Slug workspace</label><input class="sp-input" id="ws_slug" name="ws_slug" value="<%= val('ws_slug') %>" placeholder="mis. mediatech" <%- inv('ws_slug') %>><%- err('ws_slug') %></div>
+                    </div>
+                    <div class="sp-form-row">
+                        <div class="sp-field"><label for="ws_owner">Nama pemilik</label><input class="sp-input" id="ws_owner" name="ws_owner" value="<%= val('ws_owner') %>" <%- inv('ws_owner') %>><%- err('ws_owner') %></div>
+                        <div class="sp-field"><label for="ws_phone">WhatsApp pemilik</label><input class="sp-input" id="ws_phone" name="ws_phone" value="<%= val('ws_phone') %>" inputmode="tel" <%- inv('ws_phone') %>><%- err('ws_phone') %></div>
+                    </div>
+                    <div class="sp-form-row">
+                        <div class="sp-field"><label for="ws_email">Email admin ISP</label><input class="sp-input" id="ws_email" name="ws_email" type="email" value="<%= val('ws_email') %>" <%- inv('ws_email') %>><%- err('ws_email') %></div>
+                        <div class="sp-field"><label for="ws_password">Password admin ISP</label><input class="sp-input" id="ws_password" name="ws_password" type="password" autocomplete="new-password" <%- inv('ws_password') %>><%- err('ws_password') %></div>
+                    </div>
+                    <div class="sp-field"><label for="ws_plan">Paket</label><select class="sp-select" id="ws_plan" name="ws_plan"><% [['enterprise', 'Enterprise (semua fitur)'], ['pro', 'Pro / Growth'], ['starter', 'Starter']].forEach(([c, l]) => { %><option value="<%= c %>" <%= val('ws_plan', 'enterprise') === c ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+                </div>
+            </div>
+
+            <div class="su-actions">
+                <button class="sp-btn sp-btn-secondary" type="submit" form="back-form">Ubah koneksi</button>
+                <button class="sp-btn sp-btn-primary sp-btn-lg" type="submit" data-loading-text="Memulai instalasi…">Instal sekarang</button>
+            </div>
+        </form>
+        <form id="back-form" method="post" action="/setup/back"><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+
+    <% } else if (stage === 'progress' || stage === 'done') { %>
+        <h1><%= stage === 'done' ? 'Instalasi selesai' : (job.status === 'error' ? 'Instalasi gagal' : 'Menginstal…') %></h1>
+        <p class="sp-muted" style="margin:6px 0 18px" id="su-lead"><%= stage === 'done' ? 'Database siap dan konfigurasi sudah ditulis. Jalankan aplikasi untuk mulai memakai platform.' : (job.status === 'error' ? 'Tidak ada data yang dihapus. Perbaiki masalahnya lalu ulangi — langkah yang sudah selesai aman dijalankan lagi.' : 'Jangan tutup halaman ini. Migrasi database bisa memakan waktu beberapa menit.') %></p>
+        <ul class="su-list" id="su-steps">
+            <% job.steps.forEach((s) => { %>
+            <li data-key="<%= s.key %>"><i class="su-ico bi <%= { done: 'bi-check-circle-fill', error: 'bi-x-circle-fill', running: 'bi-arrow-repeat', skipped: 'bi-dash-circle', pending: 'bi-circle' }[s.status] %> is-<%= s.status %>"></i><div><strong><%= s.label %></strong><div class="su-note"><%= s.note %></div></div></li>
+            <% }) %>
+        </ul>
+        <% if (job.status === 'error') { %>
+        <div class="sp-alert sp-alert-danger" role="alert" style="margin-top:16px"><i class="bi bi-exclamation-circle"></i><span><%= job.error %></span></div>
+        <form method="post" action="/setup/back" style="margin-top:16px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="sp-btn sp-btn-secondary" type="submit">Kembali &amp; perbaiki</button></form>
+        <% } %>
+        <% if (stage === 'done') { %>
+        <div class="sp-alert sp-alert-success" role="status" style="margin-top:16px"><i class="bi bi-shield-check"></i><span>Konfigurasi tersimpan di <code class="su-code"><%= envFile %></code>. Simpan salinan <code class="su-code">SAAS_MASTER_KEY</code> dari file itu di tempat aman — tanpa kunci ini secret workspace tidak bisa dibaca.</span></div>
+        <form method="post" action="/setup/finish" style="margin-top:16px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="sp-btn sp-btn-primary sp-btn-lg sp-btn-block" type="submit">Jalankan aplikasi &amp; buka superadmin</button></form>
+        <% } %>
+        <% if (stage === 'progress' && job.status === 'running') { %>
+        <script nonce="<%= nonce %>">
+        (function () {
+            var icons = { done: 'bi-check-circle-fill', error: 'bi-x-circle-fill', running: 'bi-arrow-repeat', skipped: 'bi-dash-circle', pending: 'bi-circle' };
+            function tick() {
+                fetch('/setup/status.json', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+                    if (!d || !d.success) return;
+                    d.steps.forEach(function (s) {
+                        var li = document.querySelector('#su-steps li[data-key="' + s.key + '"]');
+                        if (!li) return;
+                        li.querySelector('.su-ico').className = 'su-ico bi ' + icons[s.status] + ' is-' + s.status;
+                        li.querySelector('.su-note').textContent = s.note || '';
+                    });
+                    if (d.status !== 'running') { location.reload(); return; }
+                    setTimeout(tick, 1200);
+                }).catch(function () { setTimeout(tick, 2500); });
+            }
+            setTimeout(tick, 800);
+        })();
+        </script>
+        <% } %>
+
+    <% } else if (stage === 'finished') { %>
+        <h1>Menjalankan aplikasi…</h1>
+        <p class="sp-muted" style="margin:6px 0 18px" id="su-wait">Aplikasi penuh sedang dimuat (biasanya 10–60 detik). Halaman akan pindah ke login superadmin secara otomatis.</p>
+        <a class="sp-btn sp-btn-secondary" href="/superadmin/login">Buka login superadmin</a>
+        <script nonce="<%= nonce %>">
+        (function () {
+            var started = Date.now();
+            function check() {
+                fetch('/superadmin/login', { cache: 'no-store', redirect: 'manual' }).then(function (r) {
+                    if (r.status === 200) { location.href = '/superadmin/login'; return; }
+                    setTimeout(check, 2000);
+                }).catch(function () {
+                    if (Date.now() - started > 180000) { document.getElementById('su-wait').textContent = 'Aplikasi belum merespons. Periksa log server, lalu buka /superadmin/login secara manual.'; return; }
+                    setTimeout(check, 2000);
+                });
+            }
+            setTimeout(check, 3000);
+        })();
+        </script>
+    <% } %>
+
+    <% if (stage === 'platform') { %>
+    <script nonce="<%= nonce %>">
+    (function () {
+        var cb = document.getElementById('ws_create');
+        var box = document.getElementById('ws_fields');
+        if (cb && box) cb.addEventListener('change', function () { box.hidden = !cb.checked; });
+    })();
+    </script>
+    <% } %>
+</div>
+</main>
+</body>
+</html>

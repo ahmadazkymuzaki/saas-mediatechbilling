@@ -48,7 +48,7 @@ async function main() {
 
         let ran = 0;
         for (const f of files) {
-            const sql = fs.readFileSync(path.join(DIR, f), 'utf8');
+            const sql = fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
             const sum = checksum(f);
             const prev = applied.get(f);
             if (prev && prev.checksum === sum) continue;
@@ -82,8 +82,11 @@ async function main() {
     }
 }
 
+// Checksum atas isi ber-akhir-baris LF: checkout Windows (core.autocrlf) yang menghasilkan CRLF tidak dianggap
+// "isi berubah". Untuk file LF hasilnya identik dengan checksum lama yang sudah tercatat di schema_migrations.
 function checksum(file) {
-    return crypto.createHash('sha256').update(fs.readFileSync(path.join(DIR, file))).digest('hex');
+    const text = fs.readFileSync(path.join(DIR, file), 'utf8').replace(/\r\n/g, '\n');
+    return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
 main().catch((e) => {

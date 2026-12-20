@@ -1,6 +1,19 @@
 // Forces server reload for MikroTik Mirror optimization - fix v3
 require('dotenv').config();
 
+// Instalasi pertama (belum ada koneksi PostgreSQL & bukan server SQLite lama): hanya wizard /setup yang dijalankan.
+// Setelah wizard selesai (.env ditulis, migrasi & superadmin dibuat) file ini dimuat ulang di proses yang sama
+// sehingga aplikasi penuh langsung berjalan tanpa restart manual. Lihat services/saas/setupMode.js.
+if (require('./services/saas/setupMode').shouldEnterSetup(process.env)) {
+    require('./services/saas/setupServer').start({
+        onComplete: () => {
+            delete require.cache[__filename];
+            require(__filename);
+        },
+    });
+    return; // eslint-disable-line no-unreachable -- return tingkat modul (CommonJS): sisa app.js menunggu wizard
+}
+
 // Mode bawaan: SaaS (PostgreSQL). Diputuskan sebelum modul lain di-require (banyak modul membaca DB_ENGINE saat
 // dimuat). DB_ENGINE di .env tetap menang; tanpa DATABASE_URL + APP_DATABASE_URL tetap SQLite (lihat modulnya).
 {
@@ -9,6 +22,12 @@ require('dotenv').config();
         console.warn('[DB] DATABASE_URL/APP_DATABASE_URL belum di-set — berjalan dalam mode SQLite lama. Isi keduanya (lihat .env.example) untuk mode SaaS, atau DB_ENGINE=sqlite untuk menyembunyikan pesan ini.');
     }
     console.log(`[DB] Mode database: ${dbMode.engine === 'postgres' ? 'SaaS (PostgreSQL)' : 'SQLite (lama)'}${dbMode.source === 'env' ? ' — dari DB_ENGINE' : ''}`);
+    // Mode SaaS: terapkan migrasi PostgreSQL yang belum diterapkan sebelum melayani request (PG_AUTO_MIGRATE=false mematikan).
+    const mig = require('./services/saas/setupMode').runPendingMigrations(process.env);
+    if (mig.ran && !mig.ok) {
+        console.error(`[DB-MIGRATE] ❌ Migrasi PostgreSQL gagal (${mig.reason}). Server tidak dijalankan agar skema tidak setengah jadi; data tidak diubah. Perbaiki lalu jalankan ulang, atau cek: npm run db:migrate:status`);
+        process.exit(1);
+    }
 }
 const express = require('express');
 const path = require('path');

@@ -126,6 +126,31 @@ Catatan:
 
 ## 5. Opsi B — Server langsung (tanpa Docker)
 
+### 5.0 Cara tercepat: wizard instalasi web (`/setup`)
+
+Syarat: PostgreSQL 13+ sudah terpasang dan Anda punya user superuser (mis. `postgres`).
+
+1. `npm ci --omit=dev`, lalu jalankan `npm start` **tanpa** mengisi `DATABASE_URL`/`APP_DATABASE_URL` (biarkan kosong atau tetap `CHANGE_ME`).
+2. Console mencetak alamat wizard dan **token setup**, misalnya `[SETUP] Token  : 3f9c…`. Di PM2, lihat dengan `pm2 logs`.
+3. Buka `http://<ip-server>:<port>/setup`, masukkan token, lalu isi:
+   - koneksi PostgreSQL superuser; database dibuat otomatis bila belum ada;
+   - domain dasar platform;
+   - akun superadmin pertama;
+   - opsional: workspace ISP pertama, yang langsung dijadikan `DEFAULT_TENANT_SLUG`.
+4. Wizard membuat role `mediatech_app` (password acak, tanpa SUPERUSER/BYPASSRLS), menjalankan semua migrasi, mengisi paket default, membuat superadmin & workspace, lalu menulis `.env`. `.env` lama dicadangkan sebagai `.env.bak-setup-<waktu>`.
+5. Klik **Jalankan aplikasi**: aplikasi penuh langsung berjalan di proses yang sama, tanpa restart. Simpan salinan `SAAS_MASTER_KEY` dari `.env` di tempat aman.
+
+Catatan keamanan dan perilaku:
+- Wizard hanya muncul selama koneksi PostgreSQL belum diisi. Server SQLite lama (`data/billing.db`) tidak diarahkan ke wizard.
+- Token salah 10x mengunci wizard 15 menit.
+- Wizard tidak pernah menghapus database, tabel, atau data.
+- Bila role `mediatech_app` sudah ada di server PostgreSQL, wizard meminta password lamanya. Password baru hanya dibuat bila Anda mencentangnya.
+- Variabel terkait: `SAAS_SETUP=off|force` dan `SAAS_SETUP_ENV_FILE`.
+
+**Migrasi otomatis:** pada mode SaaS, setiap `npm start` menjalankan migrasi PostgreSQL yang tertunda sebelum melayani request (`PG_AUTO_MIGRATE=false` untuk mematikan). Bila migrasi gagal, server tidak dijalankan dan data tidak diubah.
+
+### 5.1 Cara manual (CLI)
+
 1. **Buat database:**
 
    ```sql

@@ -1,163 +1,442 @@
-# MediaTech Digital - Sistem Manajemen ISP & Billing (V2.1.1)
+# MediaTech Billing — Platform SaaS Billing & NOC untuk ISP / RT-RW Net
 
-## 📝 Overview
-**MediaTech Digital** adalah platform manajemen ISP terintegrasi yang dirancang untuk mengotomatisasi operasional penyedia layanan internet. Sistem ini mencakup seluruh siklus hidup pelanggan, mulai dari pendaftaran mandiri, manajemen jaringan (MikroTik & OLT), hingga sistem penagihan otomatis dan monitoring perangkat.
+MediaTech Billing adalah aplikasi manajemen ISP yang berjalan sebagai **SaaS multi-ISP** di atas **PostgreSQL**. Satu server melayani banyak ISP. Setiap ISP mendapat *workspace* sendiri di subdomain (`<slug>.domain-anda.com`), dan data tiap workspace dipisahkan di tingkat database dengan Row-Level Security.
 
-Sistem ini difokuskan pada efisiensi operasional dengan mengintegrasikan **Google Gemini AI** dan **WhatsApp Gateway** sebagai antarmuka utama bagi admin, teknisi, dan pelanggan.
-
----
-
-## 🚀 Tech Stack
-- **Backend**: Node.js & Express.js
-- **Database**: SQLite3 (Bertenaga & Ringan)
-- **AI Engine**: Google Gemini Pro
-- **Messaging**: Baileys (WhatsApp) & Telegraf (Telegram)
-- **Network**: MikroTik API (Binary & REST API v7+), SNMP/Telnet (OLT), TR-069 (GenieACS)
-- **UI**: HTML5, Vanilla CSS, EJS Templating
+Cakupannya seluruh siklus operasional ISP:
+- pendaftaran pelanggan dan tagihan otomatis;
+- pembayaran (transfer, kolektor, payment gateway) dan isolir otomatis;
+- MikroTik (PPPoE/Hotspot/Static), OLT & ONU (ZTE, HSGQ, HIOSO), GenieACS/TR-069;
+- peta fiber (GIS), WhatsApp bot dengan AI, aplikasi teknisi dan kolektor, keuangan, serta HRIS.
 
 ---
 
-## 📂 Struktur Dokumentasi
-- [**Panduan Instalasi**](#-panduan-instalasi--setup) - Cara pasang di server baru.
-- [**Daftar Fitur**](#-daftar-fitur-utama) - Review fungsi sistem.
-- [**Alur Kerja (Workflows)**](docs/modules/WORKFLOWS.md) - Detail logika bisnis.
-- [**Arsitektur Database**](docs/database/DATABASE.md) - Skema tabel.
-- [**Manajemen Akses (Roles)**](docs/modules/ROLES.md) - Hak akses Admin, Teknisi, & Kolektor.
+## Daftar isi
 
-## 🗂️ Struktur Folder
-| Folder | Isi |
+1. [Arsitektur singkat](#arsitektur-singkat)
+2. [Fitur](#fitur)
+3. [Persyaratan sistem](#persyaratan-sistem)
+4. [Instalasi](#instalasi)
+   - [A. Wizard web `/setup` (disarankan)](#a-wizard-web-setup-disarankan)
+   - [B. Docker Compose](#b-docker-compose)
+   - [C. Manual lewat CLI](#c-manual-lewat-cli)
+5. [Domain, Nginx & SSL](#domain-nginx--ssl)
+6. [Setelah instalasi: langkah pertama](#setelah-instalasi-langkah-pertama)
+7. [Konfigurasi `.env`](#konfigurasi-env)
+8. [Perintah npm](#perintah-npm)
+9. [Update aplikasi](#update-aplikasi)
+10. [Backup & pemulihan](#backup--pemulihan)
+11. [Pengujian](#pengujian)
+12. [Struktur folder](#struktur-folder)
+13. [Keamanan](#keamanan)
+14. [Pemecahan masalah](#pemecahan-masalah)
+15. [Dokumentasi lanjutan](#dokumentasi-lanjutan)
+
+---
+
+## Arsitektur singkat
+
+```
+                         ┌─────────────────────── 1 proses Node.js (app.js) ───────────────────────┐
+ domain-anda.com ──────► │ Portal platform: landing, harga, /register, /login terpadu, /superadmin  │
+ isp-a.domain-anda.com ► │ Workspace ISP A: /admin /customer /technician /collector /cashier /agent │ ──► PostgreSQL
+ isp-b.domain-anda.com ► │ Workspace ISP B: …         (tenant dipilih dari Host, RLS per tenant)    │     (RLS)
+ billing.isp-c.co.id ──► │ Custom domain ISP C                                                      │
+                         └──────────────────────────────────────────────────────────────────────────┘
+```
+
+**Database**
+- Dua role PostgreSQL:
+  - role owner, hanya untuk migrasi skema;
+  - role runtime `mediatech_app` (tanpa SUPERUSER/BYPASSRLS), sehingga policy RLS selalu berlaku.
+- Skema dikelola file `migrations/postgres/NNN_*.sql`. Migrasi yang tertunda dijalankan otomatis setiap `npm start`.
+
+**Konfigurasi**
+- Pengaturan tiap ISP (MikroTik, OLT, WhatsApp, payment gateway, AI, dll.) disimpan per workspace di tabel `tenant_settings`; secret dienkripsi AES-256-GCM.
+- `.env` hanya berisi pengaturan platform/server.
+
+**File**
+- File upload dipisah per workspace di `storage/tenants/<id>/`.
+
+**Worker latar** (PPPoE monitor, SNMP, isolir, WhatsApp)
+- Worker per tenant berjalan untuk semua workspace aktif.
+- Worker lama yang belum multi-tenant berjalan untuk workspace `DEFAULT_TENANT_SLUG`.
+
+---
+
+## Fitur
+
+### Platform SaaS (pengelola platform — `/superadmin`)
+
+**Ringkasan & Tenant**
+- KPI: MRR/ARR, workspace per status, churn risk, konversi trial.
+- Action Center dan strip kesehatan server.
+- Daftar workspace dengan kuota.
+- Impersonasi admin ISP (wajib alasan, tercatat di audit).
+- Perpanjang, suspend, reset password, override kuota & fitur, ekspor data, hapus workspace trial.
+- Custom domain dengan cek DNS/SSL, dan daftar slug cadangan.
+
+**Bisnis & Monetisasi**
+- Paket langganan & add-on: batas pelanggan/router/OLT/AP/admin dan fitur per paket.
+- Kupon promo.
+- Invoice platform: bukti transfer, pengingat, invoice manual, PPN, ekspor CSV.
+- Pembayaran: Midtrans. Tripay & Xendit baru sampai simpan kredensial dan uji koneksi.
+
+**Dukungan & Komunikasi**
+- Pengumuman (banner di semua workspace).
+- Broadcast WhatsApp/email.
+- Tiket bantuan dari ISP (menu "Bantuan Platform").
+
+**Sistem & Keamanan**
+- Kesehatan server, PostgreSQL & worker.
+- Backup `pg_dump` terjadwal dengan retensi.
+- Mode pemeliharaan dan update aplikasi dari web.
+- Tim superadmin dengan peran (RBAC) dan 2FA TOTP.
+- Audit log.
+- Pengaturan branding, pembayaran, notifikasi, dan kebijakan.
+
+Pendaftaran ISP dilakukan mandiri di `/register` (trial, lalu bayar langganan) atau dibuat langsung oleh superadmin.
+
+### Workspace ISP (`<slug>.domain/admin`)
+
+- **Pelanggan & layanan**
+  - Pendaftaran pelanggan (wizard, OCR KTP, tanda tangan formulir) dan paket layanan.
+  - Area cakupan, voucher Hotspot, Static IP.
+  - Mutasi paket, pemasangan baru.
+- **Billing & keuangan**
+  - Invoice bulanan otomatis, PPN, dompet/deposit pelanggan, pembayaran parsial.
+  - Isolir & buka isolir otomatis di MikroTik, portal isolir.
+  - Payment gateway milik ISP, konfirmasi transfer manual, kolektor & kasir.
+  - Buku kas, pengeluaran, komisi, inventori, laporan & ekspor Excel/PDF.
+- **Jaringan & NOC**
+  - Multi-router MikroTik (API & REST v7) untuk PPPoE, Hotspot, Static IP, dan traffic.
+  - SNMP MikroTik & access point.
+  - Auto WireGuard hub.
+  - OLT (ZTE, HSGQ, HIOSO; SNMP/Telnet) untuk status ONU, redaman, deteksi LOS/dying-gasp.
+  - Monitoring center & alert.
+- **Perangkat pelanggan**
+  - GenieACS / TR-069 & ACS Lite untuk info modem, ganti WiFi, dan restart.
+  - Modem viewer proxy.
+- **GIS / FNMS**
+  - Peta jaringan fiber: ODP/ODC, kabel, splitter, splicing, trace redaman, gangguan.
+  - Ekspor KML/Google Earth.
+- **Komunikasi**
+  - WhatsApp gateway (Baileys) per workspace: notifikasi tagihan, broadcast, bot perintah admin/teknisi/kolektor.
+  - Bot AI untuk pelanggan.
+  - Telegram, email (SMTP/OTP), push notification (FCM & Web Push).
+- **Operasional & staf**
+  - Tiket gangguan, job teknisi, HRIS (absensi foto & geofence, jadwal, payroll).
+  - Agent penjualan voucher, tanda tangan digital PDF.
+  - APK builder aplikasi pelanggan, CMS website ISP.
+- **Keamanan**
+  - 2FA admin, riwayat login, rate limit & Cloudflare Turnstile, Scan Guard, audit aktivitas.
+
+### Portal per peran
+
+| Peran | URL (di host workspace) |
 |---|---|
-| `app.js`, `config/`, `routes/`, `services/`, `middleware/`, `controllers/`, `utils/`, `workers/` | Kode aplikasi |
-| `views/platform/portal/` | Portal SaaS publik (landing, harga, daftar, login workspace) |
-| `views/platform/superadmin/` | Panel operator platform (superadmin) |
-| `views/admin`, `customer`, `technician`, `collector`, … | Tampilan workspace ISP |
-| `public/platform/` | CSS/JS khusus portal SaaS & superadmin; sisanya di `public/` dipakai workspace |
-| `migrations/` (`migrations/postgres/` untuk SaaS), `database/` | Skema & migrasi database |
-| `scripts/pg/`, `scripts/saas/` | Migrasi PostgreSQL & alat SaaS (`npm run db:*`, `saas:*`) |
-| `scripts/runtime/` | Dipanggil aplikasi saat berjalan (worker OCR, reset bulanan, sinkron modem) |
-| `scripts/migrations/`, `checks/`, `deploy/`, `tools/`, `manual-tests/` | Migrasi data lama, pemeriksaan, deploy/server, utilitas, uji manual |
-| `tests/` | Test otomatis (`node --test`) |
-| `apps/acslite/`, `apps/ZTE/` | Subproyek terpisah (ACS ringan, manajer OLT ZTE) |
-| `docs/saas`, `security`, `modules`, `operations`, `database`, `ui-redesign`, `changelog` | Dokumentasi per kelompok (root `docs/` = situs GitHub Pages) |
-| `data/`, `logs/`, `storage/`, `tmp/`, `backups/`, `private_uploads/`, `whatsapp-session/` | Data runtime — jangan dihapus |
-| `_sampah/<tanggal>/` | File tak terpakai yang dipindahkan saat rapikan (ada `MANIFEST.txt`); diabaikan git |
+| Admin ISP | `/admin/login` (atau login terpadu di `domain-anda.com/login`) |
+| Pelanggan | `/customer/login` |
+| Teknisi | `/technician/login` |
+| Kolektor | `/collector/login` |
+| Kasir | `/cashier/login` |
+| Agent | `/agent/login` |
+
+### Teknologi
+
+| Lapisan | Teknologi |
+|---|---|
+| Backend | Node.js ≥ 20.9, Express 5, EJS |
+| Database | PostgreSQL ≥ 13 (disarankan 16) dengan Row-Level Security, schema `public`/`gis`/`logs` |
+| Integrasi jaringan | MikroTik RouterOS API & REST, SNMP, Telnet (OLT), GenieACS / TR-069 |
+| Pesan | Baileys (WhatsApp), Telegraf (Telegram), Nodemailer, Firebase Cloud Messaging, Web Push |
+| AI | Gemini / Claude / OpenAI, dengan kunci per workspace |
 
 ---
 
-## ✨ Daftar Fitur Utama
+## Persyaratan sistem
 
-### 1. 🤖 Kecerdasan Buatan (AI)
-- **CEO Insights (Izza Insights)**: Analisis data keuangan dan pertumbuhan bisnis otomatis menggunakan AI. Memberikan rekomendasi strategi berdasarkan tren pendapatan.
-- **Asisten WhatsApp (Mita)**: Bot pintar yang dapat menjawab pertanyaan pelanggan secara natural (cek tagihan, lapor gangguan, info paket).
-- **Automated SOP**: AI mampu memberikan panduan awal perbaikan gangguan kepada pelanggan berdasarkan SOP perusahaan.
+| Komponen | Minimum | Disarankan |
+|---|---|---|
+| OS | Linux (Ubuntu 22.04/24.04, Debian 12) atau Windows | Ubuntu 24.04 LTS |
+| Node.js | 20.9 | 22 LTS |
+| PostgreSQL | 13 | 16 |
+| RAM | 2 GB | 4 GB+ (tergantung jumlah ISP & perangkat) |
+| Disk | 10 GB | SSD 40 GB+ (upload, backup) |
+| Lainnya | Git, Nginx (produksi), Python 3 (opsional, OCR KTP) | |
 
-### 2. 💰 Billing & Keuangan
-- **Auto-Invoicing**: Invoice otomatis dibuat setiap bulan sesuai tanggal penagihan pelanggan.
-- **Isolir Otomatis**: Pelanggan yang menunggak akan otomatis terisolir di MikroTik (PPPoE status berubah).
-- **Multi-Payment Method**: Mendukung pembayaran via Kolektor, Transfer Bank (Manual Confirmation), dan Payment Gateway.
-- **Kompensasi & Diskon**: Fitur pemberian diskon tagihan jika terjadi gangguan massal atau permintaan khusus.
-- **Buku Kas & Akun Bank**: Pencatatan pemasukan/pengeluaran perusahaan secara real-time.
-- **Gold Inventory**: Manajemen stok emas sebagai aset atau reward perusahaan.
-
-### 3. 🌐 Manajemen Jaringan (NMS)
-- **Multi-Router MikroTik**: Kelola banyak router dalam satu dashboard.
-- **OLT Monitoring**: Pantau status ONU dan redaman (RX Power) secara real-time untuk brand HSGQ dan HIOSO.
-- **ODP Mapping**: Visualisasi lokasi ODP dan jalur kabel di Google Maps.
-- **Auto-Provisioning**: Pendaftaran pelanggan otomatis membuat User PPPoE/Hotspot di MikroTik.
-- **Traffic Monitor**: Grafik penggunaan bandwidth real-time per interface.
-
-### 4. 👥 Staff & Operasional
-- **HRIS Lite**: Sistem absensi foto & lokasi (Geofencing), jadwal kerja, dan payroll (penggajian).
-- **Job Teknisi**: Dashboard khusus teknisi untuk melihat daftar pemasangan baru atau perbaikan gangguan.
-- **Sistem Kolektor**: Alat bantu petugas penagih lapangan untuk mencatat pembayaran tunai dan rute penagihan. Terintegrasi dengan **WhatsApp Alert ke Admin** saat input setoran dan **WhatsApp Receipt ke Pelanggan** saat verifikasi lunas.
-- **Sistem Agent**: Penjualan paket via agent dengan sistem saldo dan cetak voucher.
+Untuk produksi multi-ISP diperlukan **domain** dengan DNS wildcard `*.domain-anda.com` yang mengarah ke server.
 
 ---
 
-## 📘 Panduan Penggunaan - Admin
+## Instalasi
 
-### A. Dashboard & Analisis Bisnis
-1. Login ke panel admin.
-2. Pada halaman utama, lihat statistik pelanggan aktif, pendapatan MRR, dan total tunggakan.
-3. Klik tombol **"Generate Report"** pada panel **Izza Insights** untuk mendapatkan analisis AI mengenai kesehatan bisnis Anda.
-*[Screenshot Dashboard Placeholder]*
+### A. Wizard web `/setup` (disarankan)
 
-### B. Mendaftarkan Pelanggan Baru
-1. Buka menu **Pelanggan > Tambah Pelanggan**.
-2. Isi data identitas, pilih paket, dan tentukan router MikroTik tujuan.
-3. Klik **Simpan**. Sistem akan otomatis membuat akun di MikroTik dan mengirim pesan WhatsApp selamat datang ke pelanggan.
+Wizard menyiapkan database, role, migrasi, akun superadmin pertama, dan `.env` lewat browser.
 
-### C. Manajemen Penagihan (Billing)
-1. Invoice otomatis dibuat setiap bulan. Anda bisa melihatnya di menu **Finance > Invoices**.
-2. Untuk pembayaran manual: Klik ikon detail pada invoice -> **Konfirmasi Pembayaran**.
-3. Gunakan fitur **Bulk Generate** untuk membuat invoice masal di awal bulan jika diperlukan.
+1. **Pasang PostgreSQL** dan pastikan Anda punya user superuser (mis. `postgres`):
 
-### D. Monitoring Jaringan
-1. Buka menu **Network > OLT Management** untuk melihat daftar ONU yang online/offline.
-2. Gunakan **Network > ODP Mapping** untuk melihat sebaran infrastruktur kabel Anda di peta.
+   ```bash
+   sudo apt install -y postgresql
+   sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'password-kuat-anda';"
+   ```
 
----
+2. **Ambil kode & pasang dependensi:**
 
-## 📱 Panduan Pengguna - Pelanggan
+   ```bash
+   git clone https://github.com/ahmadazkymuzaki/saas-mediatechbilling.git
+   cd saas-mediatechbilling
+   npm ci --omit=dev
+   ```
 
-### 1. Portal Pelanggan (Web)
-Pelanggan dapat login ke dashboard mereka untuk:
-- Melihat status langganan & masa aktif.
-- Download invoice dalam format PDF.
-- Melakukan konfirmasi pembayaran dengan mengunggah bukti transfer.
-- Mengubah password Wi-Fi (jika router didukung).
+3. **Jalankan aplikasi** tanpa mengisi `DATABASE_URL`/`APP_DATABASE_URL`. Jangan salin `.env.example` dulu, atau biarkan nilainya `CHANGE_ME`:
 
-### 2. Interaksi via WhatsApp (Bot Mita)
-Pelanggan cukup mengirim pesan ke nomor WhatsApp Gateway:
-- Ketik **"tagihan"**: Untuk melihat invoice yang belum dibayar.
-- Ketik **"paket"**: Untuk informasi daftar layanan yang tersedia.
-- Kirim pesan biasa (misal: "internet saya mati"): Asisten AI (Mita) akan membantu mendeteksi masalah dan memberikan panduan.
+   ```bash
+   npm start
+   ```
 
----
+   Console menampilkan alamat wizard dan **token setup**:
 
-## ⚙️ Panduan Instalasi & Setup
+   ```
+   [SETUP] Wizard instalasi aktif — aplikasi belum terhubung ke PostgreSQL.
+   [SETUP] Buka   : http://<alamat-server>:4555/setup
+   [SETUP] Token  : 3f9c0e…
+   ```
 
-### 1. Prasyarat (Prerequisites)
-- **Node.js**: Versi 18.x atau yang lebih baru.
-- **Git**: Untuk mendownload source code.
+4. **Buka `http://<ip-server>:4555/setup`**, masukkan token, lalu isi:
+   1. **Koneksi PostgreSQL**: host, port, user superuser, password, nama database. Database dibuat otomatis bila belum ada.
+   2. **Data platform**:
+      - domain dasar (mis. `billing.domain-anda.com`, atau `localhost` untuk uji);
+      - akun **superadmin** pertama;
+      - opsional: **workspace ISP pertama** (ISP Anda sendiri), yang langsung dijadikan workspace default.
+   3. **Instal**. Wizard membuat role `mediatech_app` (password acak), menjalankan semua migrasi, mengisi paket default, membuat akun, lalu menulis `.env`.
+5. Klik **Jalankan aplikasi**. Aplikasi penuh langsung berjalan di port yang sama (tanpa restart), dan wizard terkunci.
+6. **Simpan salinan `SAAS_MASTER_KEY`** dari `.env` di tempat aman. Tanpa kunci ini, secret semua workspace tidak bisa dibaca.
 
-### 2. Jalankan Perintah
+Catatan wizard:
+- Token salah 10 kali → wizard terkunci 15 menit.
+- Wizard tidak pernah menghapus database atau data. Database yang sudah ada dipakai ulang dan hanya diberi migrasi yang tertunda.
+- Bila role `mediatech_app` sudah ada di server PostgreSQL, wizard meminta password lamanya dan tidak menggantinya diam-diam.
+- Port diambil dari `settings.json` (`server_port`), atau 4555 bila file itu belum ada.
+
+Untuk produksi, jalankan aplikasi di bawah supervisor. Gunakan **satu instance** (bukan cluster):
+
 ```bash
-# Clone repository
-git clone <url-repository>
-cd Billing-fix
+npm i -g pm2
+pm2 start app.js --name mediatech-billing
+pm2 save && pm2 startup
+pm2 logs mediatech-billing     # token setup juga terlihat di sini
+```
 
-# Install libraries
-npm install
+### B. Docker Compose
 
-# Setup Database & Dummy Data
-npm run setup
+Berisi PostgreSQL 16, satu kali migrasi + seed paket, lalu aplikasi.
 
-# Jalankan Aplikasi
+```bash
+cp .env.example .env
+# isi: SAAS_MASTER_KEY, PG_SUPERUSER_PASSWORD, APP_DB_PASSWORD, SAAS_BASE_DOMAIN
+docker compose up -d --build
+docker compose exec app npm run saas:create-superadmin -- --email ops@domain-anda.com --name "Tim Ops"
+```
+
+Aplikasi hanya di-bind ke `127.0.0.1:${APP_HOST_PORT:-4555}`; pasang Nginx di depannya.
+
+### C. Manual lewat CLI
+
+```bash
+npm ci --omit=dev
+cp .env.example .env              # isi DATABASE_URL (superuser), SAAS_BASE_DOMAIN, SAAS_MASTER_KEY
+sudo -u postgres createdb billing_saas
+npm run db:create-app-role        # membuat role mediatech_app + menulis APP_DATABASE_URL ke .env
+npm run db:migrate                # skema & RLS
+npm run db:seed-saas              # paket Starter / Pro / Enterprise
+npm run saas:create-superadmin -- --email ops@domain-anda.com --name "Tim Ops"
 npm start
 ```
 
-### 3. Konfigurasi Penting
-Edit file `.env` untuk mengatur:
-- `PORT`: Port aplikasi (default: 3000).
-- `GEMINI_API_KEY`: Kunci API dari Google AI Studio (untuk fitur AI).
-- `WHATSAPP_NUMBER`: Nomor yang digunakan untuk gateway.
-
-### 4. Login Pertama Kali
-- **URL**: `http://localhost:3000`
-- **User**: `admin`
-- **Pass**: `admin123`
+Panduan lengkap (systemd, tuning PostgreSQL, checklist produksi): [docs/saas/SAAS_DEPLOYMENT_GUIDE.md](docs/saas/SAAS_DEPLOYMENT_GUIDE.md).
 
 ---
 
-## 🛠️ Perawatan & Troubleshooting
-- **Database Backup**: Selalu backup folder `./data/` secara rutin.
-- **Locked Database**: Jika muncul error `EBUSY`, matikan aplikasi (`npm stop` atau `ctrl+c`) sebelum menjalankan perintah migrasi.
-- **WhatsApp Re-Auth**: Jika bot tidak merespon, buka menu **Settings > WhatsApp** dan scan ulang QR Code yang muncul.
+## Domain, Nginx & SSL
+
+1. **DNS:** `A domain-anda.com → IP server` dan `A *.domain-anda.com → IP server`.
+2. **Nginx:** satu server block untuk `domain-anda.com` dan `*.domain-anda.com` yang mem-proxy ke `127.0.0.1:4555`. Teruskan header `Host`, `X-Forwarded-For`, dan `X-Forwarded-Proto`, serta aktifkan WebSocket.
+3. **SSL:**
+   - sertifikat wildcard Let's Encrypt (DNS-01) untuk `*.domain-anda.com`;
+   - sertifikat HTTP-01 per custom domain ISP.
+4. Di `.env`: `SAAS_BASE_DOMAIN=domain-anda.com` dan `SAAS_FORCE_HTTPS=true`.
+
+Contoh konfigurasi Nginx lengkap ada di bagian 7–8 [panduan deploy](docs/saas/SAAS_DEPLOYMENT_GUIDE.md). Untuk uji lokal tanpa domain, gunakan `SAAS_BASE_DOMAIN=localhost`; workspace dapat diakses di `http://<slug>.localhost:<port>`.
 
 ---
 
-## 📜 Lisensi & Kontribusi
-Sistem ini dikembangkan untuk kebutuhan internal. Kontribusi perbaikan bug atau fitur baru sangat dipersilakan melalui sistem Pull Request.
+## Setelah instalasi: langkah pertama
 
-**MediaTech Digital** - *Empowering your ISP Business with Intelligence.*
+1. **Masuk superadmin** di `https://domain-anda.com/superadmin/login`, lalu buka **Akun → aktifkan 2FA**.
+2. **Pengaturan Platform:**
+   - branding;
+   - rekening bank / Midtrans untuk tagihan langganan ISP;
+   - SMTP & WhatsApp notifier;
+   - kebijakan trial, masa tenggang, dan PPN.
+3. **Paket & kupon:** sesuaikan harga dan kuota paket Starter / Pro / Enterprise.
+4. **Workspace ISP:** buat dari **Workspace ISP → Tambah**, atau biarkan ISP mendaftar sendiri di `/register`.
+5. **Konfigurasi di tiap workspace** (`https://<slug>.domain-anda.com/admin`) oleh admin ISP:
+   - router MikroTik, OLT, GenieACS/ACS;
+   - scan QR WhatsApp;
+   - payment gateway ISP, paket layanan pelanggan, template pesan;
+   - akun teknisi, kolektor, dan kasir.
+
+---
+
+## Konfigurasi `.env`
+
+`.env` hanya untuk pengaturan **platform/server**. Daftar lengkap beserta penjelasannya ada di [`.env.example`](.env.example).
+
+| Variabel | Wajib | Keterangan |
+|---|---|---|
+| `DATABASE_URL` | ✔ | Koneksi role owner/superuser, hanya untuk migrasi |
+| `APP_DATABASE_URL` | ✔ | Koneksi role runtime `mediatech_app` (tanpa SUPERUSER/BYPASSRLS) |
+| `SAAS_BASE_DOMAIN` | ✔ | Domain utama platform; workspace di `<slug>.<domain>` |
+| `SAAS_MASTER_KEY` | ✔ | Kunci enkripsi secret tenant (64 hex). Jangan hilang atau diganti |
+| `DEFAULT_TENANT_SLUG` | | Workspace yang menjalankan worker latar lama (PPPoE monitor, WhatsApp bot, dll.) |
+| `PG_AUTO_MIGRATE` | | `true` (bawaan): migrasi tertunda dijalankan setiap `npm start` |
+| `SAAS_FORCE_HTTPS`, `SAAS_PUBLIC_PORT` | | Pembentukan URL workspace di belakang proxy |
+| `SAAS_SMTP_*` | | Email platform (reset password admin ISP) |
+| `TENANT_STORAGE_ROOT` | | Lokasi file upload per tenant (default `storage/tenants`) |
+| `TURNSTILE_*`, `TRUSTED_PROXY_IPS`, `SCAN_GUARD_*` | | Keamanan untuk semua workspace |
+
+Yang **tidak** ditaruh di `.env`:
+- Kredensial milik ISP (MikroTik, Telegram, Gemini, payment gateway ISP, Google login, ACS, dll.) diatur per workspace di panel `/admin`. Di mode SaaS, nilai semacam ini di `.env` sengaja diabaikan supaya tidak bocor ke ISP lain.
+- Secret sesi/JWT dibuat otomatis.
+
+**File settings JSON**
+- `settings.json` (tidak di-commit) hanya menyimpan kunci platform seperti `server_port`.
+- `settings.example.json` **tetap diperlukan**: isinya menjadi template pengaturan awal setiap workspace baru (`config/tenantSettingsDefaults.js`). Placeholder dan secret di dalamnya otomatis dikosongkan.
+
+---
+
+## Perintah npm
+
+| Perintah | Fungsi |
+|---|---|
+| `npm start` | Menjalankan aplikasi. Bila belum ada koneksi PostgreSQL, membuka wizard `/setup` |
+| `npm run dev` | Mode development (nodemon) |
+| `npm run db:migrate` | Menerapkan migrasi PostgreSQL yang tertunda |
+| `npm run db:migrate:status` | Status tiap file migrasi (applied / pending / changed) |
+| `npm run db:create-app-role` | Membuat/memperbarui role runtime `mediatech_app` dan `APP_DATABASE_URL` |
+| `npm run db:seed-saas` | Mengisi paket langganan default (idempoten) |
+| `npm run saas:create-superadmin -- --email … --name "…"` | Membuat akun superadmin dari terminal |
+| `npm run db:import-sqlite` | Mengimpor database SQLite versi lama ke workspace PostgreSQL |
+| `npm run db:import-settings`, `db:copy-uploads` | Memindahkan `settings.json` & file upload versi lama ke workspace |
+| `npm run test:saas` | Test otomatis mode SaaS |
+| `npm run saas:smoke-db`, `saas:smoke`, `saas:local` | DB salinan untuk uji, smoke test semua halaman, dan server uji lokal aman |
+
+---
+
+## Update aplikasi
+
+**Dari web** (disarankan): `/superadmin → Backup & Update`.
+- Cek commit baru, lalu jalankan update dengan konfirmasi berlapis.
+- Langkahnya: backup → `git pull` → `npm install` (bila dependensi berubah) → migrasi → restart.
+- Butuh working tree yang bersih dan supervisor (PM2/systemd) untuk restart otomatis.
+
+**Manual:**
+
+```bash
+git pull
+npm ci --omit=dev
+pm2 restart mediatech-billing     # migrasi baru diterapkan otomatis saat start
+```
+
+Bila migrasi gagal, aplikasi tidak dijalankan dan data tidak diubah. Cek dengan `npm run db:migrate:status`.
+
+---
+
+## Backup & pemulihan
+
+- **Database:** `/superadmin → Backup & Update` membuat `pg_dump` (manual atau terjadwal, dengan retensi) dan menyediakan tombol unduh. Restore sengaja hanya lewat CLI; perintahnya ditampilkan di halaman tersebut.
+- **File:** backup folder `storage/tenants/` (upload per workspace) dan `whatsapp-session/`.
+- **Kunci:** simpan `.env`, terutama `SAAS_MASTER_KEY`, di tempat aman yang terpisah dari backup database.
+- **Per ISP:** admin ISP dapat mengekspor data workspace-nya (JSON/CSV) dari panel admin.
+
+---
+
+## Pengujian
+
+```bash
+npm run test:saas
+```
+
+- Test SaaS menyalakan `app.js` asli dalam *safe-boot*: tanpa worker, WhatsApp, atau email, dan koneksi keluar ke perangkat diblokir.
+- Test yang membuat data platform memakai database ber-akhiran `_smoke`, bukan database utama.
+- Test lain per modul ada di `tests/<modul>/`, dijalankan dengan `node --test tests/<modul>/`.
+
+---
+
+## Struktur folder
+
+| Folder | Isi |
+|---|---|
+| `app.js`, `config/`, `routes/`, `services/`, `middleware/`, `controllers/`, `utils/`, `workers/` | Kode aplikasi |
+| `services/saas/`, `routes/superadmin/` | Inti SaaS: tenant, paket, invoice, superadmin, wizard setup, backup, update |
+| `views/platform/` | Portal platform (`portal/`), panel `superadmin/`, wizard `setup.ejs` |
+| `views/admin`, `customer`, `technician`, `collector`, … | Tampilan workspace ISP |
+| `public/platform/` | CSS/JS portal SaaS & superadmin; sisanya di `public/` dipakai workspace |
+| `migrations/postgres/` | Migrasi skema PostgreSQL (dijalankan berurutan, tercatat dengan checksum) |
+| `scripts/pg/`, `scripts/saas/` | Alat database & SaaS (`npm run db:*`, `saas:*`) |
+| `scripts/runtime/` | Dipanggil aplikasi saat berjalan (worker OCR, sinkron modem) |
+| `scripts/checks/`, `deploy/`, `tools/`, `migrations/`, `manual-tests/` | Pemeriksaan, deploy, utilitas, migrasi data lama, uji manual |
+| `tests/` | Test otomatis (`node --test`) |
+| `docker/`, `docker-compose.yml`, `Dockerfile.saas` | Deploy dengan Docker |
+| `docs/` | Dokumentasi per kelompok (`saas`, `security`, `modules`, `operations`, `gis`, `database`, …) |
+| `storage/`, `logs/`, `whatsapp-session/`, `settings.json`, `.env` | Data runtime: tidak di-commit, wajib di-backup |
+
+Subproyek terpisah (manajer OLT ZTE, panel ACS Lite) tidak lagi disimpan di repositori ini. Aplikasi utama terhubung ke ACS Lite lewat HTTP bila workspace mengaktifkannya.
+
+---
+
+## Keamanan
+
+- **Isolasi tenant:**
+  - RLS PostgreSQL pada semua tabel tenant;
+  - role runtime tanpa BYPASSRLS;
+  - tenant ditentukan dari Host;
+  - sesi terikat ke workspace;
+  - file upload terpisah per tenant.
+- **Secret:** secret ISP dienkripsi AES-256-GCM (HKDF per keperluan, AAD per tenant). `.env`, `settings.json`, sesi WhatsApp, dan data runtime tidak pernah di-commit.
+- **Batas workspace:** fitur tingkat server tertutup bagi workspace ISP (update aplikasi, cache global, `pg_dump`, metrik host). File manager terkunci ke folder tenant.
+- **Akses superadmin:** peran RBAC, 2FA TOTP, audit log untuk setiap aksi sensitif (impersonasi wajib alasan).
+- **Lapisan web:** CSRF/Origin guard, CSP, rate limit, Cloudflare Turnstile, Scan Guard.
+
+Detail: [docs/security/](docs/security/) dan [docs/saas/pg-saas-audit.md](docs/saas/pg-saas-audit.md).
+
+---
+
+## Pemecahan masalah
+
+| Gejala | Penyebab & solusi |
+|---|---|
+| Halaman `/setup` muncul padahal sudah terpasang | `DATABASE_URL`/`APP_DATABASE_URL` di `.env` kosong atau masih `CHANGE_ME`. Isi lagi, atau set `SAAS_SETUP=off` |
+| Token setup tidak ketemu | Lihat output `npm start` / `pm2 logs`. Token baru dibuat setiap restart selama instalasi belum selesai |
+| `[DB-MIGRATE] Migrasi PostgreSQL gagal` dan server berhenti | Jalankan `npm run db:migrate:status`, perbaiki penyebabnya (hak akses, file migrasi berubah), lalu start ulang. Data tidak diubah |
+| Workspace `<slug>.domain` tidak bisa dibuka | Pastikan DNS wildcard dan Nginx `server_name *.domain` benar, `SAAS_BASE_DOMAIN` sesuai, dan header `Host` diteruskan proxy |
+| Worker (PPPoE/WhatsApp bot) tidak jalan | Pastikan `DEFAULT_TENANT_SLUG` diisi dengan workspace yang aktif |
+| Error "SAAS_MASTER_KEY belum di-set / dekripsi gagal" | Kunci hilang atau berbeda dari yang dipakai saat data disimpan. Pulihkan kunci lama dari backup |
+| WhatsApp workspace putus | Panel admin ISP → WhatsApp → scan ulang QR |
+
+---
+
+## Dokumentasi lanjutan
+
+- [Panduan deploy SaaS](docs/saas/SAAS_DEPLOYMENT_GUIDE.md): Docker, server langsung, Nginx, SSL, tuning, checklist produksi
+- [Uji lokal mode SaaS](docs/saas/SAAS_LOCAL_TESTING.md)
+- [Audit migrasi PostgreSQL & multi-tenant](docs/saas/pg-saas-audit.md)
+- [Alur kerja bisnis](docs/modules/WORKFLOWS.md) · [Peran & hak akses](docs/modules/ROLES.md) · [Fitur AI](docs/modules/AI_FEATURES.md) · [NOC](docs/modules/NOC_GUIDE.md)
+- [GIS / FNMS](docs/gis/) · [Keamanan](docs/security/) · [Operasional & backup](docs/operations/) · [Changelog](docs/changelog/)
+
+---
+
+## Lisensi
+
+Dirilis di bawah [Lisensi MIT](LICENSE).

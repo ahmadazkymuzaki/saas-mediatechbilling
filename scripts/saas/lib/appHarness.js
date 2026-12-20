@@ -25,10 +25,10 @@ function freePort() {
 }
 
 /**
- * @param {{ env?: object, readyTimeoutMs?: number }} opts
+ * @param {{ env?: object, readyTimeoutMs?: number, readyPattern?: RegExp }} opts
  * @returns {Promise<{ port: number, logs: () => string, blocked: () => object, pgErrors: () => string[], stop: () => Promise<void> }>}
  */
-async function startApp({ env = {}, readyTimeoutMs = 120000 } = {}) {
+async function startApp({ env = {}, readyTimeoutMs = 120000, readyPattern = /Server berhasil berjalan pada port/ } = {}) {
     const port = await freePort();
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-app-'));
     const report = path.join(tmp, 'blocked.json');
@@ -57,7 +57,7 @@ async function startApp({ env = {}, readyTimeoutMs = 120000 } = {}) {
     const deadline = Date.now() + readyTimeoutMs;
     for (;;) {
         if (child.exitCode !== null) throw new Error(`app keluar sebelum siap (exit ${child.exitCode}):\n${out.slice(-3000)}`);
-        if (/Server berhasil berjalan pada port/.test(out)) break;
+        if (readyPattern.test(out)) break;
         if (Date.now() > deadline) {
             child.kill();
             throw new Error(`app tidak siap dalam ${readyTimeoutMs} ms:\n${out.slice(-3000)}`);
