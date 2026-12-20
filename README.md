@@ -13,23 +13,24 @@ Cakupannya seluruh siklus operasional ISP:
 ## Daftar isi
 
 1. [Arsitektur singkat](#arsitektur-singkat)
-2. [Fitur](#fitur)
-3. [Persyaratan sistem](#persyaratan-sistem)
-4. [Instalasi](#instalasi)
+2. [Tampilan aplikasi](#tampilan-aplikasi)
+3. [Fitur](#fitur)
+4. [Persyaratan sistem](#persyaratan-sistem)
+5. [Instalasi](#instalasi)
    - [A. Wizard web `/setup` (disarankan)](#a-wizard-web-setup-disarankan)
    - [B. Docker Compose](#b-docker-compose)
    - [C. Manual lewat CLI](#c-manual-lewat-cli)
-5. [Domain, Nginx & SSL](#domain-nginx--ssl)
-6. [Setelah instalasi: langkah pertama](#setelah-instalasi-langkah-pertama)
-7. [Konfigurasi `.env`](#konfigurasi-env)
-8. [Perintah npm](#perintah-npm)
-9. [Update aplikasi](#update-aplikasi)
-10. [Backup & pemulihan](#backup--pemulihan)
-11. [Pengujian](#pengujian)
-12. [Struktur folder](#struktur-folder)
-13. [Keamanan](#keamanan)
-14. [Pemecahan masalah](#pemecahan-masalah)
-15. [Dokumentasi lanjutan](#dokumentasi-lanjutan)
+6. [Domain, Nginx & SSL](#domain-nginx--ssl)
+7. [Setelah instalasi: langkah pertama](#setelah-instalasi-langkah-pertama)
+8. [Konfigurasi `.env`](#konfigurasi-env)
+9. [Perintah npm](#perintah-npm)
+10. [Update aplikasi](#update-aplikasi)
+11. [Backup & pemulihan](#backup--pemulihan)
+12. [Pengujian](#pengujian)
+13. [Struktur folder](#struktur-folder)
+14. [Keamanan](#keamanan)
+15. [Pemecahan masalah](#pemecahan-masalah)
+16. [Dokumentasi lanjutan](#dokumentasi-lanjutan)
 
 ---
 
@@ -60,6 +61,34 @@ Cakupannya seluruh siklus operasional ISP:
 **Worker latar** (PPPoE monitor, SNMP, isolir, WhatsApp)
 - Worker per tenant berjalan untuk semua workspace aktif.
 - Worker lama yang belum multi-tenant berjalan untuk workspace `DEFAULT_TENANT_SLUG`.
+
+---
+
+## Tampilan aplikasi
+
+Screenshot di bawah diambil langsung dari aplikasi yang berjalan (bukan mockup) pada database uji terisolasi. Data pelanggan, tagihan, dan nama pada workspace demo adalah **data fiktif**; kontak pemilik pada daftar workspace disamarkan.
+
+### Halaman publik platform
+
+| Landing page | Harga & kuota |
+|---|---|
+| ![Landing page platform](docs/screenshots/landing.png) | ![Halaman harga dan kuota paket](docs/screenshots/pricing.png) |
+
+### Panel Superadmin (`/superadmin`)
+
+| Ringkasan platform | Workspace ISP |
+|---|---|
+| ![Ringkasan platform superadmin](docs/screenshots/superadmin-ringkasan.png) | ![Daftar workspace ISP](docs/screenshots/superadmin-workspace-isp.png) |
+| **Paket langganan** | **Kesehatan server & worker** |
+| ![Paket langganan dan kuota](docs/screenshots/superadmin-paket.png) | ![Kesehatan server dan worker](docs/screenshots/superadmin-kesehatan-server.png) |
+
+### Workspace ISP (`<slug>.domain/admin`)
+
+| Dashboard utama | Database pelanggan |
+|---|---|
+| ![Dashboard utama workspace ISP](docs/screenshots/admin-dashboard.png) | ![Database pelanggan](docs/screenshots/admin-pelanggan.png) |
+| **Overview billing** | **Semua invoice** |
+| ![Overview billing](docs/screenshots/admin-billing.png) | ![Daftar semua invoice](docs/screenshots/admin-invoice.png) |
 
 ---
 
