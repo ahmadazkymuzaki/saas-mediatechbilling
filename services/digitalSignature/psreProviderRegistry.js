@@ -146,7 +146,7 @@ class LocalPkcs12Provider {
         const candidates = [
             explicitPassphrase,
             managedPass || null,
-            process.env.PDF_SIGN_P12_PASSPHRASE || null,
+            require('../../utils/legacyEnv').legacyEnv('PDF_SIGN_P12_PASSPHRASE') || null, // mode SaaS: hanya passphrase tenant
             fs.existsSync(legacyPassFile) ? fs.readFileSync(legacyPassFile, 'utf8').trim() : null,
             ''
         ].filter((v) => v !== null && v !== undefined);

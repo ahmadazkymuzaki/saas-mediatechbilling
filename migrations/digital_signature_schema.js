@@ -260,6 +260,17 @@ async function runDigitalSignatureMigration() {
     await dbRun('CREATE INDEX IF NOT EXISTS idx_dsig_certs_role ON digital_signature_certificates(cert_role, is_active)');
     await dbRun('CREATE INDEX IF NOT EXISTS idx_dsig_audit_created ON digital_signature_audit_logs(created_at)');
 
+    await seedDefaultProviders();
+
+    logger.info('[DIGITAL-SIGNATURE] Enterprise PAdES/LTV schema initialized.');
+}
+
+/**
+ * Seed penyedia PSrE & PKCS#12 lokal (INSERT OR IGNORE, idempoten). Mode SaaS: baris milik tenant, jadi dilewati
+ * tanpa konteks tenant dan dijalankan per tenant oleh services/saas/tenantSeeders.
+ */
+async function seedDefaultProviders() {
+    if (require('../services/saas/tenantSeeders').skipWithoutTenant()) return false;
     // Seed standard Indonesian PSrE & Local PKCS#12 provider adapters (non-destructive INSERT OR IGNORE)
     const defaultTsa = process.env.TSA_ENDPOINT_URL || 'http://timestamp.digicert.com';
     const providers = [
@@ -280,8 +291,7 @@ async function runDigitalSignatureMigration() {
             [code, name, type, enabled, isDef, url, status, tsa]
         );
     }
-
-    logger.info('[DIGITAL-SIGNATURE] Enterprise PAdES/LTV schema initialized.');
+    return true;
 }
 
-module.exports = { runDigitalSignatureMigration };
+module.exports = { runDigitalSignatureMigration, seedDefaultProviders };

@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * API layer peta terpusat (hanya membaca data).
  *  GET /admin/api/map/layers                -> daftar layer + jumlah fitur
@@ -11,7 +12,6 @@
  */
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const { adminAuth } = require('./adminAuth');
 const cacheManager = require('../config/cacheManager');
@@ -24,7 +24,7 @@ const cacheKey = (layer) => `maplayer:${layer}`;
 
 function withReadOnlyDb(fn) {
     return new Promise((resolve, reject) => {
-        const db = new sqlite3.Database(DB_PATH, sqlite3.OPEN_READONLY, (openErr) => {
+        const db = dbConnection.openDatabase(DB_PATH, dbConnection.OPEN_READONLY, (openErr) => {
             if (openErr) return reject(openErr);
             Promise.resolve().then(() => fn(db)).then(
                 (v) => db.close(() => resolve(v)),
@@ -108,7 +108,7 @@ router.put('/api/map/location/:type/:id', adminAuth, async (req, res) => {
     let db;
     try {
         db = await new Promise((resolve, reject) => {
-            const d = new sqlite3.Database(DB_PATH, sqlite3.OPEN_READWRITE, (e) => (e ? reject(e) : resolve(d)));
+            const d = dbConnection.openDatabase(DB_PATH, dbConnection.OPEN_READWRITE, (e) => (e ? reject(e) : resolve(d)));
         });
         const ok = await setDeviceLocation(db, type, id, lat, lng);
         if (!ok) return res.status(404).json({ success: false, message: 'Perangkat tidak ditemukan' });

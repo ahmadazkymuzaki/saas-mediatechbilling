@@ -1,0 +1,53 @@
+<%- include('partials/top', { title: 'Tim Superadmin' }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const meId = typeof superadmin !== 'undefined' && superadmin ? Number(superadmin.id) : 0; %>
+<div class="sa-head">
+    <div><h1>Tim & Audit Log</h1><p>Anggota tim platform dengan peran terbatas. Setiap tindakan sensitif tercatat di audit log.</p></div>
+</div>
+<nav class="sa-tabs" aria-label="Tim & audit"><a href="/superadmin/team" class="is-active">Tim</a><a href="/superadmin/audit-logs">Audit log</a></nav>
+<div class="sa-grid-2" style="grid-template-columns:1.5fr 1fr">
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2>Anggota</h2><span class="sa-count"><%= members.length %></span></div>
+        <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+            <thead><tr><th>Nama</th><th>Peran</th><th>2FA</th><th>Aktif terakhir</th><th></th></tr></thead>
+            <tbody><% members.forEach(function (m) { const self = Number(m.id) === meId; %>
+                <tr>
+                    <td><b><%= m.name %></b><%= self ? ' (Anda)' : '' %><div class="sp-mono sp-muted" style="font-size:12px"><%= m.email %></div><% if (!m.is_active) { %><span class="sp-badge sp-badge-neutral">Nonaktif</span><% } %></td>
+                    <td>
+                        <form class="sa-inline-form" method="post" action="/superadmin/team/<%= m.id %>" style="flex-wrap:nowrap">
+                            <select class="sp-select" name="role" aria-label="Peran <%= m.name %>" style="height:34px;width:auto" <%= self ? 'disabled' : '' %>><% Object.keys(roles).forEach(function (k) { %><option value="<%= k %>" <%= m.role === k ? 'selected' : '' %>><%= roles[k].label %></option><% }) %></select>
+                            <% if (!self) { %><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit">Simpan</button><% } %>
+                        </form>
+                    </td>
+                    <td><span class="sp-badge <%= m.totp_enabled ? 'sp-badge-success' : 'sp-badge-warning' %>"><%= m.totp_enabled ? 'Aktif' : 'Belum' %></span></td>
+                    <td style="font-size:12.5px"><%= fmt(m.last_seen_at || m.last_login_at) %></td>
+                    <td><% if (!self) { %><div class="sa-actions" style="flex-wrap:nowrap">
+                        <form method="post" action="/superadmin/team/<%= m.id %>" data-confirm="<%= m.is_active ? 'Nonaktifkan' : 'Aktifkan' %> akun <%= m.name %>?"><input type="hidden" name="isActive" value="<%= m.is_active ? '0' : '1' %>"><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit"><%= m.is_active ? 'Nonaktifkan' : 'Aktifkan' %></button></form>
+                        <% if (m.totp_enabled) { %><form method="post" action="/superadmin/team/<%= m.id %>/reset-2fa" data-confirm="Reset 2FA <%= m.name %>?"><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit">Reset 2FA</button></form><% } %>
+                    </div><% } %></td>
+                </tr>
+            <% }) %></tbody>
+        </table></div>
+    </section>
+    <div>
+        <section class="sa-panel">
+            <div class="sa-panel-head"><h2>Tambah anggota</h2></div>
+            <div class="sa-panel-body">
+                <form method="post" action="/superadmin/team" class="sp-form" autocomplete="off">
+                    <div class="sp-field"><label for="t-name">Nama</label><input class="sp-input" id="t-name" name="name" required maxlength="120"></div>
+                    <div class="sp-field"><label for="t-email">Email</label><input class="sp-input" id="t-email" name="email" type="email" required maxlength="190"></div>
+                    <div class="sp-field"><label for="t-pass">Password awal</label><input class="sp-input" id="t-pass" name="password" type="password" required minlength="10" autocomplete="new-password"><div class="sp-hint">Minimal 10 karakter. Sampaikan lewat kanal aman.</div></div>
+                    <div class="sp-field"><label for="t-role">Peran</label><select class="sp-select" id="t-role" name="role"><% Object.keys(roles).forEach(function (k) { %><option value="<%= k %>" <%= k === 'support_ops' ? 'selected' : '' %>><%= roles[k].label %></option><% }) %></select></div>
+                    <div><button class="sp-btn sp-btn-primary" type="submit">Tambah</button></div>
+                </form>
+            </div>
+        </section>
+        <section class="sa-panel">
+            <div class="sa-panel-head"><h2>Hak akses peran</h2></div>
+            <div class="sa-panel-body" style="font-size:13px">
+                <% Object.keys(roles).forEach(function (k) { %><div style="margin-bottom:10px"><b><%= roles[k].label %></b><div class="sp-chips" style="margin-top:4px"><% roles[k].perms.forEach(function (p) { %><span class="sp-chip"><%= p === '*' ? 'semua' : p %></span><% }) %></div></div><% }) %>
+            </div>
+        </section>
+    </div>
+</div>
+<%- include('partials/bottom') %>

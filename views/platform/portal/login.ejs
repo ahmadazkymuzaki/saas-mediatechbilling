@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <%- include('partials/head', { title: 'Masuk Workspace', description: null }) %>
+</head>
+<body>
+    <%- include('partials/nav', { minimal: true }) %>
+    <% const v = values || {}; %>
+    <main class="sp-auth">
+        <div class="sp-card sp-narrow">
+            <h1>Masuk ke workspace</h1>
+            <p class="sp-muted" style="margin-bottom:20px">Gunakan email atau username admin ISP Anda.</p>
+            <% if (error) { %><div class="sp-alert sp-alert-danger" role="alert" style="margin-bottom:16px"><i class="bi bi-exclamation-circle"></i><span><%= error %></span></div><% } %>
+            <% if (notice) { %><div class="sp-alert sp-alert-success" role="status" style="margin-bottom:16px"><i class="bi bi-check-circle"></i><span><%= notice %></span></div><% } %>
+            <form class="sp-form" method="post" action="/login" novalidate>
+                <div class="sp-field">
+                    <label for="identifier">Email atau username</label>
+                    <input class="sp-input" id="identifier" name="identifier" value="<%= v.identifier || '' %>" required autocomplete="username" autofocus>
+                </div>
+                <div class="sp-field">
+                    <label for="password">Password</label>
+                    <div class="sp-input-group">
+                        <input class="sp-input" id="password" name="password" type="password" required autocomplete="current-password">
+                        <button type="button" class="sp-input-addon" data-toggle-password="password" aria-label="Tampilkan password" style="cursor:pointer"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <details <%= v.workspace ? 'open' : '' %>>
+                    <summary class="sp-muted" style="cursor:pointer;font-size:13.5px;font-weight:600">Masuk ke workspace tertentu (opsional)</summary>
+                    <div class="sp-field" style="margin-top:10px">
+                        <label for="workspace">Subdomain ISP</label>
+                        <div class="sp-input-group">
+                            <input class="sp-input" id="workspace" name="workspace" value="<%= v.workspace || '' %>" autocomplete="off" spellcheck="false" placeholder="nama-isp">
+                            <span class="sp-input-addon">.<%= baseDomain %></span>
+                        </div>
+                    </div>
+                </details>
+                <div style="display:flex;justify-content:flex-end"><a href="/forgot-password" style="font-size:13.5px;font-weight:600">Lupa password?</a></div>
+                <button type="submit" class="sp-btn sp-btn-primary sp-btn-lg sp-btn-block" data-loading-text="Memeriksa…">Masuk</button>
+            </form>
+            <div class="sp-divider" style="margin:20px 0">belum punya workspace?</div>
+            <a href="/register" class="sp-btn sp-btn-secondary sp-btn-block">Daftar ISP baru — gratis 14 hari</a>
+        </div>
+    </main>
+</body>
+</html>

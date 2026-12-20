@@ -163,7 +163,42 @@ function syncSecretsToEnvFile(envUpdates) {
     }
 }
 
+// ---- Mode tenant (DB_ENGINE=postgres + konteks tenant): secret milik tenant ada di tenant_settings
+// (terenkripsi), BUKAN di data/.managed-secrets.json atau .env global — fungsi di bawah tidak boleh menyentuh file.
+function tenantId() {
+    return require('./tenantMode').activeTenantId();
+}
+
+// ---- Mode SaaS tanpa konteks tenant: .env & data/.managed-secrets.json hanya berisi secret PLATFORM. Secret ISP
+// (payment gateway, MikroTik, Telegram, Gemini, …) hanya ada di tenant_settings — tidak ada cadangan dari file.
+// Pengecualian eksplisit: alat impor/verifikasi (withLegacyFileAccess) yang memang membaca konfigurasi mode file.
+let legacyFileAccess = 0;
+function withLegacyFileAccess(fn) {
+    legacyFileAccess++;
+    try {
+        return fn();
+    } finally {
+        legacyFileAccess--;
+    }
+}
+function legacyFileAccessActive() {
+    return legacyFileAccess > 0;
+}
+/** true = mode SaaS di luar konteks tenant (dan bukan alat impor): secret ISP dari file tidak boleh dipakai. */
+function saasPlatformScope() {
+    return require('./tenantMode').isPostgres() && !tenantId() && legacyFileAccess === 0;
+}
+function tenantSnapshot(tid) {
+    return require('../services/saas/tenantSettingsStore').getCached(tid) || {};
+}
+
 function resolveSecret(settingKey, fallbackFromFile = '') {
+    const tid = tenantId();
+    if (tid) {
+        const v = getNestedValue(tenantSnapshot(tid), settingKey);
+        return typeof v === 'string' && !isMaskedSecretValue(v) ? v : '';
+    }
+    if (saasPlatformScope()) return '';
     const store = loadManagedSecrets();
     const envKey = SECRET_KEY_ENV_MAP[settingKey];
 
@@ -186,6 +221,13 @@ function isManagedSecretKey(key) {
 function updateManagedSecret(settingKey, newValue) {
     if (!isManagedSecretKey(settingKey)) return false;
     if (isMaskedSecretValue(newValue)) return false;
+    if (tenantId()) {
+        return require('./settingsManager').updateSetting(settingKey, newValue === null || newValue === undefined ? '' : String(newValue));
+    }
+    if (saasPlatformScope()) {
+        console.warn(`[SECRET-MANAGER] '${settingKey}' adalah secret milik ISP — di mode SaaS hanya bisa diubah dari workspace`);
+        return false;
+    }
 
     const store = { ...loadManagedSecrets() };
     const cleanVal = newValue === null || newValue === undefined ? '' : String(newValue);
@@ -207,6 +249,16 @@ function updateManagedSecret(settingKey, newValue) {
  * safe for writing to settings.json (no plaintext secrets, no admin_username/admin_password).
  */
 function extractAndSanitizeSettingsForDisk(candidateSettings) {
+    if (tenantId()) {
+        // Tenant: secret tetap di objek → dienkripsi oleh tenantSettingsStore saat disimpan
+        const clone = JSON.parse(JSON.stringify(candidateSettings || {}));
+        for (const depKey of DEPRECATED_ADMIN_SETTING_KEYS) delete clone[depKey];
+        return clone;
+    }
+    return fileExtractAndSanitizeSettingsForDisk(candidateSettings);
+}
+
+function fileExtractAndSanitizeSettingsForDisk(candidateSettings) {
     const clone = JSON.parse(JSON.stringify(candidateSettings || {}));
     const store = { ...loadManagedSecrets() };
     const envUpdates = {};
@@ -255,6 +307,11 @@ function extractAndSanitizeSettingsForDisk(candidateSettings) {
  * Overlay resolved secrets onto a parsed settings.json object for internal server runtime use.
  */
 function overlaySecretsForRuntime(rawSettings) {
+    if (tenantId()) {
+        const clone = JSON.parse(JSON.stringify(rawSettings || {}));
+        for (const depKey of DEPRECATED_ADMIN_SETTING_KEYS) delete clone[depKey];
+        return clone;
+    }
     const runtime = JSON.parse(JSON.stringify(rawSettings || {}));
     for (const depKey of DEPRECATED_ADMIN_SETTING_KEYS) {
         delete runtime[depKey];
@@ -273,6 +330,7 @@ function overlaySecretsForRuntime(rawSettings) {
  * Mask all secrets for safe frontend display / JSON API delivery.
  */
 function maskSettingsForFrontend(settingsObj) {
+    if (tenantId()) return require('../services/saas/tenantSettingsStore').maskForFrontend(settingsObj, MASK_PLACEHOLDER);
     const out = JSON.parse(JSON.stringify(settingsObj || {}));
     for (const depKey of DEPRECATED_ADMIN_SETTING_KEYS) {
         delete out[depKey];
@@ -296,6 +354,8 @@ function maskSettingsForFrontend(settingsObj) {
 function ensureMigratedOnce() {
     if (migrationDone) return;
     migrationDone = true;
+    // Mode SaaS: settings.json & .env khusus platform — tidak ada secret ISP yang perlu dipindah dari file
+    if (require('./tenantMode').isPostgres()) return;
     try {
         if (!fs.existsSync(SETTINGS_PATH)) return;
         const rawText = fs.readFileSync(SETTINGS_PATH, 'utf8');
@@ -318,7 +378,7 @@ function ensureMigratedOnce() {
         }
 
         if (needsDiskCleanup) {
-            const sanitized = extractAndSanitizeSettingsForDisk(parsed);
+            const sanitized = fileExtractAndSanitizeSettingsForDisk(parsed);
             fs.writeFileSync(SETTINGS_PATH, JSON.stringify(sanitized, null, 2), 'utf8');
         }
     } catch (err) {
@@ -327,6 +387,9 @@ function ensureMigratedOnce() {
 }
 
 module.exports = {
+    withLegacyFileAccess,
+    legacyFileAccessActive,
+    saasPlatformScope,
     SECRET_KEY_ENV_MAP,
     DEPRECATED_ADMIN_SETTING_KEYS,
     MASK_PLACEHOLDER,

@@ -1,0 +1,31 @@
+<%- include('partials/top', { title: 'Akun saya' }) %>
+<div class="sa-head">
+    <div><h1>Akun saya</h1><p><%= me.name %> · <span class="sp-mono"><%= me.email %></span></p></div>
+</div>
+<section class="sa-panel" style="max-width:720px">
+    <div class="sa-panel-head"><h2><i class="bi bi-shield-lock"></i> Autentikasi dua faktor (TOTP)</h2><span class="sp-badge <%= me.totp_enabled ? 'sp-badge-success' : 'sp-badge-warning' %>"><%= me.totp_enabled ? 'Aktif' : 'Belum aktif' %></span></div>
+    <div class="sa-panel-body">
+        <% if (me.totp_enabled) { %>
+            <p style="margin-top:0;font-size:13.5px">Login Anda dilindungi kode autentikator. Untuk mematikan, masukkan kode 6 digit yang sedang tampil.</p>
+            <form class="sa-inline-form" method="post" action="/superadmin/account/2fa/disable" data-confirm="Matikan 2FA untuk akun Anda?">
+                <div class="sp-field"><label for="code-off">Kode autentikator</label><input class="sp-input sp-mono" id="code-off" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" style="width:140px"></div>
+                <button class="sp-btn sp-btn-danger" type="submit">Matikan 2FA</button>
+            </form>
+        <% } else if (setup) { %>
+            <ol style="margin-top:0;padding-left:18px;font-size:13.5px;line-height:1.7">
+                <li>Pindai QR di bawah dengan Google Authenticator, Authy, 1Password, atau aplikasi TOTP lain.</li>
+                <li>Masukkan kode 6 digit yang muncul untuk mengaktifkan.</li>
+            </ol>
+            <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+                <img src="<%= setup.qr %>" width="200" height="200" alt="Kode QR pendaftaran autentikator" style="border-radius:12px;border:1px solid var(--sp-border);background:#fff">
+                <div><div class="sp-hint" style="margin-top:0">Atau masukkan kunci manual:</div><div class="sp-mono" style="font-size:14px;word-break:break-all;max-width:280px"><%= setup.secret %></div>
+                    <button type="button" class="sp-btn sp-btn-ghost sp-btn-sm" data-copy="<%= setup.secret %>" style="margin-top:6px">Salin kunci</button></div>
+            </div>
+            <form class="sa-inline-form" method="post" action="/superadmin/account/2fa/enable" style="margin-top:16px">
+                <div class="sp-field"><label for="code-on">Kode 6 digit</label><input class="sp-input sp-mono" id="code-on" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" style="width:140px"></div>
+                <button class="sp-btn sp-btn-primary" type="submit">Aktifkan 2FA</button>
+            </form>
+        <% } %>
+    </div>
+</section>
+<%- include('partials/bottom') %>

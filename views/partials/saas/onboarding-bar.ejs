@@ -1,0 +1,43 @@
+<%# Onboarding wizard workspace baru (mode SaaS). Data: res.locals.saasOnboarding dari services/saas/onboardingService. %>
+<% if (typeof saasOnboarding !== 'undefined' && saasOnboarding) { const ob = saasOnboarding; %>
+<section class="saas-card mb-3" aria-labelledby="ob-title" style="border-color: var(--saas-primary-border, #c7d2fe);">
+    <div class="saas-card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+                <h2 id="ob-title" class="h6 fw-bold mb-1">
+                    <% if (typeof saasWelcome !== 'undefined' && saasWelcome) { %>Selamat datang di workspace Anda! <% } %>Siapkan workspace dalam 4 langkah
+                </h2>
+                <div class="small text-muted"><%= ob.completed %> dari <%= ob.total %> langkah selesai<% if (ob.next) { %> · berikutnya: <strong><%= ob.next.label %></strong><% } %></div>
+            </div>
+            <form method="post" action="/admin/subscription/onboarding">
+                <input type="hidden" name="action" value="dismiss">
+                <button type="submit" class="btn btn-sm btn-link text-muted text-decoration-none">Sembunyikan panduan</button>
+            </form>
+        </div>
+        <div class="progress mb-3" style="height:6px" role="progressbar" aria-label="Kemajuan onboarding" aria-valuenow="<%= ob.completed %>" aria-valuemin="0" aria-valuemax="<%= ob.total %>">
+            <div class="progress-bar" style="width: <%= Math.round(ob.completed / ob.total * 100) %>%; background: var(--saas-primary, #4f46e5);"></div>
+        </div>
+        <ol class="row g-2 list-unstyled mb-0">
+            <% ob.steps.forEach(function (s, i) { %>
+                <li class="col-sm-6 col-xl-3">
+                    <div class="d-flex gap-2 align-items-start border rounded-3 p-2 h-100 <%= s.done ? 'opacity-75' : '' %>">
+                        <span class="d-inline-grid flex-shrink-0 rounded-circle fw-bold small" style="width:26px;height:26px;place-items:center;<%= s.done ? 'background:#059669;color:#fff' : 'background:var(--saas-primary-soft,#eef2ff);color:var(--saas-primary,#4f46e5)' %>">
+                            <% if (s.done) { %><i class="bi bi-check-lg" aria-label="Selesai"></i><% } else { %><%= i + 1 %><% } %>
+                        </span>
+                        <span class="small flex-grow-1">
+                            <a href="<%= s.href %>" class="fw-semibold text-decoration-none d-block"><%= s.label %></a>
+                            <span class="text-muted"><%= s.hint %></span>
+                            <% if (s.key === 'profile' && !s.done) { %>
+                                <form method="post" action="/admin/subscription/onboarding" class="mt-1">
+                                    <input type="hidden" name="action" value="profile_done">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0">Tandai selesai</button>
+                                </form>
+                            <% } %>
+                        </span>
+                    </div>
+                </li>
+            <% }) %>
+        </ol>
+    </div>
+</section>
+<% } %>

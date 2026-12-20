@@ -1,5 +1,5 @@
-const sqlite3 = require('sqlite3').verbose();
-const db = new sqlite3.Database('./data/billing.db');
+const dbConnection = require('./dbConnection');
+const db = dbConnection.openDatabase('./data/billing.db');
 const logger = require('../config/logger');
 
 class ChatService {

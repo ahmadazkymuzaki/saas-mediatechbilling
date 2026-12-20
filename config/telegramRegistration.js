@@ -6,7 +6,9 @@
  */
 
 const { localDate } = require('../utils/billingPeriod');
+const { tenantKey } = require('../utils/tenantKey'); // sesi/OTP per tenant di mode SaaS
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const { Markup } = require('telegraf');
 const billingManager = require('./billing');
@@ -18,8 +20,8 @@ const adminNotificationService = require('../services/adminNotificationService')
 const registrationSessions = new Map();
 
 // Upload folder for customer docs
-const UPLOAD_DIR = path.join(__dirname, '../public/uploads/customer-docs');
-if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const UPLOAD_DIR = () => tenantStorage.resolvePath('public/uploads/customer-docs');
+if (!fs.existsSync(UPLOAD_DIR())) fs.mkdirSync(UPLOAD_DIR(), { recursive: true });
 
 const STEPS = [
     'nama',           // 1
@@ -43,19 +45,19 @@ const TOTAL_STEPS = STEPS.filter(s => s !== 'konfirmasi').length;
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
 function startSession(userId) {
-    registrationSessions.set(userId, { step: 0, data: {} });
+    registrationSessions.set(tenantKey(userId), { step: 0, data: {} });
 }
 
 function getSession(userId) {
-    return registrationSessions.get(userId);
+    return registrationSessions.get(tenantKey(userId));
 }
 
 function cancelSession(userId) {
-    return registrationSessions.delete(userId);
+    return registrationSessions.delete(tenantKey(userId));
 }
 
 function isInWizard(userId) {
-    return registrationSessions.has(userId);
+    return registrationSessions.has(tenantKey(userId));
 }
 
 /** Packages as inline keyboard */
@@ -267,6 +269,7 @@ async function saveRegistration(ctx, session) {
         const registrantIsAdmin = telegramAuth.isAdmin(session);
         const initialStatus = registrantIsAdmin ? 'active' : 'pending';
 
+        await require('../services/quotaGuardService').assertCanAdd('customers'); // mode SaaS: batas paket
         const customerId = await new Promise((resolve, reject) => {
             billingManager.db.run(
                 `INSERT INTO customers (
@@ -419,7 +422,7 @@ async function saveRegistration(ctx, session) {
 
         // 5. Save photos to DB — per-customer named folder
         const safeName = d.nama.toLowerCase().replace(/[^a-z0-9]/g, '_').substring(0, 30);
-        const customerUploadDir = path.join(UPLOAD_DIR, `${customerId}_${safeName}`);
+        const customerUploadDir = path.join(UPLOAD_DIR(), `${customerId}_${safeName}`);
         if (!fs.existsSync(customerUploadDir)) fs.mkdirSync(customerUploadDir, { recursive: true });
 
         const docTypes = { foto_ktp: 'ktp', foto_rumah: 'rumah', foto_modem: 'modem', foto_lokasi: 'lokasi' };
@@ -442,7 +445,7 @@ async function saveRegistration(ctx, session) {
 
                     // Jika ini adalah KTP, copy juga ke folder uploads/ktp untuk kompatibilitas panel
                     if (docType === 'ktp') {
-                        const ktpGlobalDir = path.join(__dirname, '../public/uploads/ktp');
+                        const ktpGlobalDir = tenantStorage.resolvePath('public/uploads/ktp');
                         if (!fs.existsSync(ktpGlobalDir)) fs.mkdirSync(ktpGlobalDir, { recursive: true });
                         if (d.foto_ktp_filename) {
                             fs.copyFileSync(localPath, path.join(ktpGlobalDir, d.foto_ktp_filename));

@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const ocrService = require('../services/ocrService');
 const logger = require('../config/logger');
@@ -22,7 +23,7 @@ ensureDir(tempUploadDir);
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, tempUploadDir);
+        cb(null, tenantStorage.ensureDir('private_uploads/ktp_temp', req));
     },
     filename: (req, file, cb) => {
         const safeExt = path.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, '') || '.jpg';

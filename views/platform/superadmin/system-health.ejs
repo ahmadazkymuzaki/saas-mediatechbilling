@@ -1,0 +1,117 @@
+<%- include('partials/top', { title: 'Kesehatan Server & Worker' }) %>
+<% const h = snap.host; const db = snap.db; const w = snap.workers;
+   const size = (b) => { b = Number(b) || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i ? b.toFixed(1) : b) + ' ' + u[i]; };
+   const dur = (s) => { s = Number(s) || 0; const d = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return (d ? d + ' hari ' : '') + hh + ' jam ' + m + ' mnt'; };
+   const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const cls = (p) => p === null || p === undefined ? '' : p >= 90 ? 'is-full' : p >= 75 ? 'is-warn' : '';
+   const meters = [['CPU', h.cpuPercent, h.cpus + ' core · ' + h.cpuModel, 'cpu'], ['RAM', h.memory.percent, size(h.memory.used) + ' / ' + size(h.memory.total), 'mem'], ['Disk', h.disk ? h.disk.percent : null, h.disk ? size(h.disk.used) + ' / ' + size(h.disk.total) : 'tidak tersedia', 'disk']]; %>
+<div class="sa-head">
+    <div><h1>Kesehatan Server & Worker</h1><p>Metrik host, database, worker per workspace, dan sesi WhatsApp. Halaman ini khusus platform — tidak tampil di dashboard ISP.</p></div>
+    <div class="sa-actions"><span class="sp-muted" style="font-size:12.5px">Diperbarui <span id="hl-at"><%= fmt(snap.at) %></span> · otomatis tiap 10 dtk</span></div>
+</div>
+<div class="sa-kpis is-4">
+    <% meters.forEach(function (m) { %>
+    <div class="sa-kpi"><small><%= m[0] %></small><b id="hl-<%= m[3] %>"><%= m[1] === null || m[1] === undefined ? '—' : m[1] + '%' %></b>
+        <div class="sa-meter" role="img" aria-label="<%= m[0] %> <%= m[1] %>%"><span id="hl-<%= m[3] %>-bar" class="<%= cls(m[1]) %>" style="width:<%= m[1] || 0 %>%"></span></div>
+        <span id="hl-<%= m[3] %>-sub"><%= m[2] %></span></div>
+    <% }) %>
+    <div class="sa-kpi"><small>Proses Node.js</small><b id="hl-heap"><%= size(h.process.heapUsed) %></b><span>RSS <span id="hl-rss"><%= size(h.process.rss) %></span> · uptime <span id="hl-up"><%= dur(h.process.uptime) %></span></span></div>
+</div>
+
+<div class="sa-grid-2">
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-hdd-network"></i> Host</h2></div><div class="sa-panel-body">
+        <dl class="sa-dl">
+            <dt>Hostname</dt><dd class="sp-mono"><%= h.hostname %></dd>
+            <dt>Sistem operasi</dt><dd><%= h.platform %></dd>
+            <dt>Node.js</dt><dd class="sp-mono"><%= h.node %> · PID <%= h.process.pid %></dd>
+            <dt>Uptime OS</dt><dd><%= dur(h.osUptime) %></dd>
+            <% if (h.load) { %><dt>Load average</dt><dd class="sp-mono"><%= h.load.join(' · ') %></dd><% } %>
+        </dl>
+    </div></section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-database"></i> PostgreSQL</h2><span class="sp-mono sp-muted" style="font-size:12.5px"><%= db.name %> · v<%= db.version %></span></div><div class="sa-panel-body">
+        <dl class="sa-dl">
+            <dt>Ukuran database</dt><dd class="sa-num"><b><%= size(db.bytes) %></b></dd>
+            <% db.schemas.forEach(function (s) { %><dt>Schema <%= s.schema %></dt><dd class="sa-num"><%= size(s.bytes) %> · <%= s.tables %> tabel</dd><% }) %>
+            <dt>Koneksi</dt><dd class="sa-num"><%= db.connections.map(function (c) { return c.n + ' ' + c.state; }).join(' · ') %></dd>
+            <% if (db.pool) { %><dt>Pool aplikasi</dt><dd class="sa-num"><%= db.pool.total %> total · <%= db.pool.idle %> idle · <%= db.pool.waiting %> antre</dd><% } %>
+        </dl>
+    </div></section>
+</div>
+
+<section class="sa-panel"><div class="sa-panel-head"><h2>10 tabel terbesar</h2></div>
+    <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+        <thead><tr><th>Tabel</th><th class="is-num">Perkiraan baris</th><th class="is-num">Ukuran</th></tr></thead>
+        <tbody><% db.topTables.forEach(function (t) { %><tr><td class="sp-mono" style="font-size:13px"><%= t.schema %>.<%= t.table %></td><td class="is-num"><%= new Intl.NumberFormat('id-ID').format(t.rows_est) %></td><td class="is-num"><%= size(t.bytes) %></td></tr><% }) %></tbody>
+    </table></div>
+</section>
+
+<div class="sa-grid-2">
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-gear-wide-connected"></i> Worker orchestrator</h2>
+        <% if (w.orchestrator) { %><span class="sp-badge <%= w.orchestrator.started ? 'sp-badge-success' : 'sp-badge-neutral' %>"><%= w.orchestrator.started ? 'Berjalan' : 'Tidak berjalan' %></span><% } %></div>
+        <div class="sa-panel-body">
+            <% if (!w.orchestrator) { %><p class="sp-muted" style="margin:0">Orchestrator tidak dimuat di proses ini.</p><% } else { %>
+            <dl class="sa-dl">
+                <dt>Workspace aktif</dt><dd class="sa-num"><%= w.orchestrator.runnableTenants %></dd>
+                <dt>Sedang berjalan</dt><dd class="sp-mono" style="font-size:12.5px"><%= w.orchestrator.running.length ? w.orchestrator.running.join(', ') : '—' %></dd>
+                <dt>Job terdaftar (<%= w.orchestrator.jobs.length %>)</dt><dd class="sp-mono" style="font-size:12px"><%= w.orchestrator.jobs.join(', ') || '—' %></dd>
+            </dl><% } %>
+        </div>
+    </section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-whatsapp"></i> Sesi WhatsApp per workspace</h2><span class="sa-count"><%= w.whatsapp.length %></span></div>
+        <% if (!w.whatsapp.length) { %><div class="sa-empty">Belum ada sesi WhatsApp yang dimuat.</div><% } else { %>
+        <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+            <thead><tr><th>Workspace</th><th>Nomor</th><th>Status</th></tr></thead>
+            <tbody><% w.whatsapp.forEach(function (s) { %><tr><td class="sp-mono" style="font-size:13px"><%= s.slug %><%= s.main ? ' (utama)' : '' %></td><td class="sp-mono" style="font-size:12.5px"><%= s.phone || '—' %></td><td><span class="sp-badge <%= s.connected ? 'sp-badge-success' : 'sp-badge-neutral' %>"><%= s.connected ? 'Terhubung' : s.status %></span></td></tr><% }) %></tbody>
+        </table></div><% } %>
+    </section>
+</div>
+
+<div class="sa-grid-2">
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-trash3"></i> Retensi log</h2><span class="sp-muted" style="font-size:12.5px">Audit log disimpan minimal 365 hari</span></div>
+        <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+            <thead><tr><th>Tabel</th><th class="is-num">Simpan (hari)</th><th class="is-num">Baris &gt; 90 hari</th></tr></thead>
+            <tbody><% retention.forEach(function (r) { %><tr><td class="sp-mono" style="font-size:13px"><%= r.schema %>.<%= r.table %></td><td class="is-num"><%= r.keepDays %></td><td class="is-num"><%= new Intl.NumberFormat('id-ID').format(r.rows) %></td></tr><% }) %>
+            <% if (!retention.length) { %><tr><td colspan="3" class="sp-muted">Tidak ada tabel log yang dikenali.</td></tr><% } %></tbody>
+        </table></div>
+        <div class="sa-panel-body" style="border-top:1px solid var(--sp-border)">
+            <form class="sa-inline-form" method="post" action="/superadmin/system-health/retention" data-confirm="Hapus permanen baris log lama sesuai retensi?">
+                <div class="sp-field"><label for="ret-days">Simpan (hari)</label><input class="sp-input sa-num" id="ret-days" name="days" type="number" min="30" max="3650" value="90" required style="width:110px"></div>
+                <div class="sp-field"><label for="ret-confirm">Ketik HAPUS</label><input class="sp-input sp-mono" id="ret-confirm" name="confirm" required pattern="HAPUS" autocomplete="off" style="width:120px"></div>
+                <button class="sp-btn sp-btn-danger" type="submit">Bersihkan log lama</button>
+            </form>
+        </div>
+    </section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-lightning"></i> Cache aplikasi</h2></div><div class="sa-panel-body">
+        <p style="margin-top:0;font-size:13.5px" class="sp-muted">Kosongkan cache memori global (dipindahkan dari menu /admin/cache yang kini tertutup untuk ISP). Aman dilakukan; cache terisi ulang otomatis.</p>
+        <form method="post" action="/superadmin/system-health/cache-flush" data-confirm="Kosongkan cache aplikasi?"><button class="sp-btn sp-btn-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Kosongkan cache</button></form>
+    </div></section>
+</div>
+<script>
+(function () {
+    function size(b) { b = Number(b) || 0; var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i ? b.toFixed(1) : b) + ' ' + u[i]; }
+    function cls(p) { return p == null ? '' : p >= 90 ? 'is-full' : p >= 75 ? 'is-warn' : ''; }
+    function set(id, pct) {
+        var el = document.getElementById('hl-' + id), bar = document.getElementById('hl-' + id + '-bar');
+        if (el) el.textContent = pct == null ? '—' : pct + '%';
+        if (bar) { bar.style.width = (pct || 0) + '%'; bar.className = cls(pct); }
+    }
+    function dur(s) { var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return (d ? d + ' hari ' : '') + h + ' jam ' + m + ' mnt'; }
+    function tick() {
+        if (document.hidden) return;
+        fetch('/superadmin/system-health/data.json', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d || !d.host) return;
+                var h = d.host;
+                set('cpu', h.cpuPercent); set('mem', h.memory.percent); set('disk', h.disk ? h.disk.percent : null);
+                document.getElementById('hl-mem-sub').textContent = size(h.memory.used) + ' / ' + size(h.memory.total);
+                document.getElementById('hl-heap').textContent = size(h.process.heapUsed);
+                document.getElementById('hl-rss').textContent = size(h.process.rss);
+                document.getElementById('hl-up').textContent = dur(h.process.uptime);
+                document.getElementById('hl-at').textContent = new Date(d.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
+            }).catch(function () {});
+    }
+    setInterval(tick, 10000);
+})();
+</script>
+<%- include('partials/bottom') %>

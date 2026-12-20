@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <%- include('partials/head', { title: 'Pilih Workspace', description: null }) %>
+</head>
+<body>
+    <%- include('partials/nav', { minimal: true }) %>
+    <main class="sp-auth">
+        <div class="sp-card sp-narrow">
+            <h1>Pilih workspace</h1>
+            <p class="sp-muted" style="margin-bottom:20px">Akun Anda terdaftar di beberapa ISP. Pilih yang ingin dibuka.</p>
+            <form method="post" action="/login/choose" class="sp-ws-list">
+                <% choices.forEach(function (c, i) { %>
+                    <button type="submit" name="choice" value="<%= i %>" class="sp-ws-item">
+                        <span class="sp-ws-avatar" aria-hidden="true"><%= String(c.name || c.slug).trim().charAt(0).toUpperCase() %></span>
+                        <span style="flex:1;min-width:0">
+                            <b><%= c.name %></b>
+                            <small><%= c.slug %>.<%= baseDomain %></small>
+                        </span>
+                        <% if (!['trial', 'active'].includes(c.status)) { %><span class="sp-badge sp-badge-warning">Tidak aktif</span><% } %>
+                        <i class="bi bi-chevron-right sp-muted" aria-hidden="true"></i>
+                    </button>
+                <% }) %>
+            </form>
+            <p style="margin-top:18px;font-size:13.5px"><a href="/login">&larr; Kembali</a></p>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,7 +1,8 @@
+const dbConnection = require('../services/dbConnection');
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const multer = require('multer');
 const axios = require('axios');
@@ -37,7 +38,7 @@ function isCustomerInTechnicianScope(req, customer) {
 // Multer config for KTP Uploads (Technician)
 const ktpStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../private_uploads/ktp');
+        const uploadPath = tenantStorage.resolvePath('private_uploads/ktp', req);
         if (!fs.existsSync(uploadPath)) {
             fs.mkdirSync(uploadPath, { recursive: true });
         }
@@ -66,11 +67,11 @@ const uploadKtp = multer({
 const registrationStorage = multer.diskStorage({
     destination: function (req, file, cb) {
         let subDir = 'customers';
-        let baseUploadPath = path.join(__dirname, '../public/uploads');
+        let baseUploadPath = tenantStorage.resolvePath('public/uploads', req);
 
         if (file.fieldname === 'ktp_photo') {
             subDir = 'ktp';
-            baseUploadPath = path.join(__dirname, '../private_uploads');
+            baseUploadPath = tenantStorage.resolvePath('private_uploads', req);
         }
         
         const uploadPath = path.join(baseUploadPath, subDir);
@@ -1343,7 +1344,7 @@ router.get('/api/mapping/devices', technicianAuth, async (req, res) => {
         // Ambil data ODP connections untuk backbone visualization
         let odpConnections = [];
         try {
-            const db = new sqlite3.Database(dbPath);
+            const db = dbConnection.openDatabase(dbPath);
             odpConnections = await new Promise((resolve, reject) => {
                 db.all(`
                     SELECT oc.*, 
@@ -2575,9 +2576,8 @@ router.get('/api/mapping-data', technicianAuth, async (req, res) => {
 router.get('/api/test-mapping-data', technicianAuth, async (req, res) => {
     try {
         // Fix database connection issue
-        const sqlite3 = require('sqlite3').verbose();
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get ODPs data from database
         const odps = await new Promise((resolve, reject) => {
@@ -3729,12 +3729,12 @@ router.post('/api/registration', technicianAuth, (req, res, next) => {
         if (!ktp_filename && ktp_temp_filename) {
             const { safePathResolve } = require('../utils/securityConfig');
             const cleanTempName = path.basename(String(ktp_temp_filename)).replace(/[^a-zA-Z0-9._-]/g, '_');
-            const privTempDir = path.resolve(__dirname, '../private_uploads/ktp_temp');
-            const pubTempDir = path.resolve(__dirname, '../public/uploads/ktp_temp');
+            const privTempDir = tenantStorage.resolvePath('private_uploads/ktp_temp', req);
+            const pubTempDir = tenantStorage.resolvePath('public/uploads/ktp_temp', req);
             const tempPath = [safePathResolve(privTempDir, cleanTempName), safePathResolve(pubTempDir, cleanTempName)]
                 .find(p => p && fs.existsSync(p));
             const permFilename = 'ktp-tech-' + Date.now() + '-' + cleanTempName;
-            const ktpTargetDir = path.resolve(__dirname, '../private_uploads/ktp');
+            const ktpTargetDir = tenantStorage.resolvePath('private_uploads/ktp', req);
             if (!fs.existsSync(ktpTargetDir)) fs.mkdirSync(ktpTargetDir, { recursive: true });
             const permPath = safePathResolve(ktpTargetDir, permFilename);
 
@@ -3754,6 +3754,7 @@ router.post('/api/registration', technicianAuth, (req, res, next) => {
         const odpRow = odp_id ? await dbService.dbGet('SELECT name FROM odps WHERE id = ?', [odp_id]).catch(() => null) : null;
 
         let submissionNumber = null;
+        await require('../services/quotaGuardService').assertCanAdd('customers'); // mode SaaS: batas paket
         const result = await dbService.dbTransaction(async (dbTx) => {
             const insertSql = `
                 INSERT INTO customers (

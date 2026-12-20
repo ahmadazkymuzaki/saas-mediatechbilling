@@ -399,7 +399,11 @@ router.post('/test-group-message', async (req, res) => {
     const whatsappNotifications = require('../config/whatsapp-notifications');
     // Jika whatsappNotifications belum memiliki instance sock, coba ambil dari global
     if (!whatsappNotifications.sock && global.whatsappSocket) {
-        whatsappNotifications.setSock(global.whatsappSocket);
+        // Mode SaaS: instance notifikasi dipakai semua tenant → pakai socket perute (ke tenant aktif), bukan socket
+        // tenant ini, agar notifikasi tenant lain tidak terkirim lewat nomor WhatsApp tenant ini.
+        whatsappNotifications.setSock(require('../config/tenantMode').isPostgres()
+            ? require('../services/saas/tenantModuleScope').routingSocket
+            : global.whatsappSocket);
     }
     
     // Gunakan fungsi sendToConfiguredGroups tapi dengan override ID jika perlu

@@ -149,7 +149,7 @@ async function checkMikrotikApi() {
         const db = auditService.getDb();
         let routers = [];
         try {
-            routers = await dbAll(db, 'SELECT id, name, host, api_port, is_active FROM routers WHERE COALESCE(is_active, 1) = 1');
+            routers = await dbAll(db, 'SELECT id, name, ip_address AS host, api_port, is_active FROM routers WHERE COALESCE(is_active, 1) = 1'); // kolom alamat = ip_address (dulu "host": query selalu gagal diam-diam)
         } catch (_) {}
 
         if (!routers || routers.length === 0) {
@@ -216,7 +216,12 @@ async function checkWhatsAppBaileys() {
     try {
         const waState = global.whatsappStatus || {};
         const sessionDir = path.join(process.cwd(), 'whatsapp-session');
-        const hasSession = fs.existsSync(sessionDir) && fs.existsSync(path.join(sessionDir, 'creds.json'));
+        const waScope = require('../config/tenantMode').isPostgres() ? require('./saas/tenantModuleScope') : null;
+        const waTenant = waScope ? waScope.contextTenant() : null;
+        // Mode SaaS: sesi milik tenant aktif (storage tenant), bukan folder sesi server
+        const hasSession = waScope
+            ? Boolean(waTenant && waScope.hasSession(waTenant))
+            : fs.existsSync(sessionDir) && fs.existsSync(path.join(sessionDir, 'creds.json'));
 
         let sock = null;
         try {

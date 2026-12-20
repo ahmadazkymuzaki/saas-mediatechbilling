@@ -16,6 +16,37 @@ const backupDrEngine = require('./backupDrEngine');
 const googleDriveService = require('./googleDriveService');
 const logger = require('../config/logger');
 
+function isSaasMode() {
+    return require('../config/tenantMode').isPostgres();
+}
+
+// key job → [setting cron tenant, default]; dailyDatabase sengaja tidak ada (mode SaaS: backup DB oleh platform)
+const SAAS_CRON_SETTINGS = {
+    dailyFiles: ['backup_dr.files_cron', '30 2 * * *'],
+    weeklySnapshot: ['backup_dr.weekly_cron', '0 3 * * 0'],
+    monthlySnapshot: ['backup_dr.monthly_cron', '30 3 1 * *'],
+    watchdog: [null, '15 */6 * * *'],
+};
+
+/** Ringkasan jadwal tenant aktif (mode SaaS): tanggal berikutnya dihitung dari cron tenant tanpa menjalankan job. */
+function saasScheduleSummary(cfg) {
+    const next = (expr) => {
+        try {
+            return formatNextDateJakarta(new CronJob(expr, () => {}, null, false, 'Asia/Jakarta'));
+        } catch (_) {
+            return null;
+        }
+    };
+    const schedules = {
+        dailyDatabase: { cron: null, nextRun: null, managedByPlatform: true },
+        dailyFiles: { cron: cfg.filesCron, nextRun: cfg.autoEnabled ? next(cfg.filesCron) : null },
+        weeklySnapshot: { cron: cfg.weeklyCron, nextRun: cfg.autoEnabled ? next(cfg.weeklyCron) : null },
+        monthlySnapshot: { cron: cfg.monthlyCron, nextRun: cfg.autoEnabled ? next(cfg.monthlyCron) : null },
+    };
+    const nextDates = Object.values(schedules).map((x) => x.nextRun).filter(Boolean).sort();
+    return { enabled: cfg.autoEnabled, timezone: 'Asia/Jakarta (WIB)', nextScheduledRun: nextDates[0] || null, schedules };
+}
+
 function formatNextDateJakarta(cronJob) {
     if (!cronJob) return null;
     try {
@@ -40,6 +71,7 @@ class BackupSchedulerService {
     }
 
     reloadSchedules() {
+        if (isSaasMode()) return this._registerSaasJobs();
         this.stopAll();
         const cfg = backupDrEngine.getConfiguration();
         if (!cfg.autoEnabled) {
@@ -57,6 +89,15 @@ class BackupSchedulerService {
             }
         };
 
+        this._defineJobs(safeRegister);
+
+        logger.info(`[BACKUP-SCHEDULER] Active (Asia/Jakarta): DB="${cfg.dbCron}", Files="${cfg.filesCron}", Weekly="${cfg.weeklyCron}", Monthly="${cfg.monthlyCron}"`);
+        return this.getScheduleSummary();
+    }
+
+    /** Definisi job (dipakai cron lama & orkestrator SaaS). `safeRegister(key, cronExpr, handler)`. */
+    _defineJobs(safeRegister) {
+        const cfg = backupDrEngine.getConfiguration();
         // 1. Daily Database Backup (02:00 WIB)
         safeRegister('dailyDatabase', cfg.dbCron, async () => {
             const driveSt = await googleDriveService.getPublicStatus();
@@ -139,12 +180,37 @@ class BackupSchedulerService {
             } catch (_) {}
         });
 
-        logger.info(`[BACKUP-SCHEDULER] Active (Asia/Jakarta): DB="${cfg.dbCron}", Files="${cfg.filesCron}", Weekly="${cfg.weeklyCron}", Monthly="${cfg.monthlyCron}"`);
+    }
+
+    /**
+     * Mode SaaS: satu set CronJob untuk seluruh proses berarti tenant yang terakhir menyimpan konfigurasi mengambil alih
+     * jadwal semua tenant (stopAll). Di mode SaaS job didaftarkan ke orkestrator: jadwal dibaca dari settings tiap
+     * tenant dan dijalankan di konteks tenant itu. Backup database dikelola platform (pg_dump), jadi job DB harian
+     * tidak didaftarkan; snapshot mingguan/bulanan hanya berisi file pelanggan tenant.
+     */
+    _registerSaasJobs() {
+        const orchestrator = require('./saas/saasWorkerOrchestrator');
+        const enabled = (s) => {
+            const v = s.get('backup_dr.auto_enabled', true);
+            return v !== false && String(v) !== 'false';
+        };
+        this._defineJobs((key, _expr, handler) => {
+            if (!SAAS_CRON_SETTINGS[key]) return;
+            const [settingKey, fallback] = SAAS_CRON_SETTINGS[key];
+            orchestrator.registerJob({
+                name: `backup_dr_${key}`,
+                cron: (s) => (settingKey ? s.get(settingKey, fallback) : fallback),
+                enabled,
+                run: handler,
+            });
+        });
+        orchestrator.start();
         return this.getScheduleSummary();
     }
 
     getScheduleSummary() {
         const cfg = backupDrEngine.getConfiguration();
+        if (isSaasMode()) return saasScheduleSummary(cfg);
         const nextDates = [
             formatNextDateJakarta(this.jobs.dailyDatabase),
             formatNextDateJakarta(this.jobs.dailyFiles),

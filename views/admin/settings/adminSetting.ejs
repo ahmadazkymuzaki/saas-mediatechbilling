@@ -983,7 +983,28 @@
                         <!-- ==================================================
                              8. DATABASE BACKUP & RECOVERY
                              ================================================== -->
-                        <% if (sec === 'database') { %>
+                        <% if (sec === 'database' && typeof tenant !== 'undefined' && tenant) { %>
+                            <%# Mode SaaS: database PostgreSQL bersama dicadangkan oleh platform; ISP hanya mengekspor datanya sendiri. %>
+                            <div class="saas-card">
+                                <div class="saas-card-header">
+                                    <div>
+                                        <h5 class="saas-card-title"><i class="bi bi-box-arrow-down"></i>Export Data Workspace</h5>
+                                        <p class="saas-card-desc">Unduh seluruh data workspace <strong><%= tenant.name %></strong> (pelanggan, paket, tagihan, pembayaran, perangkat, dll.) dalam satu file ZIP.</p>
+                                    </div>
+                                </div>
+                                <div class="saas-card-body">
+                                    <ul class="small text-muted mb-3 ps-3">
+                                        <li>Satu file per tabel. Kolom rahasia (password, token, API key) tidak disertakan.</li>
+                                        <li>Backup &amp; pemulihan database dikelola otomatis oleh tim platform. Hubungi tim kami bila butuh pemulihan data.</li>
+                                        <li>Hanya pemilik workspace (Super Admin) yang dapat mengekspor; maksimal sekali per menit.</li>
+                                    </ul>
+                                    <div class="d-flex flex-column flex-sm-row gap-2">
+                                        <a href="/admin/workspace-export/download?format=json" class="btn btn-primary flex-fill rounded-pill py-2 fw-semibold"><i class="bi bi-filetype-json me-1"></i>Export JSON</a>
+                                        <a href="/admin/workspace-export/download?format=csv" class="btn btn-outline-primary flex-fill rounded-pill py-2 fw-semibold"><i class="bi bi-filetype-csv me-1"></i>Export CSV (Excel)</a>
+                                    </div>
+                                </div>
+                            </div>
+                        <% } else if (sec === 'database') { %>
                             <div class="row g-4">
                                 <div class="col-md-6">
                                     <div class="saas-card h-100">

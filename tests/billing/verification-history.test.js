@@ -184,7 +184,7 @@ test('skrip pemulihan confirmed_by: simulasi tidak menulis; --apply hanya mengis
     await dbRun('UPDATE invoices SET confirmed_by = NULL WHERE id = 1');
     await approveLikeRoute({ id: 2, cust: 2, no: 'INV-2' }, 5, 'ngizatun');
     await dbRun('UPDATE invoices SET confirmed_by = 7 WHERE id = 2'); // sudah terisi: jangan ditimpa
-    const { run } = require('../../scripts/backfill-confirmed-by');
+    const { run } = require('../../scripts/migrations/backfill-confirmed-by');
     const sim = await run({ dbPath: process.env.DB_PATH, apply: false, log: () => {} });
     assert.equal(sim.candidates, 1); assert.equal(sim.filled, 1);
     assert.equal((await dbGet('SELECT confirmed_by c FROM invoices WHERE id = 1')).c, null, 'simulasi tidak menulis');

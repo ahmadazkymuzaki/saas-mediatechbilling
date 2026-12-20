@@ -13,11 +13,12 @@
  */
 const fs = require('fs');
 const path = require('path');
+const tenantStorage = require('./saas/tenantStorage');
 const ExcelJS = require('exceljs');
 const billingManager = require('../config/billing');
 
 const ROOT_DIR = path.join(__dirname, '..');
-const EXPORT_DIR = path.join(ROOT_DIR, 'private_uploads', 'megadata-exports');
+const EXPORT_DIR = () => tenantStorage.resolvePath('private_uploads/megadata-exports');
 const TEMPLATE_CANDIDATES = [
     path.join(ROOT_DIR, 'private_uploads', 'templates', 'Template_Import_Excel_Pelanggan.xlsx'),
     path.join(ROOT_DIR, 'data', 'Template_Import_Excel_Pelanggan.xlsx')
@@ -861,9 +862,9 @@ async function executeExport({ customerIds, config = {}, mode = 'valid_only', sa
 
     const buffer = await buildMegadataWorkbook(validation.validRows);
     const filename = buildExportFilename();
-    fs.mkdirSync(EXPORT_DIR, { recursive: true });
+    fs.mkdirSync(EXPORT_DIR(), { recursive: true });
     const uniqueName = `${Date.now()}_${filename}`;
-    const absPath = path.join(EXPORT_DIR, uniqueName);
+    const absPath = path.join(EXPORT_DIR(), uniqueName);
     fs.writeFileSync(absPath, buffer, { flag: 'wx' });
 
     const relPath = path.relative(ROOT_DIR, absPath).replace(/\\/g, '/');
@@ -943,7 +944,7 @@ async function listHistory(limit = 50) {
     );
     return rows.map((r) => {
         const abs = path.resolve(ROOT_DIR, r.file_path || '');
-        const fileAvailable = abs.startsWith(path.resolve(EXPORT_DIR)) && fs.existsSync(abs);
+        const fileAvailable = abs.startsWith(path.resolve(EXPORT_DIR())) && fs.existsSync(abs);
         return {
             id: r.id,
             exported_at: r.exported_at,
@@ -965,7 +966,7 @@ async function getHistoryDetail(historyId) {
     const row = await dbGet('SELECT * FROM megadata_migration_history WHERE id = ?', [historyId]);
     if (!row) return null;
     const abs = path.resolve(ROOT_DIR, row.file_path || '');
-    const fileAvailable = abs.startsWith(path.resolve(EXPORT_DIR)) && fs.existsSync(abs);
+    const fileAvailable = abs.startsWith(path.resolve(EXPORT_DIR())) && fs.existsSync(abs);
     return {
         id: row.id,
         exported_at: row.exported_at,
@@ -989,7 +990,7 @@ async function getHistoryFile(historyId) {
     const row = await dbGet('SELECT id, filename, file_path FROM megadata_migration_history WHERE id = ?', [historyId]);
     if (!row) return null;
     const abs = path.resolve(ROOT_DIR, row.file_path || '');
-    if (!abs.startsWith(path.resolve(EXPORT_DIR))) return null;
+    if (!abs.startsWith(path.resolve(EXPORT_DIR()))) return null;
     if (!fs.existsSync(abs)) return { missing: true, filename: row.filename };
     return {
         id: row.id,
@@ -1004,7 +1005,9 @@ module.exports = {
     CONNECTION_OPTIONS,
     SERVICE_TYPE_OPTIONS,
     BILLING_GROUP_OPTIONS,
-    EXPORT_DIR,
+    get EXPORT_DIR() {
+        return EXPORT_DIR();
+    },
     ensureTables,
     getInitialMegadataPackageId,
     buildCustomerNumber14,

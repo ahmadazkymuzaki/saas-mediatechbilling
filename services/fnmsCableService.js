@@ -61,6 +61,8 @@ function polylineLengthMeters(latlngs) {
 }
 
 function backupDatabaseOnce(dbPath) {
+    // Mode SaaS: tabel dibuat lewat migrations/postgres; data/billing.db bukan database aktif — jangan disalin
+    if (require('../config/tenantMode').isPostgres()) return null;
     try {
         if (!dbPath || dbPath === ':memory:' || !fs.existsSync(dbPath)) return null;
         const backupDir = path.join(path.dirname(dbPath), '../backups');

@@ -1,10 +1,10 @@
+const dbConnection = require('../dbConnection');
 /**
  * Koneksi + migrasi database GIS terpisah (mediatech_gis.sqlite).
  * Satu koneksi per path, transaksi diserialkan lewat antrean agar tidak saling tumpang tindih.
  */
 const path = require('path');
 const fs = require('fs');
-const sqlite3 = require('sqlite3').verbose();
 const { SCHEMA_VERSION, STATEMENTS, DEFAULT_LAYERS } = require('./schema');
 
 const DEFAULT_PATH = path.join(__dirname, '../../data/mediatech_gis.sqlite');
@@ -25,7 +25,7 @@ class GisDb {
     open() {
         return new Promise((resolve, reject) => {
             if (this.path !== ':memory:') fs.mkdirSync(path.dirname(this.path), { recursive: true });
-            this.db = new sqlite3.Database(this.path, (err) => (err ? reject(err) : resolve()));
+            this.db = dbConnection.openDatabase(this.path, (err) => (err ? reject(err) : resolve()));
         });
     }
 
@@ -75,7 +75,41 @@ class GisDb {
     }
 }
 
+/**
+ * Implementasi PostgreSQL (DB_ENGINE=postgres): tabel ada di schema `gis` (search_path),
+ * skema dibuat oleh migrations/postgres, transaksi lewat pgPool (ALS + SAVEPOINT).
+ */
+class PgGisDb {
+    constructor() {
+        this.path = 'postgresql:gis';
+        this.pg = require('../pgPool');
+    }
+    run(sql, params = []) { return this.pg.dbRun(sql, params); }
+    async get(sql, params = []) { return (await this.pg.dbGet(sql, params)) || null; }
+    all(sql, params = []) { return this.pg.dbAll(sql, params); }
+    tx(fn) { return this.pg.transaction(() => fn(this)); }
+    /** Skema dikelola migrasi; di sini hanya memastikan layer default untuk tenant aktif. */
+    async migrate() {
+        const tenantContext = require('../tenantContext');
+        if (!tenantContext.getCurrentTenantId()) return;
+        for (const [code, name, description, icon, color, order] of DEFAULT_LAYERS) {
+            await this.run(`INSERT INTO gis_layers(layer_code, layer_name, description, icon, color, sort_order) VALUES (?,?,?,?,?,?)
+                ON CONFLICT (tenant_id, layer_code) DO NOTHING`, [code, name, description, icon, color, order]);
+        }
+    }
+    close() { return Promise.resolve(); }
+}
+
+function isPg() {
+    return String(process.env.DB_ENGINE || 'sqlite').toLowerCase() === 'postgres';
+}
+
 async function openGisDb(dbPath) {
+    if (isPg() && dbPath !== ':memory:') {
+        const g = new PgGisDb();
+        await g.migrate();
+        return g;
+    }
     const g = new GisDb(resolvePath(dbPath));
     await g.open();
     await g.migrate();

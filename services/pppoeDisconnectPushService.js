@@ -42,8 +42,9 @@ async function buildTechnicianDisconnectBuckets(logoutUsernames = [], { skipCool
 
     const eligibleLower = [];
     for (const u of cleanNames) {
+        // Mode SaaS: username PPPoE hanya unik per ISP → cooldown per tenant
         const key = u.toLowerCase();
-        const lastSent = recentDisconnectPushMap.get(key);
+        const lastSent = recentDisconnectPushMap.get(require('../utils/tenantKey').tenantKey(key));
         if (!skipCooldown && lastSent && (now - lastSent) < CUSTOMER_COOLDOWN_MS) {
             continue;
         }
@@ -178,7 +179,7 @@ async function notifyAssignedTechniciansOnDisconnect(logoutUsernames = []) {
                 for (const c of bucket.customers) {
                     const key = String(c.pppoe_username || c.username || '').trim().toLowerCase();
                     if (key) {
-                        recentDisconnectPushMap.set(key, now);
+                        recentDisconnectPushMap.set(require('../utils/tenantKey').tenantKey(key), now);
                         notifiedCustomerKeys.add(key);
                     }
                 }

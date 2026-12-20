@@ -1,0 +1,90 @@
+<%- include('partials/top', { title: 'Workspace ISP' }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }) : '—';
+   const ago = (d) => { if (!d) return 'Belum pernah'; const m = Math.round((Date.now() - new Date(d).getTime()) / 60000); return m < 60 ? m + ' mnt lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : Math.round(m / 1440) + ' hari lalu'; };
+   const num = (n) => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
+   const _can = typeof can === 'function' ? can : function () { return true; }; %>
+<div class="sa-head">
+    <div><h1>Workspace ISP</h1><p><%= tenants.length %> workspace ditampilkan.</p></div>
+    <% if (_can('tenants.manage')) { %><a class="sp-btn sp-btn-primary sp-btn-sm" href="/superadmin/tenants/new"><i class="bi bi-plus-lg"></i> Tambah ISP</a><% } %>
+</div>
+<form class="sa-filters" method="get" action="/superadmin/tenants" role="search">
+    <input class="sp-input" type="search" name="q" value="<%= filter.q %>" placeholder="Cari nama, subdomain, email, no. WA" aria-label="Cari workspace">
+    <select class="sp-select" name="status" aria-label="Filter status">
+        <option value="">Semua status</option>
+        <% Object.keys(STATUS_META).forEach(function (k) { %><option value="<%= k %>" <%= filter.status === k ? 'selected' : '' %>><%= STATUS_META[k].label %></option><% }) %>
+    </select>
+    <select class="sp-select" name="plan" aria-label="Filter paket">
+        <option value="">Semua paket</option>
+        <% plans.forEach(function (p) { %><option value="<%= p.code %>" <%= filter.plan === p.code ? 'selected' : '' %>><%= p.name %></option><% }) %>
+    </select>
+    <button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit">Terapkan</button>
+</form>
+<div class="sp-table-wrap" style="overflow:visible">
+    <% if (!tenants.length) { %>
+        <div class="sa-empty">Tidak ada workspace yang cocok dengan filter.</div>
+    <% } else { %>
+    <div style="overflow-x:auto">
+    <table class="sp-table sa-table-tight">
+        <thead><tr><th>Workspace / domain</th><th>Pemilik</th><th>Paket · status</th><th>Kuota</th><th>Berakhir · aktif</th><th><span class="sp-visually-hidden">Aksi</span></th></tr></thead>
+        <tbody>
+        <% tenants.forEach(function (t) { const m = STATUS_META[t.effective_status] || { label: t.effective_status, tone: 'neutral' }; %>
+            <tr>
+                <td><a href="/superadmin/tenants/<%= t.id %>" style="font-weight:700"><%= t.name %></a>
+                    <% if (t.internal) { %> <span class="sp-badge sp-badge-primary" title="Workspace utama (ISP internal)"><i class="bi bi-infinity"></i> Internal</span><% } %>
+                    <div class="sp-mono sp-muted" style="font-size:12px"><%= t.slug %><%= baseDomain ? '.' + baseDomain : '' %></div>
+                    <% if (t.custom_domain) { %><div class="sp-mono" style="font-size:12px"><i class="bi bi-globe2"></i> <%= t.custom_domain %></div><% } %></td>
+                <td style="max-width:200px"><%= t.owner_name || '—' %>
+                    <div class="sp-muted" style="font-size:12px;word-break:break-all"><%= t.owner_email || '' %></div>
+                    <% if (t.wa) { %><a href="<%= t.wa %>" target="_blank" rel="noopener" style="font-size:12px"><i class="bi bi-whatsapp"></i> <%= t.owner_phone %></a><% } %></td>
+                <td><span class="sp-badge sp-badge-<%= m.tone %>" style="white-space:nowrap"><%= m.label %></span>
+                    <div style="font-size:13px;margin-top:4px"><%= t.plan_name || (t.unlimited ? 'Unlimited' : '—') %><% if (t.plan_name) { %> <span class="sp-muted" style="font-size:12px">· <%= t.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' %></span><% } %></div></td>
+                <td><div class="sa-quota">
+                    <% t.quota.forEach(function (q) { const pct = q.limit === null || q.limit === undefined ? 0 : q.limit === 0 ? 100 : Math.min(100, Math.round((q.used / q.limit) * 100)); %>
+                        <div class="sa-quota-row"><span><%= q.label %></span>
+                            <div class="sa-meter" role="img" aria-label="<%= q.label %> <%= q.used %> dari <%= q.limit === null || q.limit === undefined ? 'tak terbatas' : q.limit %>"><span class="<%= pct >= 100 ? 'is-full' : pct >= 80 ? 'is-warn' : '' %>" style="width:<%= q.limit === null || q.limit === undefined ? 0 : pct %>%"></span></div>
+                            <b><%= num(q.used) %>/<%= q.limit === null || q.limit === undefined ? '∞' : num(q.limit) %></b></div>
+                    <% }) %>
+                </div></td>
+                <td style="white-space:nowrap"><span class="sp-mono" style="font-size:13px"><%= t.internal ? '—' : fmt(t.ends_at) %></span>
+                    <div class="sp-muted" style="font-size:12px" title="Aktif terakhir"><i class="bi bi-clock-history"></i> <%= ago(t.last_active_at) %></div></td>
+                <td>
+                    <details class="sa-menu">
+                        <summary class="sp-icon-btn" aria-label="Aksi untuk <%= t.name %>"><i class="bi bi-three-dots"></i></summary>
+                        <div class="sa-menu-list">
+                            <a href="/superadmin/tenants/<%= t.id %>"><i class="bi bi-eye"></i> Detail & kelola</a>
+                            <% if (_can('tenants.impersonate')) { %><a href="/superadmin/tenants/<%= t.id %>#impersonate"><i class="bi bi-incognito"></i> Login sebagai admin</a><% } %>
+                            <% if (_can('tenants.manage')) { %><a href="/superadmin/tenants/<%= t.id %>#extend"><i class="bi bi-calendar-plus"></i> Perpanjang</a>
+                            <a href="/superadmin/tenants/<%= t.id %>/export?format=json"><i class="bi bi-download"></i> Ekspor data (JSON)</a><% } %>
+                            <% if (t.wa) { %><a href="<%= t.wa %>" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Chat pemilik</a><% } %>
+                        </div>
+                    </details>
+                </td>
+            </tr>
+        <% }) %>
+        </tbody>
+    </table>
+    </div>
+    <% } %>
+</div>
+<script>
+(function () {
+    // Menu aksi memakai posisi fixed agar tidak terpotong container tabel yang bisa digulir
+    function closeAll(except) { document.querySelectorAll('details.sa-menu[open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); }); }
+    document.querySelectorAll('details.sa-menu').forEach(function (d) {
+        d.addEventListener('toggle', function () {
+            if (!d.open) return;
+            closeAll(d);
+            var r = d.querySelector('summary').getBoundingClientRect(), list = d.querySelector('.sa-menu-list');
+            list.style.position = 'fixed';
+            list.style.right = 'auto';
+            var w = list.offsetWidth || 220, h = list.offsetHeight || 180;
+            list.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+            list.style.top = (r.bottom + 6 + h > window.innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+        });
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('details.sa-menu')) closeAll(null); });
+    window.addEventListener('scroll', function () { closeAll(null); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+})();
+</script>
+<%- include('partials/bottom') %>

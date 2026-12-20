@@ -1,6 +1,6 @@
+const dbConnection = require('../services/dbConnection');
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const logger = require('../config/logger');
 const { adminAuth } = require('./adminAuth');
@@ -59,7 +59,7 @@ const dbPath = path.join(__dirname, '../data/billing.db');
 
 // Helper function untuk koneksi database
 function getDatabase() {
-    return new sqlite3.Database(dbPath);
+    return dbConnection.openDatabase(dbPath);
 }
 
 // ===== DATABASE INITIALIZATION =====
@@ -424,7 +424,7 @@ router.get('/odp', adminAuth, getAppSettings, async (req, res) => {
                 LEFT JOIN coverage_areas ca ON o.coverage_area_id = ca.id
                 LEFT JOIN customers hc ON o.host_customer_id = hc.id
                 LEFT JOIN cable_routes cr ON o.id = cr.odp_id
-                GROUP BY o.id
+                GROUP BY o.id, p.id, ca.id, hc.id
                 ORDER BY o.name
             `, [], (err, rows) => {
                 if (err) reject(err);
@@ -761,7 +761,7 @@ router.put('/odp/:id', adminAuth, async (req, res) => {
                 LEFT JOIN customers hc ON o.host_customer_id = hc.id
                 LEFT JOIN cable_routes cr ON o.id = cr.odp_id
                 WHERE o.id = ?
-                GROUP BY o.id
+                GROUP BY o.id, p.id, ca.id, hc.id
             `, [id], (err, row) => {
                 if (err) reject(err);
                 else resolve(row);

@@ -78,7 +78,7 @@ whatsapp-session/
 *.session
 private_uploads/
 public/uploads/
-ZTE/uploads/
+apps/ZTE/uploads/
 
 # 7. Temporary Build Workspaces, Archives & Caches
 tmp/
@@ -108,3 +108,11 @@ Thumbs.db
 brain/
 scratch/
 scratch_archive/
+
+# File upload per tenant (mode SaaS)
+storage/tenants/
+storage/platform-backups/
+storage/platform-uploads/
+
+# Folder sampah hasil rapikan (lihat _sampah/<tanggal>/MANIFEST.txt)
+_sampah/

@@ -111,6 +111,7 @@ router.post('/api/register/request-otp', regRequestLimiter, async (req, res) => 
             const username = `cust_${cleanDigits.slice(-8)}_${crypto.randomInt(100, 1000)}`;
             const googleProfile = req.session.googleProfile;
             
+            await require('../services/quotaGuardService').assertCanAdd('customers'); // mode SaaS: batas paket
             await new Promise((resolve, reject) => {
                 const insertSql = googleProfile
                     ? `INSERT INTO customers (name, phone, username, address, package_id, otp_code, otp_expires_at, status, is_verified, join_date, google_id, avatar_url, email, latitude, longitude, registration_source) 

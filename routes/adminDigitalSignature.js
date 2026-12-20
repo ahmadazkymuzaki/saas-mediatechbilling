@@ -195,7 +195,7 @@ async function renderSettingsPage(req, res) {
             dsigService.dbAll('SELECT * FROM digital_signature_audit_logs ORDER BY id DESC LIMIT 40')
         ]);
 
-        const hasSec = (k, envK) => Boolean((envK && process.env[envK]) || (secretManager.resolveSecret && secretManager.resolveSecret(k)));
+        const hasSec = (k, envK) => Boolean((envK && require('../utils/legacyEnv').legacyEnv(envK)) || (secretManager.resolveSecret && secretManager.resolveSecret(k)));
         const secretPresence = {
             psreApiKeySet: hasSec('digital_signature.psre_api_key', 'PSRE_API_KEY'),
             psreClientSecretSet: hasSec('digital_signature.psre_client_secret', 'PSRE_CLIENT_SECRET'),

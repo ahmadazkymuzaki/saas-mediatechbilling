@@ -658,7 +658,8 @@
     }
 
     function loadDatabaseInfo() {
-        if (ACTIVE_SECTION !== 'database') return;
+        // Mode SaaS menampilkan kartu "Export Data Workspace" (tanpa #dbFilenameText); info file database = operasi platform
+        if (ACTIVE_SECTION !== 'database' || !document.getElementById('dbFilenameText')) return;
         $.get('/admin/settings/database/info', function (res) {
             if (!res || !res.success || !res.info) return;
             const info = res.info;

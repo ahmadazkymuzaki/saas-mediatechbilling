@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -10,7 +11,8 @@ const {
     parseStrictBoolean,
     normalizeSettingsStructure,
     shouldStayFlatKey,
-    writeSettingsFileAtomicSync
+    writeSettingsFileAtomicSync,
+    writeRawSettings
 } = require('../config/settingsManager');
 const secretManager = require('../config/secretManager');
 const auditService = require('../services/auditService');
@@ -382,7 +384,7 @@ router.post('/save', async (req, res) => {
 
         // Pisahkan secret ke managed store/.env sebelum menulis non-secret ke settings.json secara atomik
         const diskSafeSettings = secretManager.extractAndSanitizeSettingsForDisk(sanitizedSettings);
-        writeSettingsFileAtomicSync(diskSafeSettings);
+        writeRawSettings(diskSafeSettings); // settings.json atau tenant_settings (mode SaaS)
         clearSettingsCache();
 
         // Reload scheduler otomatis jika field penjadwalan/otomasi berubah
@@ -654,7 +656,7 @@ router.post('/save-intervals', (req, res) => {
         const mergedSettings = secretManager.extractAndSanitizeSettingsForDisk({ ...oldSettings, ...intervalData });
 
         // Tulis ke file
-        fs.writeFileSync(settingsPath, JSON.stringify(mergedSettings, null, 2));
+        writeRawSettings(mergedSettings); // settings.json atau tenant_settings (mode SaaS)
         clearSettingsCache();
 
         // Log perubahan
@@ -768,7 +770,7 @@ router.post('/upload-logo', upload.single('logo'), (req, res) => {
         const diskSafeLogoSettings = secretManager.extractAndSanitizeSettingsForDisk(settings);
 
         try {
-            fs.writeFileSync(settingsPath, JSON.stringify(diskSafeLogoSettings, null, 2));
+            writeRawSettings(diskSafeLogoSettings);
             clearSettingsCache();
             console.log('Settings.json berhasil diupdate dengan logo baru:', filename);
         } catch (err) {
@@ -843,7 +845,7 @@ router.post('/upload-sidebar-logo', uploadSidebarLogo.single('sidebar_logo'), (r
         const diskSafeSettings = secretManager.extractAndSanitizeSettingsForDisk(settings);
 
         try {
-            fs.writeFileSync(settingsPath, JSON.stringify(diskSafeSettings, null, 2));
+            writeRawSettings(diskSafeSettings);
             clearSettingsCache();
         } catch (err) {
             console.error('Gagal menyimpan settings.json:', err);
@@ -881,7 +883,7 @@ router.post('/reset-sidebar-logo', (req, res) => {
         }
         settings.sidebar_logo_filename = '';
         const diskSafeSettings = secretManager.extractAndSanitizeSettingsForDisk(settings);
-        fs.writeFileSync(settingsPath, JSON.stringify(diskSafeSettings, null, 2));
+        writeRawSettings(diskSafeSettings);
         clearSettingsCache();
         res.json({ success: true, message: 'Logo sidebar dikembalikan ke ikon default' });
     } catch (error) {
@@ -1038,7 +1040,6 @@ router.post('/wa-delete', async (req, res) => {
 
 // Backup database - Create 3 files: .db, .db-wal, .db-shm
 router.post('/backup', async (req, res) => {
-    const sqlite3 = require('sqlite3').verbose();
 
     try {
         const dbPath = path.join(__dirname, '../data/billing.db');
@@ -1056,7 +1057,7 @@ router.post('/backup', async (req, res) => {
         const backupShmFile = path.join(backupPath, `${backupBaseName}.db-shm`);
 
         // Open database connection
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         try {
             // 1. WAL Checkpoint untuk memastikan data konsisten sebelum backup
@@ -1145,7 +1146,6 @@ router.post('/backup', async (req, res) => {
 
 // Restore database - Restore hanya data pelanggan, paket billing, dan ODP management
 router.post('/restore', async (req, res) => {
-    const sqlite3 = require('sqlite3').verbose();
 
     try {
         const { backup_file: backupFilename } = req.body;
@@ -1201,7 +1201,7 @@ router.post('/restore', async (req, res) => {
         }
 
         // Buka temporary database untuk merge WAL
-        const tempDb = new sqlite3.Database(tempDbPath);
+        const tempDb = dbConnection.openDatabase(tempDbPath);
 
         try {
             // Lakukan WAL checkpoint untuk merge data dari WAL ke database utama
@@ -1229,8 +1229,8 @@ router.post('/restore', async (req, res) => {
             });
 
             // Buka database backup yang sudah di-merge (gunakan temporary database)
-            const backupDb = new sqlite3.Database(tempDbPath);
-            const activeDb = new sqlite3.Database(dbPath);
+            const backupDb = dbConnection.openDatabase(tempDbPath);
+            const activeDb = dbConnection.openDatabase(dbPath);
 
             // Daftar tabel yang akan di-restore
             const tablesToRestore = [

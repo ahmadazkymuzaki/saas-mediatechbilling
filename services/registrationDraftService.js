@@ -1,14 +1,17 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const tenantStorage = require('./saas/tenantStorage');
 const { dbGet, dbAll, dbRun } = require('./dbService');
 const logger = require('../config/logger');
 const { getSessionSecret, safePathResolve } = require('../utils/securityConfig');
 
 const DRAFT_TTL_DAYS = parseInt(process.env.REGISTRATION_DRAFT_TTL_DAYS || '7', 10) || 7;
-const DRAFT_UPLOAD_DIR = path.resolve(__dirname, '../private_uploads/registration_drafts');
-const PERMANENT_KTP_DIR = path.resolve(__dirname, '../private_uploads/ktp');
-const PERMANENT_CUSTOMER_DIR = path.resolve(__dirname, '../private_uploads/customers');
+// Folder per tenant (mode SaaS) atau private_uploads lama (lihat services/saas/tenantStorage).
+// `req` wajib dikirim dari callback multer (konteks AsyncLocalStorage tidak terbawa ke sana).
+const DRAFT_UPLOAD_DIR = (req) => tenantStorage.resolvePath('private_uploads/registration_drafts', req);
+const PERMANENT_KTP_DIR = (req) => tenantStorage.resolvePath('private_uploads/ktp', req);
+const PERMANENT_CUSTOMER_DIR = (req) => tenantStorage.resolvePath('private_uploads/customers', req);
 
 const ALLOWED_UPLOAD_FIELDS = new Set(['ktp_file', 'foto_rumah', 'foto_modem']);
 
@@ -184,7 +187,7 @@ function formatDraftForClient(row) {
     for (const field of ALLOWED_UPLOAD_FIELDS) {
         const ref = uploadRefs[field];
         if (ref && ref.filename) {
-            const fullPath = safePathResolve(DRAFT_UPLOAD_DIR, ref.filename);
+            const fullPath = safePathResolve(DRAFT_UPLOAD_DIR(), ref.filename);
             if (fullPath && fs.existsSync(fullPath)) {
                 files[field] = {
                     field,
@@ -421,7 +424,7 @@ async function getDraftFilePath(draftToken, owner, field) {
     const ref = uploadRefs[field];
     if (!ref || !ref.filename) return null;
 
-    const fullPath = safePathResolve(DRAFT_UPLOAD_DIR, ref.filename);
+    const fullPath = safePathResolve(DRAFT_UPLOAD_DIR(), ref.filename);
     if (!fullPath || !fs.existsSync(fullPath)) return null;
 
     return {
@@ -444,21 +447,21 @@ async function promoteDraftFiles(draftToken, owner, alreadyUploaded = {}) {
     if (!row) return promoted;
 
     const uploadRefs = decryptPayload(row.upload_references, {});
-    ensureDir(PERMANENT_KTP_DIR);
-    ensureDir(PERMANENT_CUSTOMER_DIR);
+    ensureDir(PERMANENT_KTP_DIR());
+    ensureDir(PERMANENT_CUSTOMER_DIR());
 
     for (const field of ALLOWED_UPLOAD_FIELDS) {
         if (alreadyUploaded[field]) continue; // Direct upload takes precedence
         const ref = uploadRefs[field];
         if (!ref || !ref.filename) continue;
 
-        const srcPath = safePathResolve(DRAFT_UPLOAD_DIR, ref.filename);
+        const srcPath = safePathResolve(DRAFT_UPLOAD_DIR(), ref.filename);
         if (!srcPath || !fs.existsSync(srcPath)) continue;
 
         const ext = path.extname(ref.filename).toLowerCase().replace(/[^a-z0-9.]/g, '') || '.jpg';
         const prefix = field === 'ktp_file' ? 'ktp' : field;
         const permFilename = `${prefix}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-        const targetDir = field === 'ktp_file' ? PERMANENT_KTP_DIR : PERMANENT_CUSTOMER_DIR;
+        const targetDir = field === 'ktp_file' ? PERMANENT_KTP_DIR() : PERMANENT_CUSTOMER_DIR();
         const destPath = safePathResolve(targetDir, permFilename);
 
         if (destPath) {
@@ -587,7 +590,7 @@ async function discardDraft(draftToken, owner) {
 function safeDeleteDraftFile(filename) {
     try {
         if (!filename) return;
-        const target = safePathResolve(DRAFT_UPLOAD_DIR, path.basename(filename));
+        const target = safePathResolve(DRAFT_UPLOAD_DIR(), path.basename(filename));
         if (target && fs.existsSync(target)) {
             fs.unlinkSync(target);
         }
@@ -625,7 +628,7 @@ async function cleanupExpiredDrafts() {
         );
 
         // Also clean orphaned files older than DRAFT_TTL_DAYS not referenced by any active draft
-        if (fs.existsSync(DRAFT_UPLOAD_DIR)) {
+        if (fs.existsSync(DRAFT_UPLOAD_DIR())) {
             const activeRows = await dbAll(
                 `SELECT upload_references FROM customer_registration_drafts WHERE status IN ('draft', 'submitting')`
             );
@@ -639,11 +642,11 @@ async function cleanupExpiredDrafts() {
                 }
             }
 
-            const files = fs.readdirSync(DRAFT_UPLOAD_DIR);
+            const files = fs.readdirSync(DRAFT_UPLOAD_DIR());
             const cutoffMs = Date.now() - 24 * 60 * 60 * 1000; // 24h grace for unreferenced files
             for (const file of files) {
                 if (activeFilenames.has(file)) continue;
-                const fullPath = safePathResolve(DRAFT_UPLOAD_DIR, file);
+                const fullPath = safePathResolve(DRAFT_UPLOAD_DIR(), file);
                 if (!fullPath) continue;
                 try {
                     const stat = fs.statSync(fullPath);
@@ -666,7 +669,10 @@ async function cleanupExpiredDrafts() {
 }
 
 module.exports = {
-    DRAFT_UPLOAD_DIR,
+    get DRAFT_UPLOAD_DIR() {
+        return DRAFT_UPLOAD_DIR();
+    },
+    draftUploadDir: DRAFT_UPLOAD_DIR,
     ALLOWED_UPLOAD_FIELDS,
     encryptPayload,
     decryptPayload,

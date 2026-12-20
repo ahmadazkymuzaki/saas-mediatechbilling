@@ -1023,7 +1023,9 @@ class ApkBuilderService {
             ipAddress
         });
 
-        this.buildQueue.push({ jobId: ins.lastID, buildId, portal });
+        // Mode SaaS: catat tenant pengantre agar worker membangun dengan settings/branding/storage tenant ini
+        const queuedTenant = require('../config/tenantMode').isPostgres() ? require('./tenantContext').getCurrentTenant() : null;
+        this.buildQueue.push({ jobId: ins.lastID, buildId, portal, tenant: queuedTenant ? { id: queuedTenant.id, slug: queuedTenant.slug } : null });
         setImmediate(() => this._drainBuildQueue());
 
         return {
@@ -1043,7 +1045,9 @@ class ApkBuilderService {
         try {
             while (this.buildQueue.length > 0) {
                 const nextTask = this.buildQueue.shift();
-                await this._executeSinglePortalBuild(nextTask).catch((err) => {
+                // Setiap build berjalan di konteks tenant yang mengantrekannya (bukan tenant yang memulai worker)
+                const build = () => this._executeSinglePortalBuild(nextTask);
+                await (nextTask.tenant ? require('./tenantContext').runWithTenant(nextTask.tenant, build) : build()).catch((err) => {
                     logger.error(`[APK-BUILDER] Unhandled worker exception on ${nextTask.buildId}: ${err.message}`);
                 });
             }

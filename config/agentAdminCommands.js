@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 const AgentManager = require('./agentManager');
 const { getSettingsWithCache, getSetting } = require('./settingsManager');
 const logger = require('./logger');
@@ -324,8 +325,7 @@ Contoh: tolakrequest 1 Data tidak lengkap`);
     // Get agent statistics
     async handleAgentStats(remoteJid) {
         try {
-            const sqlite3 = require('sqlite3').verbose();
-            const db = new sqlite3.Database('./data/billing.db');
+            const db = dbConnection.openDatabase('./data/billing.db');
             
             const stats = {};
             
@@ -469,8 +469,7 @@ Contoh: tolakrequest 1 Data tidak lengkap`);
     // Reject agent request
     async handleRejectAgentRequest(remoteJid, requestId, reason) {
         try {
-            const sqlite3 = require('sqlite3').verbose();
-            const db = new sqlite3.Database('./data/billing.db');
+            const db = dbConnection.openDatabase('./data/billing.db');
             
             const updateSql = `
                 UPDATE agent_balance_requests 
@@ -493,7 +492,7 @@ Contoh: tolakrequest 1 Data tidak lengkap`);
                     
                     // Get request details for notification
                     const request = await new Promise((resolve, reject) => {
-                        const db2 = new sqlite3.Database('./data/billing.db');
+                        const db2 = dbConnection.openDatabase('./data/billing.db');
                         db2.get(`
                             SELECT abr.*, a.name as agent_name, a.phone as agent_phone
                             FROM agent_balance_requests abr

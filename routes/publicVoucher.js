@@ -1254,6 +1254,12 @@ async function handleVoucherWebhook(body, headers, rawBody = null) {
 }
 
 // Webhook handler untuk voucher payment success
+// Mode SaaS: /voucher/payment-webhook/<slug|id tenant> → handler di bawah dalam konteks tenant
+router.post('/payment-webhook/:tenantRef', require('../services/saas/tenantWebhook').resolveTenantFromParam('tenantRef'), (req, res, next) => {
+    req.url = '/payment-webhook';
+    router.handle(req, res, next);
+});
+
 router.post('/payment-webhook', async (req, res) => {
     try {
         const result = await handleVoucherWebhook(req.body, req.headers, req.rawBody);

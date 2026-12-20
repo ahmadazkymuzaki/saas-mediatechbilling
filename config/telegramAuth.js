@@ -1,9 +1,9 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * Telegram Bot Authentication Module
  * Handles user authentication and session management
  */
 
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const bcrypt = require('bcrypt');
 
@@ -17,7 +17,7 @@ class TelegramAuth {
      * Get database connection
      */
     getDb() {
-        return new sqlite3.Database(process.env.DB_PATH || this.dbPath);
+        return dbConnection.openDatabase(process.env.DB_PATH || this.dbPath);
     }
 
     buildPhoneVariants(raw) {

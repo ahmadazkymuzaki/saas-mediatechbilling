@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 // pppoe-notifications.js - Module for managing PPPoE login/logout notifications
 const fs = require('fs');
 const path = require('path');
@@ -118,11 +119,10 @@ function getAdminNumbers() {
 // Get technician numbers from settings.json
 async function getTechnicianNumbers() {
     try {
-        const sqlite3 = require('sqlite3').verbose();
         const path = require('path');
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         return new Promise((resolve, reject) => {
             // Ambil semua nomor teknisi aktif dari database
@@ -167,7 +167,7 @@ function addAdminNumber(number) {
         
         if (!settings.admins.includes(number)) {
             settings.admins.push(number);
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             logger.info(`Admin number added to settings.json: ${number}`);
             return true;
         }
@@ -190,7 +190,7 @@ function addTechnicianNumber(number) {
         
         if (!settings.technician_numbers.includes(number)) {
             settings.technician_numbers.push(number);
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             logger.info(`Technician number added to settings.json: ${number}`);
             return true;
         }
@@ -209,7 +209,7 @@ function removeAdminNumber(number) {
         
         if (settings.admins) {
             settings.admins = settings.admins.filter(n => n !== number);
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             logger.info(`Admin number removed from settings.json: ${number}`);
             return true;
         }
@@ -228,7 +228,7 @@ function removeTechnicianNumber(number) {
         
         if (settings.technician_numbers) {
             settings.technician_numbers = settings.technician_numbers.filter(n => n !== number);
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             logger.info(`Technician number removed from settings.json: ${number}`);
             return true;
         }

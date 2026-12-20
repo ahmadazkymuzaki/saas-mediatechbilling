@@ -13,7 +13,7 @@ const all = (db, sql, params = []) => new Promise((res, rej) => db.all(sql, para
 // Verifikator: admin pada invoices.confirmed_by, atau (data lama) admin pada transaksi pemasukan invoice itu.
 const VERIFIER_SQL = `COALESCE(
     (SELECT a.username FROM admins a WHERE a.id = i.confirmed_by),
-    (SELECT a2.username FROM transactions t JOIN admins a2 ON a2.id = t.admin_id
+    (SELECT a2.username FROM transactions t JOIN admins a2 ON CAST(a2.id AS TEXT) = t.admin_id
       WHERE t.invoice_id = i.id AND t.type = 'Income' AND t.admin_id IS NOT NULL ORDER BY t.id DESC LIMIT 1)
 )`;
 

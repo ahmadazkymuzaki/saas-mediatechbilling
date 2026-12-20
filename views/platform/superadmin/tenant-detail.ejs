@@ -1,0 +1,163 @@
+<%- include('partials/top', { title: tenant.name }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const rp = (n) => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
+   const m = STATUS_META[tenant.effective_status] || { label: tenant.effective_status, tone: 'neutral' };
+   const cq = tenant.custom_quota || {}; const cf = cq.features || {};
+   const _can = typeof can === 'function' ? can : function () { return true; };
+   const manage = _can('tenants.manage'); %>
+<div class="sa-head">
+    <div>
+        <h1><%= tenant.name %> <span class="sp-badge sp-badge-<%= m.tone %>" style="vertical-align:middle"><%= m.label %></span><% if (tenant.is_default) { %> <span class="sp-badge sp-badge-primary" style="vertical-align:middle"><i class="bi bi-infinity"></i> Internal / Unlimited</span><% } %></h1>
+        <p class="sp-mono"><%= tenant.slug %><%= baseDomain ? '.' + baseDomain : '' %> · aktif terakhir <%= fmt(tenant.last_active_at) %></p>
+    </div>
+    <div class="sa-actions">
+        <% if (wa) { %><a class="sp-btn sp-btn-secondary sp-btn-sm" href="<%= wa %>" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Chat pemilik</a><% } %>
+        <% if (manage) { %>
+            <a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/tenants/<%= tenant.id %>/export?format=json"><i class="bi bi-filetype-json"></i> Ekspor JSON</a>
+            <a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/tenants/<%= tenant.id %>/export?format=csv"><i class="bi bi-filetype-csv"></i> Ekspor CSV</a>
+        <% } %>
+    </div>
+</div>
+
+<% if (_can('tenants.impersonate')) { %>
+<section class="sa-panel" id="impersonate">
+    <div class="sa-panel-head"><h2><i class="bi bi-incognito"></i> Login sebagai admin (impersonasi)</h2><span class="sp-muted" style="font-size:12.5px">Tercatat di audit platform & log aktivitas workspace; bar merah tampil selama sesi.</span></div>
+    <div class="sa-panel-body">
+        <form class="sa-inline-form" method="post" action="/superadmin/tenants/<%= tenant.id %>/impersonate" data-confirm="Masuk sebagai admin <%= tenant.name %>? Tindakan ini dicatat di log audit.">
+            <div class="sp-field" style="flex:1;min-width:260px"><label for="imp-reason">Alasan (wajib)</label><input class="sp-input" id="imp-reason" name="reason" maxlength="200" required minlength="4" placeholder="Mis. bantu konfigurasi router — tiket TKT-…"></div>
+            <button type="submit" class="sp-btn sp-btn-primary" <%= owner ? '' : 'disabled' %>><i class="bi bi-box-arrow-in-right"></i> Masuk sebagai <%= owner ? owner.username : 'admin' %></button>
+        </form>
+    </div>
+</section>
+<% } %>
+
+<div class="sa-grid-2">
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Profil & langganan</h2></div><div class="sa-panel-body">
+        <dl class="sa-dl">
+            <dt>Pemilik</dt><dd><%= tenant.owner_name || '—' %></dd>
+            <dt>Email / WA</dt><dd class="sp-mono" style="font-size:13px"><%= tenant.owner_email || '—' %> · <%= tenant.owner_phone || '—' %></dd>
+            <dt>Akun admin pemilik</dt><dd class="sp-mono" style="font-size:13px"><%= owner ? owner.username : 'tidak ditemukan' %></dd>
+            <dt>Paket</dt><dd><%= tenant.plan_name || (tenant.is_default ? 'Tanpa paket (unlimited)' : '—') %> · <%= tenant.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' %></dd>
+            <dt>Uji coba berakhir</dt><dd><%= fmt(tenant.trial_ends_at) %></dd>
+            <dt>Periode berakhir</dt><dd><%= fmt(tenant.current_period_end) %></dd>
+            <% if (tenant.pending_coupon_code) { %><dt>Kupon saat daftar</dt><dd class="sp-mono"><%= tenant.pending_coupon_code %></dd><% } %>
+            <% if (tenant.suspend_reason) { %><dt>Alasan penangguhan</dt><dd><%= tenant.suspend_reason %></dd><% } %>
+            <dt>Dibuat</dt><dd><%= fmt(tenant.created_at) %></dd>
+        </dl>
+    </div></section>
+
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Pemakaian kuota</h2><% if (usage.unlimited) { %><span class="sp-badge sp-badge-primary">Tanpa batas</span><% } %></div><div class="sa-panel-body">
+        <% usage.resources.forEach(function (r) { const lim = r.limit; const pct = lim ? Math.min(100, Math.round((r.used || 0) / lim * 100)) : 0; %>
+            <div style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;font-size:13.5px"><span style="font-weight:600;text-transform:capitalize"><%= r.label %></span><span class="sp-mono"><%= r.used === null ? '—' : r.used %> / <%= lim === null || lim === undefined ? '∞' : lim %></span></div>
+                <div class="sa-meter" role="progressbar" aria-label="Pemakaian <%= r.label %>" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100"><span class="<%= lim !== null && lim !== undefined && (r.used || 0) >= lim ? 'is-full' : (pct >= 80 ? 'is-warn' : '') %>" style="width:<%= lim ? pct : 0 %>%"></span></div>
+            </div>
+        <% }) %>
+        <div class="sp-chips"><% Object.keys(premium).forEach(function (k) { const on = usage.unlimited || usage.features[k] === true; %><span class="sp-badge <%= on ? 'sp-badge-success' : 'sp-badge-neutral' %>"><i class="bi <%= on ? 'bi-check-lg' : 'bi-lock' %>"></i> <%= premium[k] %></span><% }) %></div>
+    </div></section>
+</div>
+
+<% if (manage || _can('plans')) { %>
+<div class="sa-grid-2">
+    <section class="sa-panel" id="extend"><div class="sa-panel-head"><h2>Paket & masa aktif</h2></div><div class="sa-panel-body" style="display:grid;gap:16px">
+        <% if (_can('plans')) { %>
+        <form class="sa-inline-form" method="post" action="/superadmin/tenants/<%= tenant.id %>/plan" data-confirm="Ubah paket workspace ini tanpa invoice?">
+            <div class="sp-field"><label for="planId">Paket</label><select class="sp-select" id="planId" name="planId"><% plans.forEach(function (p) { %><option value="<%= p.id %>" <%= Number(p.id) === Number(tenant.plan_id) ? 'selected' : '' %>><%= p.name %><%= p.is_active ? '' : ' (nonaktif)' %></option><% }) %></select></div>
+            <div class="sp-field"><label for="billingCycle">Siklus</label><select class="sp-select" id="billingCycle" name="billingCycle"><option value="monthly">Bulanan</option><option value="yearly" <%= tenant.billing_cycle === 'yearly' ? 'selected' : '' %>>Tahunan</option></select></div>
+            <button class="sp-btn sp-btn-secondary" type="submit">Simpan paket</button>
+        </form>
+        <% } %>
+        <% if (manage) { %>
+        <div>
+            <div style="font-size:13px;font-weight:700;color:var(--sp-ink-2);margin-bottom:6px">Perpanjang masa aktif</div>
+            <div class="sa-actions">
+                <% [['7d', '+7 hari'], ['1m', '+1 bulan'], ['3m', '+3 bulan'], ['1y', '+1 tahun']].forEach(function (p) { %>
+                <form method="post" action="/superadmin/tenants/<%= tenant.id %>/extend" data-confirm="Perpanjang <%= tenant.name %> <%= p[1] %>?"><input type="hidden" name="preset" value="<%= p[0] %>"><button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit"><%= p[1] %></button></form>
+                <% }) %>
+            </div>
+            <form class="sa-inline-form" method="post" action="/superadmin/tenants/<%= tenant.id %>/extend" style="margin-top:10px">
+                <div class="sp-field"><label for="days">Custom (hari)</label><input class="sp-input" id="days" name="days" type="number" min="1" max="3660" value="14" required></div>
+                <button class="sp-btn sp-btn-secondary" type="submit">Perpanjang</button>
+            </form>
+        </div>
+        <% if (tenant.status === 'suspended') { %>
+            <form method="post" action="/superadmin/tenants/<%= tenant.id %>/unsuspend"><button class="sp-btn sp-btn-primary" type="submit">Cabut penangguhan</button></form>
+        <% } else if (!tenant.is_default) { %>
+            <form class="sa-inline-form" method="post" action="/superadmin/tenants/<%= tenant.id %>/suspend" data-confirm="Tangguhkan <%= tenant.name %>? Portal pelanggan, teknisi, dan otomatisasi workspace ini akan berhenti.">
+                <div class="sp-field" style="flex:1"><label for="reason">Alasan penangguhan (wajib)</label><input class="sp-input" id="reason" name="reason" maxlength="200" required placeholder="Mis. tunggakan langganan"></div>
+                <button class="sp-btn sp-btn-danger" type="submit">Tangguhkan</button>
+            </form>
+        <% } %>
+        <form method="post" action="/superadmin/tenants/<%= tenant.id %>/reset-owner-password" data-confirm="Buat tautan reset password untuk akun pemilik?">
+            <button class="sp-btn sp-btn-ghost" type="submit" <%= owner ? '' : 'disabled' %>><i class="bi bi-key"></i> Buat tautan reset password pemilik</button>
+        </form>
+        <% } %>
+    </div></section>
+
+    <% if (manage) { %>
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Override kuota & fitur</h2><span class="sp-muted" style="font-size:12.5px">Kosong = ikuti paket · "unlimited" = tanpa batas</span></div><div class="sa-panel-body">
+        <form method="post" action="/superadmin/tenants/<%= tenant.id %>/quota" class="sp-form">
+            <div class="sp-form-row">
+                <% limitKeys.forEach(function (k) { const has = Object.prototype.hasOwnProperty.call(cq, k); %>
+                    <div class="sp-field"><label for="q-<%= k %>"><%= k.replace('max_', 'Maks. ') %></label><input class="sp-input" id="q-<%= k %>" name="<%= k %>" value="<%= has ? (cq[k] === null ? 'unlimited' : cq[k]) : '' %>" placeholder="ikuti paket"></div>
+                <% }) %>
+            </div>
+            <% Object.keys(premium).forEach(function (k) { const cur = Object.prototype.hasOwnProperty.call(cf, k) ? (cf[k] ? 'on' : 'off') : 'inherit'; %>
+                <div class="sp-field" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                    <label for="f-<%= k %>" style="margin:0"><%= premium[k] %></label>
+                    <select class="sp-select" id="f-<%= k %>" name="feature_<%= k %>" style="width:auto;height:36px"><option value="inherit">Ikuti paket</option><option value="on" <%= cur === 'on' ? 'selected' : '' %>>Aktifkan</option><option value="off" <%= cur === 'off' ? 'selected' : '' %>>Matikan</option></select>
+                </div>
+            <% }) %>
+            <div><button class="sp-btn sp-btn-secondary" type="submit">Simpan override</button></div>
+        </form>
+    </div></section>
+    <% } %>
+</div>
+<% } %>
+
+<section class="sa-panel"><div class="sa-panel-head"><h2>Invoice langganan</h2></div>
+    <% if (_can('invoices')) { %>
+    <div class="sa-panel-body" style="border-bottom:1px solid var(--sp-border)">
+        <form class="sa-inline-form" method="post" action="/superadmin/tenants/<%= tenant.id %>/invoice" data-confirm="Buat invoice manual untuk <%= tenant.name %>?">
+            <div class="sp-field"><label for="inv-plan">Paket</label><select class="sp-select" id="inv-plan" name="planId"><% plans.filter(function (p) { return p.is_active; }).forEach(function (p) { %><option value="<%= p.id %>" <%= Number(p.id) === Number(tenant.plan_id) ? 'selected' : '' %>><%= p.name %> · <%= rp(p.price_monthly) %>/bln</option><% }) %></select></div>
+            <div class="sp-field"><label for="inv-cycle">Siklus</label><select class="sp-select" id="inv-cycle" name="billingCycle"><option value="monthly">Bulanan</option><option value="yearly" <%= tenant.billing_cycle === 'yearly' ? 'selected' : '' %>>Tahunan</option></select></div>
+            <div class="sp-field"><label for="inv-coupon">Kupon</label><input class="sp-input sp-mono" id="inv-coupon" name="couponCode" maxlength="32" placeholder="opsional" style="text-transform:uppercase;width:140px" value="<%= tenant.pending_coupon_code || '' %>"></div>
+            <div class="sp-field" style="flex:1;min-width:180px"><label for="inv-notes">Catatan</label><input class="sp-input" id="inv-notes" name="notes" maxlength="300" placeholder="opsional"></div>
+            <button class="sp-btn sp-btn-secondary" type="submit"><i class="bi bi-receipt"></i> Buat invoice manual</button>
+        </form>
+    </div>
+    <% } %>
+    <% if (!invoices.length) { %><div class="sa-empty">Belum ada invoice.</div><% } else { %>
+    <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+        <thead><tr><th>Nomor</th><th>Paket</th><th class="is-num">Jumlah</th><th>Status</th><th>Dibuat</th><th></th></tr></thead>
+        <tbody><% invoices.forEach(function (i) { const im = INVOICE_META[i.status] || { label: i.status, tone: 'neutral' }; %>
+            <tr><td class="sp-mono"><%= i.invoice_number %></td><td><%= i.plan_name || '—' %> · <%= i.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' %><% if (i.coupon_code) { %><div class="sp-muted" style="font-size:12px">Kupon <span class="sp-mono"><%= i.coupon_code %></span> −<%= rp(i.discount_amount) %></div><% } %></td><td class="is-num"><%= rp(i.amount) %></td><td><span class="sp-badge sp-badge-<%= im.tone %>"><%= im.label %></span></td><td class="sp-mono" style="font-size:12.5px"><%= fmt(i.created_at) %></td><td><% if (_can('invoices')) { %><a href="/superadmin/invoices/<%= i.id %>/pdf">PDF</a><% } %></td></tr>
+        <% }) %></tbody>
+    </table></div>
+    <% } %>
+</section>
+
+<div class="sa-grid-2">
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Domain</h2><% if (_can('domains')) { %><a href="/superadmin/domains" style="font-size:12.5px;font-weight:700">Kelola</a><% } %></div><div class="sa-panel-body">
+        <% if (!domains.length) { %><div class="sp-muted">Hanya subdomain platform.</div><% } %>
+        <% domains.forEach(function (d) { %><div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--sp-border)"><span class="sp-mono"><%= d.domain %></span><span class="sp-badge <%= d.verified_at ? 'sp-badge-success' : 'sp-badge-warning' %>"><%= d.verified_at ? 'Terverifikasi' : 'Belum diverifikasi' %></span></div><% }) %>
+    </div></section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Log audit terbaru</h2><% if (_can('audit')) { %><a href="/superadmin/audit-logs?tenant=<%= encodeURIComponent(tenant.slug) %>" style="font-size:12.5px;font-weight:700">Semua</a><% } %></div><div class="sa-panel-body" style="max-height:320px;overflow:auto">
+        <% if (!audit.length) { %><div class="sp-muted">Belum ada catatan.</div><% } %>
+        <% audit.forEach(function (a) { %><div style="padding:6px 0;border-bottom:1px dashed var(--sp-border);font-size:13px"><span class="sp-mono" style="font-weight:700"><%= a.action %></span> <span class="sp-muted">· <%= a.actor_type %><%= a.target ? ' · ' + a.target : '' %></span><div class="sp-muted sp-mono" style="font-size:11.5px"><%= fmt(a.created_at) %></div></div><% }) %>
+    </div></section>
+</div>
+
+<% if (_can('tenants.delete') && !tenant.is_default && tenant.status === 'trial') { %>
+<section class="sa-panel sa-danger-zone">
+    <div class="sa-panel-head"><h2><i class="bi bi-exclamation-octagon"></i> Zona berbahaya — hapus workspace uji coba</h2></div>
+    <div class="sa-panel-body">
+        <p style="margin-top:0;font-size:13.5px">Menghapus permanen workspace <b><%= tenant.name %></b> beserta seluruh datanya (pelanggan, router, invoice, log). Hanya untuk workspace uji coba yang belum pernah membayar. Tidak dapat dibatalkan — ekspor data dulu bila perlu.</p>
+        <form class="sa-inline-form" method="post" action="/superadmin/tenants/<%= tenant.id %>/delete" data-confirm="Hapus PERMANEN workspace <%= tenant.slug %>?">
+            <div class="sp-field" style="min-width:260px"><label for="confirmSlug">Ketik <span class="sp-mono"><%= tenant.slug %></span> untuk konfirmasi</label><input class="sp-input sp-mono" id="confirmSlug" name="confirmSlug" required autocomplete="off" pattern="<%= tenant.slug.replace(/[-]/g, '\\-') %>"></div>
+            <button class="sp-btn sp-btn-danger" type="submit"><i class="bi bi-trash"></i> Hapus permanen</button>
+        </form>
+    </div>
+</section>
+<% } %>
+<%- include('partials/bottom') %>

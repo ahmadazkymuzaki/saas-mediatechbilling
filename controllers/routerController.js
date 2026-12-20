@@ -60,6 +60,7 @@ class RouterController {
         try {
             const { name, ip_address, api_port, username, password, description, is_active, auth_mode } = req.body;
             
+            await require('../services/quotaGuardService').assertCanAdd('routers'); // mode SaaS: batas paket
             await dbRun(
                 `INSERT INTO routers (name, ip_address, api_port, username, password, description, is_active, auth_mode) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

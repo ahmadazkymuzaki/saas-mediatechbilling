@@ -316,7 +316,7 @@ router.post('/olt/api', async (req, res) => {
         const olt = await oltService.createOlt(req.body);
         res.json({ success: true, data: olt });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(require('../utils/httpError').statusOf(error)).json({ success: false, message: error.message, code: error.code });
     }
 });
 
@@ -325,7 +325,7 @@ router.put('/olt/api/:id', async (req, res) => {
         const olt = await oltService.updateOlt(req.params.id, req.body);
         res.json({ success: true, data: olt });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(require('../utils/httpError').statusOf(error)).json({ success: false, message: error.message, code: error.code });
     }
 });
 
@@ -334,7 +334,7 @@ router.delete('/olt/api/:id', async (req, res) => {
         await oltService.deleteOlt(req.params.id);
         res.json({ success: true, message: 'OLT deleted successfully' });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(require('../utils/httpError').statusOf(error)).json({ success: false, message: error.message, code: error.code });
     }
 });
 

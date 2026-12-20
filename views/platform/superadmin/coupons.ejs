@@ -1,0 +1,63 @@
+<%- include('partials/top', { title: 'Kupon Promo' }) %>
+<% const rp = (n) => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
+   const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const wibInput = (d) => { if (!d) return ''; const w = new Date(new Date(d).getTime() + 7 * 3600000); return w.toISOString().slice(0, 16); };
+   const src = edit && edit.id ? (values || coupons.find(function (c) { return Number(c.id) === Number(edit.id); }) || edit) : (values || { is_active: true, discount_type: 'percent' });
+   const isEdit = Boolean(edit && edit.id);
+   const selPlans = [].concat(src.plan_ids || []).map(Number);
+   const planName = (id) => { const p = plans.find(function (x) { return Number(x.id) === Number(id); }); return p ? p.name : '#' + id; }; %>
+<div class="sa-head">
+    <div><h1>Kupon Promo</h1><p>Diskon untuk invoice langganan. Satu kupon maksimal sekali per workspace; kuota pemakaian dikunci di database.</p></div>
+</div>
+<div class="sa-grid-2" style="grid-template-columns:1.4fr 1fr">
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2>Daftar kupon</h2><span class="sa-count"><%= coupons.length %></span></div>
+        <% if (!coupons.length) { %><div class="sa-empty">Belum ada kupon.</div><% } else { %>
+        <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+            <thead><tr><th>Kode</th><th>Diskon</th><th>Pemakaian</th><th>Berlaku</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <% coupons.forEach(function (c) { const expired = c.expires_at && new Date(c.expires_at) <= new Date(); %>
+                <tr>
+                    <td><b class="sp-mono"><%= c.code %></b><% if (c.description) { %><div class="sp-muted" style="font-size:12px"><%= c.description %></div><% } %></td>
+                    <td class="sa-num"><%= c.discount_type === 'percent' ? Number(c.discount_value) + '%' : rp(c.discount_value) %><div class="sp-muted" style="font-size:12px">total <%= rp(c.total_discount) %></div></td>
+                    <td class="sa-num"><%= c.used_count %><%= c.max_uses ? ' / ' + c.max_uses : '' %><div class="sp-muted" style="font-size:12px"><%= c.applied_count %> lunas</div></td>
+                    <td style="font-size:12.5px"><%= c.plan_ids && c.plan_ids.length ? c.plan_ids.map(planName).join(', ') : 'Semua paket' %> · <%= c.billing_cycle === 'yearly' ? 'tahunan' : c.billing_cycle === 'monthly' ? 'bulanan' : 'semua siklus' %>
+                        <div class="sp-muted">s.d. <%= fmt(c.expires_at) %></div></td>
+                    <td><span class="sp-badge <%= !c.is_active ? 'sp-badge-neutral' : expired ? 'sp-badge-warning' : 'sp-badge-success' %>"><%= !c.is_active ? 'Nonaktif' : expired ? 'Kedaluwarsa' : 'Aktif' %></span></td>
+                    <td><div class="sa-actions" style="flex-wrap:nowrap">
+                        <a class="sp-btn sp-btn-ghost sp-btn-sm" href="/superadmin/coupons?edit=<%= c.id %>">Ubah</a>
+                        <form method="post" action="/superadmin/coupons/<%= c.id %>/toggle"><input type="hidden" name="active" value="<%= c.is_active ? '0' : '1' %>"><button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit"><%= c.is_active ? 'Nonaktifkan' : 'Aktifkan' %></button></form>
+                    </div></td>
+                </tr>
+            <% }) %>
+            </tbody>
+        </table></div>
+        <% } %>
+    </section>
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2><%= isEdit ? 'Ubah kupon' : 'Kupon baru' %></h2><% if (isEdit) { %><a href="/superadmin/coupons" style="font-size:12.5px;font-weight:700">Batal</a><% } %></div>
+        <div class="sa-panel-body">
+            <% if (error) { %><div class="sp-alert sp-alert-danger" role="alert" style="margin-bottom:12px"><i class="bi bi-exclamation-circle"></i><span><%= error %></span></div><% } %>
+            <form method="post" action="/superadmin/coupons<%= isEdit ? '/' + edit.id : '' %>" class="sp-form">
+                <div class="sp-field"><label for="code">Kode</label><input class="sp-input sp-mono" id="code" name="code" required maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,31}" value="<%= src.code || '' %>" style="text-transform:uppercase" placeholder="HEMAT50"></div>
+                <div class="sp-field"><label for="description">Deskripsi</label><input class="sp-input" id="description" name="description" maxlength="200" value="<%= src.description || '' %>"></div>
+                <div class="sp-form-row">
+                    <div class="sp-field"><label for="discount_type">Jenis</label><select class="sp-select" id="discount_type" name="discount_type"><option value="percent">Persen (%)</option><option value="fixed" <%= src.discount_type === 'fixed' ? 'selected' : '' %>>Nominal (Rp)</option></select></div>
+                    <div class="sp-field"><label for="discount_value">Nilai</label><input class="sp-input sa-num" id="discount_value" name="discount_value" required inputmode="decimal" value="<%= src.discount_value !== undefined ? Number(src.discount_value) : '' %>"></div>
+                </div>
+                <div class="sp-form-row">
+                    <div class="sp-field"><label for="max_uses">Batas pemakaian</label><input class="sp-input sa-num" id="max_uses" name="max_uses" type="number" min="1" value="<%= src.max_uses || '' %>" placeholder="tanpa batas"></div>
+                    <div class="sp-field"><label for="billing_cycle">Siklus</label><select class="sp-select" id="billing_cycle" name="billing_cycle"><option value="">Semua</option><option value="monthly" <%= src.billing_cycle === 'monthly' ? 'selected' : '' %>>Bulanan</option><option value="yearly" <%= src.billing_cycle === 'yearly' ? 'selected' : '' %>>Tahunan</option></select></div>
+                </div>
+                <div class="sp-field"><label for="expires_at">Kedaluwarsa (WIB)</label><input class="sp-input" id="expires_at" name="expires_at" type="datetime-local" value="<%= wibInput(src.expires_at) %>"><div class="sp-hint">Kosong = tidak kedaluwarsa.</div></div>
+                <fieldset class="sp-field" style="border:0;padding:0;margin:0"><legend style="font-size:13px;font-weight:700;color:var(--sp-ink-2);margin-bottom:6px">Berlaku untuk paket</legend>
+                    <% plans.forEach(function (p) { %><label class="sp-check"><input type="checkbox" name="plan_ids" value="<%= p.id %>" <%= selPlans.includes(Number(p.id)) ? 'checked' : '' %>> <%= p.name %></label><% }) %>
+                    <div class="sp-hint">Tidak dicentang semua = berlaku untuk semua paket.</div>
+                </fieldset>
+                <label class="sp-check"><input type="checkbox" name="is_active" value="1" <%= src.is_active === false || src.is_active === '0' ? '' : 'checked' %>> Aktif</label>
+                <div><button class="sp-btn sp-btn-primary" type="submit"><%= isEdit ? 'Simpan perubahan' : 'Buat kupon' %></button></div>
+            </form>
+        </div>
+    </section>
+</div>
+<%- include('partials/bottom') %>

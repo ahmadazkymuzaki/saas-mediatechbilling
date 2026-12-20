@@ -1,6 +1,6 @@
+const dbConnection = require('./dbConnection');
 const crypto = require('crypto');
 const path = require('path');
-const sqlite3 = require('sqlite3').verbose();
 const {
     getContext,
     getRequestId,
@@ -36,7 +36,7 @@ function getDb() {
     if (envDbPath) {
         if (!cachedCustomDb || cachedCustomDbPath !== envDbPath) {
             cachedCustomDbPath = envDbPath;
-            cachedCustomDb = new sqlite3.Database(envDbPath);
+            cachedCustomDb = dbConnection.openDatabase(envDbPath);
             cachedCustomDb.run('PRAGMA journal_mode = WAL', () => {});
             cachedCustomDb.run('PRAGMA busy_timeout = 5000', () => {});
         }

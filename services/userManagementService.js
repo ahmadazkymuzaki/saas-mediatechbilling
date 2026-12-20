@@ -683,6 +683,7 @@ async function createUser(role, payload, req) {
             perms[k] = adminRole === 'super_admin' ? true : Boolean(rawPerms[k] === true || rawPerms[k] === 'true' || rawPerms[k] === '1');
         }
 
+        await require('./quotaGuardService').assertCanAdd('admins'); // mode SaaS: batas paket
         const hashed = await bcrypt.hash(String(payload.password), 10);
         const res = await dbRun(
             `INSERT INTO admins (username, name, password, phone_number, role, is_active, permissions, created_at, updated_at)

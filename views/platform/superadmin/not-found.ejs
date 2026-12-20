@@ -1,0 +1,14 @@
+<% const _forbidden = typeof forbidden !== 'undefined' && forbidden; %>
+<%- include('partials/top', { title: _forbidden ? 'Akses ditolak' : 'Tidak ditemukan' }) %>
+<div class="sa-empty">
+    <% if (_forbidden) { %>
+        <i class="bi bi-shield-lock" style="font-size:34px" aria-hidden="true"></i>
+        <h1 style="font-size:22px">Akses ditolak</h1>
+        <p>Peran Anda tidak memiliki akses ke halaman ini. Hubungi Super Owner bila perlu.</p>
+    <% } else { %>
+        <h1 style="font-size:22px">Halaman tidak ditemukan</h1>
+        <p>Data yang Anda cari tidak ada atau sudah dihapus.</p>
+    <% } %>
+    <a class="sp-btn sp-btn-secondary" href="/superadmin">Kembali ke ringkasan</a>
+</div>
+<%- include('partials/bottom') %>

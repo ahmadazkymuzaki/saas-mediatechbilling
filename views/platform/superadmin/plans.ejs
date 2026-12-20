@@ -1,0 +1,23 @@
+<%- include('partials/top', { title: 'Paket' }) %>
+<% const rp = (n) => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0)); const q = (v) => v === null || v === undefined ? '∞' : v; %>
+<div class="sa-head"><div><h1>Paket langganan</h1><p>Paket publik tampil di halaman harga & registrasi. Paket yang dipakai workspace tidak dihapus — nonaktifkan saja.</p></div>
+    <a class="sp-btn sp-btn-primary sp-btn-sm" href="/superadmin/plans/new"><i class="bi bi-plus-lg"></i> Paket baru</a></div>
+<div class="sp-table-wrap">
+    <% if (!plans.length) { %><div class="sa-empty">Belum ada paket. Jalankan <span class="sp-mono">npm run db:seed-saas</span> atau buat paket baru.</div><% } else { %>
+    <table class="sp-table">
+        <thead><tr><th>Paket</th><th class="is-num">Bulanan</th><th class="is-num">Tahunan</th><th>Kuota (pelanggan/router/OLT/AP/admin)</th><th>Fitur premium</th><th>Status</th><th class="is-num">Workspace</th><th></th></tr></thead>
+        <tbody><% plans.forEach(function (p) { const f = p.features || {}; %>
+            <tr>
+                <td><b><%= p.name %></b> <% if (p.is_popular) { %><span class="sp-badge sp-badge-primary">Populer</span><% } %><div class="sp-mono sp-muted" style="font-size:12px"><%= p.code %></div></td>
+                <td class="is-num"><%= rp(p.price_monthly) %></td><td class="is-num"><%= rp(p.price_yearly) %></td>
+                <td class="sp-mono" style="font-size:12.5px"><%= q(p.max_customers) %> / <%= q(p.max_routers) %> / <%= q(p.max_olts) %> / <%= q(p.max_aps) %> / <%= q(p.max_admins) %></td>
+                <td><div class="sp-chips" style="margin:0"><% Object.keys(premium).filter(k => f[k] === true).forEach(function (k) { %><span class="sp-chip"><%= k %></span><% }) %></div></td>
+                <td><span class="sp-badge <%= p.is_active ? 'sp-badge-success' : 'sp-badge-neutral' %>"><%= p.is_active ? 'Aktif' : 'Nonaktif' %></span> <span class="sp-badge sp-badge-neutral"><%= p.is_public ? 'Publik' : 'Privat' %></span></td>
+                <td class="is-num"><%= p.tenants %></td>
+                <td><a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/plans/<%= p.id %>/edit">Ubah</a></td>
+            </tr>
+        <% }) %></tbody>
+    </table>
+    <% } %>
+</div>
+<%- include('partials/bottom') %>

@@ -6,7 +6,9 @@
  */
 
 const { localDate } = require('../utils/billingPeriod');
+const { tenantKey } = require('../utils/tenantKey'); // sesi/OTP per tenant di mode SaaS
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const billingManager = require('./billing');
 const { getSetting } = require('./settingsManager');
@@ -18,8 +20,8 @@ const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const registrationSessions = new Map();
 
 // Upload folder for customer docs
-const UPLOAD_DIR = path.join(__dirname, '../public/uploads/customer-docs');
-if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const UPLOAD_DIR = () => tenantStorage.resolvePath('public/uploads/customer-docs');
+if (!fs.existsSync(UPLOAD_DIR())) fs.mkdirSync(UPLOAD_DIR(), { recursive: true });
 
 const STEPS = [
     'nama',           // 1
@@ -44,20 +46,20 @@ const TOTAL_STEPS = STEPS.filter(s => s !== 'konfirmasi').length;
 
 function startSession(jid) {
     const session = { step: 0, data: {} };
-    registrationSessions.set(jid, session);
+    registrationSessions.set(tenantKey(jid), session);
     return session;
 }
 
 function getSession(jid) {
-    return registrationSessions.get(jid);
+    return registrationSessions.get(tenantKey(jid));
 }
 
 function cancelSession(jid) {
-    return registrationSessions.delete(jid);
+    return registrationSessions.delete(tenantKey(jid));
 }
 
 function isInWizard(jid) {
-    return registrationSessions.has(jid);
+    return registrationSessions.has(tenantKey(jid));
 }
 
 function stepLabel(step) {
@@ -225,6 +227,7 @@ async function saveRegistration(sock, jid, session) {
         const registrantIsAdmin = isAdminNumber(jid.split('@')[0]);
         const initialStatus = registrantIsAdmin ? 'active' : 'pending';
 
+        await require('../services/quotaGuardService').assertCanAdd('customers'); // mode SaaS: batas paket
         const customerId = await new Promise((resolve, reject) => {
             billingManager.db.run(
                 `INSERT INTO customers (
@@ -250,7 +253,7 @@ async function saveRegistration(sock, jid, session) {
 
         // --- DOKUMENTASI & FOTO (Pindahkan ke sini agar tersimpan meski registrasi oleh Teknisi) ---
         const safeName = d.nama.toLowerCase().replace(/[^a-z0-9]/g, '_').substring(0, 30);
-        const customerUploadDir = path.join(UPLOAD_DIR, `${customerId}_${safeName}`);
+        const customerUploadDir = path.join(UPLOAD_DIR(), `${customerId}_${safeName}`);
         if (!fs.existsSync(customerUploadDir)) fs.mkdirSync(customerUploadDir, { recursive: true });
 
         const docTypes = { foto_ktp: 'ktp', foto_rumah: 'rumah', foto_modem: 'modem', foto_lokasi: 'lokasi' };
@@ -265,7 +268,7 @@ async function saveRegistration(sock, jid, session) {
                     if (fs.existsSync(tempPath)) {
                         // Jika ini adalah KTP, copy juga ke folder uploads/ktp untuk kompatibilitas panel
                         if (docType === 'ktp') {
-                            const ktpGlobalDir = path.join(__dirname, '../public/uploads/ktp');
+                            const ktpGlobalDir = tenantStorage.resolvePath('public/uploads/ktp');
                             if (!fs.existsSync(ktpGlobalDir)) fs.mkdirSync(ktpGlobalDir, { recursive: true });
                             if (d.foto_ktp_filename) {
                                 fs.copyFileSync(tempPath, path.join(ktpGlobalDir, d.foto_ktp_filename));
@@ -293,7 +296,7 @@ async function saveRegistration(sock, jid, session) {
 
         // Clean up temp dir if empty
         const sessId = jid.replace(/\D/g, '');
-        const tempDir = path.join(UPLOAD_DIR, `temp_${sessId}`);
+        const tempDir = path.join(UPLOAD_DIR(), `temp_${sessId}`);
         try {
             if (fs.existsSync(tempDir) && fs.readdirSync(tempDir).length === 0) {
                 fs.rmdirSync(tempDir);
@@ -483,7 +486,7 @@ async function handleMessage(sock, message) {
             // Note: We don't have customerId yet, so we'll store in a temp subfolder and move it later?
             // Actually, let's just use the current timestamp or session ID for the folder name
             const sessId = jid.replace(/\D/g, '');
-            const tempDir = path.join(UPLOAD_DIR, `temp_${sessId}`);
+            const tempDir = path.join(UPLOAD_DIR(), `temp_${sessId}`);
             if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
 
             const ext = '.jpg'; // imageMessage is usually jpg/png

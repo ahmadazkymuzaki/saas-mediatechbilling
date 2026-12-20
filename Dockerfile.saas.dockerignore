@@ -1,0 +1,26 @@
+# Konteks build untuk Dockerfile.saas (BuildKit: <Dockerfile>.dockerignore). Secret & data TIDAK masuk image.
+.git
+node_modules
+.env
+.env.*
+!.env.example
+settings.json
+settings.json.*
+data/
+storage/
+logs/
+whatsapp-session/
+whatsapp-sessions/
+backups/
+backup/
+public/uploads/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+tests/
+test-results/
+playwright-report/
+coverage/
+.claude/
+_sampah/

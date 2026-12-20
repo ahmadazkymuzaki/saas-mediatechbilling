@@ -1,0 +1,8 @@
+{
+  "_doc": "Statement yang gagal PREPARE hanya karena keterbatasan ekstraksi statis (SQL dirangkai dengan += atau helper fungsi). Masing-masing sudah diverifikasi manual: SQL utuh hasil runtime di-translate lalu PREPARE di PostgreSQL = OK (Phase 3, 2026-12-19).",
+  "entries": [
+    { "file": "config/billing.js", "match": "COUNT(p.id) as payment_count", "reason": "GROUP BY c.id, c.name ditambahkan via sql += di bawahnya" },
+    { "file": "services/mikrotikProvisioningQueue.js", "match": "SET status = 'retry_wait'", "reason": "next_retry_at = ${backoff.expr} → datetime('now','+7 hours','+N seconds')" },
+    { "file": "services/voucherSalesService.js", "match": "AS revenue_today", "reason": "helper LOCAL(col) = datetime(col, '+7 hours'), bukan konstanta string" }
+  ]
+}

@@ -4,6 +4,7 @@
  */
 
 const { localDate } = require('../utils/billingPeriod');
+const { tenantKey } = require('../utils/tenantKey'); // sesi/OTP per tenant di mode SaaS
 const { Markup } = require('telegraf');
 const billingManager = require('./billing');
 const logger = require('./logger');
@@ -34,20 +35,20 @@ function startSession(userId) {
             total_amount: 0
         } 
     };
-    invoiceSessions.set(userId, session);
+    invoiceSessions.set(tenantKey(userId), session);
     return session;
 }
 
 function getSession(userId) {
-    return invoiceSessions.get(userId);
+    return invoiceSessions.get(tenantKey(userId));
 }
 
 function cancelSession(userId) {
-    return invoiceSessions.delete(userId);
+    return invoiceSessions.delete(tenantKey(userId));
 }
 
 function isInWizard(userId) {
-    return invoiceSessions.has(userId);
+    return invoiceSessions.has(tenantKey(userId));
 }
 
 async function promptNextStep(ctx, session) {

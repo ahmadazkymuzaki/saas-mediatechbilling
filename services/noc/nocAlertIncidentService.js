@@ -394,7 +394,7 @@ async function evaluateMassOutage() {
          FROM customers c
          LEFT JOIN coverage_areas ca ON ca.id = c.coverage_area_id
          WHERE c.status = 'active' AND c.is_online = 0 AND c.coverage_area_id IS NOT NULL
-         GROUP BY c.coverage_area_id`
+         GROUP BY c.coverage_area_id, ca.id`
     );
 
     const detected = [];

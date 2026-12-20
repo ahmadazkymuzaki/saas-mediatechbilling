@@ -1,0 +1,67 @@
+<%# Strip platform di atas konten /admin (mode SaaS): bar impersonasi superadmin + pengumuman global.
+    Dirender di sidebar (ada di semua halaman admin) lalu dipindah ke awal .main-content oleh skrip di bawah. %>
+<% const _imp = (typeof impersonation !== 'undefined' && impersonation) ? impersonation : null;
+   const _ann = (typeof platformAnnouncements !== 'undefined' && Array.isArray(platformAnnouncements)) ? platformAnnouncements : [];
+   if (_imp || _ann.length) { %>
+<div id="saasPlatformStrip" class="saas-platform-strip" hidden>
+    <% if (_imp) { %>
+    <div class="saas-pstrip saas-pstrip-imp" role="alert">
+        <i class="bi bi-incognito" aria-hidden="true"></i>
+        <span><b>Mode dukungan superadmin</b> — Anda masuk ke workspace <b><%= (typeof tenant !== 'undefined' && tenant) ? tenant.name : '' %></b> sebagai admin. Semua aksi tercatat di audit log.</span>
+        <form method="post" action="/admin/sso/end-impersonation" class="ms-auto">
+            <button type="submit" class="saas-pstrip-btn"><i class="bi bi-box-arrow-left me-1"></i>Kembali ke Superadmin</button>
+        </form>
+    </div>
+    <% } %>
+    <% _ann.forEach(function (a) { const icon = a.type === 'maintenance' ? 'bi-tools' : a.type === 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-megaphone-fill'; %>
+    <div class="saas-pstrip saas-pstrip-<%= a.type %>" role="status" data-ann-id="<%= a.id %>">
+        <i class="bi <%= icon %>" aria-hidden="true"></i>
+        <span><b><%= a.title %></b><% if (a.body) { %> — <%= a.body %><% } %></span>
+        <button type="button" class="saas-pstrip-close ms-auto" aria-label="Tutup pengumuman" data-ann-close="<%= a.id %>"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <% }) %>
+</div>
+<style>
+    .saas-platform-strip { display: grid; gap: 8px; margin: 0 0 14px; }
+    .saas-pstrip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; border: 1px solid transparent; }
+    .saas-pstrip > i { font-size: 16px; }
+    .saas-pstrip-info { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+    .saas-pstrip-warning { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .saas-pstrip-maintenance { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .saas-pstrip-imp { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
+    .saas-pstrip-btn { border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 12.5px; background: #9f1239; color: #fff; }
+    .saas-pstrip-btn:hover { background: #881337; }
+    .saas-pstrip-close { border: 0; background: transparent; color: inherit; opacity: .7; padding: 2px 6px; }
+    .saas-pstrip-close:hover { opacity: 1; }
+    [data-theme="dark"] .saas-pstrip-info { background: rgba(99, 102, 241, .14); color: #c7d2fe; border-color: rgba(99, 102, 241, .35); }
+    [data-theme="dark"] .saas-pstrip-warning, [data-theme="dark"] .saas-pstrip-maintenance { background: rgba(245, 158, 11, .12); color: #fcd34d; border-color: rgba(245, 158, 11, .35); }
+    [data-theme="dark"] .saas-pstrip-imp { background: rgba(225, 29, 72, .14); color: #fda4af; border-color: rgba(225, 29, 72, .4); }
+</style>
+<script>
+(function () {
+    var strip = document.getElementById('saasPlatformStrip');
+    if (!strip) return;
+    var KEY = 'mtb_dismissed_announcements';
+    var dismissed = [];
+    try { dismissed = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { dismissed = []; }
+    strip.querySelectorAll('[data-ann-id]').forEach(function (el) {
+        if (dismissed.indexOf(el.getAttribute('data-ann-id')) !== -1) el.remove();
+    });
+    strip.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-ann-close]');
+        if (!btn) return;
+        dismissed.push(btn.getAttribute('data-ann-close'));
+        try { sessionStorage.setItem(KEY, JSON.stringify(dismissed)); } catch (err) { /* abaikan */ }
+        var row = btn.closest('[data-ann-id]');
+        if (row) row.remove();
+    });
+    function mount() {
+        var main = document.querySelector('.main-content');
+        var host = main && (main.querySelector('.container-fluid') || main);
+        if (host) host.insertBefore(strip, host.firstChild);
+        if (strip.children.length) strip.hidden = false;
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
+</script>
+<% } %>

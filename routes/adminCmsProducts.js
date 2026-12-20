@@ -5,6 +5,7 @@ const { adminAuth } = require('./adminAuth');
 const { parseStrictBoolean } = require('../config/settingsManager');
 const multer = require('multer');
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 
 // Ensure upload directory exists
@@ -16,7 +17,7 @@ if (!fs.existsSync(uploadDir)) {
 // Multer Storage Configuration
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, uploadDir);
+        cb(null, tenantStorage.ensureDir('public/uploads/products', req));
     },
     filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);

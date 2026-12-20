@@ -601,12 +601,14 @@
             ]},
             { id: 'subCMS', label: __('admin_sidebar.cms_branding'), icon: 'bi-window-stack', items: [
                 I('/admin/cms', __('admin_sidebar.landing_page_editor'), 'cms'),
-                I('/admin/cms/editor', 'Source Code Editor', 'cms_editor'),
+                I('/admin/cms/editor', 'Source Code Editor', 'cms_editor', { show: !(typeof tenant !== 'undefined' && tenant) }),
                 I('/admin/cms/products', __('admin_sidebar.product_catalog'), 'cms_products')
             ]},
             { link: true, href: '/admin/file-manager', label: __('admin_sidebar.file_manager'), icon: 'bi-folder2', page: 'file_manager' }
         ]},
         { label: 'Sistem & Akses', entries: [
+            /* Mode SaaS saja (res.locals.tenant di-set tenantResolver): langganan & kuota workspace */
+            ...((typeof tenant !== 'undefined' && tenant) ? [_link('/admin/subscription', 'Langganan & Kuota SaaS', 'bi-gem', 'saas_subscription'), _link('/admin/platform-support', 'Bantuan Platform', 'bi-life-preserver', 'platform_support')] : []),
             { id: 'subUsers', label: 'Pengguna & Role', icon: 'bi-person-check', items: [
                 I('/admin/users', 'Semua Pengguna & Role', 'users'),
                 I('/admin/agents', 'Akun Agen', 'agents'),
@@ -629,8 +631,8 @@
             { id: 'subSysCfg', label: 'System Configuration', icon: 'bi-sliders', items: [
                 I('/admin/settings', __('admin_sidebar.general_config'), 'setting'),
                 I('/admin/email', 'Email & SMTP Settings', 'email'),
-                I('/admin/cache', __('admin_sidebar.cache_manager'), 'cache'),
-                I('/admin/update', __('admin_sidebar.system_update'), 'update')
+                I('/admin/cache', __('admin_sidebar.cache_manager'), 'cache', { show: !(typeof tenant !== 'undefined' && tenant) }),
+                I('/admin/update', __('admin_sidebar.system_update'), 'update', { show: !(typeof tenant !== 'undefined' && tenant) })
             ]},
             { id: 'subSec', label: 'Security & Protection', icon: 'bi-shield-check', items: [
                 I('/admin/security', __('admin_sidebar.security_logs'), 'security')
@@ -824,6 +826,7 @@
     </nav>
 
     <div class="d-flex align-items-center gap-2">
+        <%- include('../../partials/saas/subscription-chip') %>
         <!-- Global Search / Command Palette Trigger -->
         <button type="button" class="saas-cmd-trigger" id="saasCmdOpenBtn" onclick="window.mtbOpenCommandPalette && window.mtbOpenCommandPalette()">
             <i class="bi bi-search"></i>
@@ -917,6 +920,7 @@
         </div>
     </div>
 </header>
+<%- include('../../partials/saas/platform-strip') %>
 
 <!-- MOBILE STICKY HEADER & OFFCANVAS -->
 <div class="d-flex d-md-none align-items-center px-3 fixed-top" style="height: 60px; z-index: 1040; background: var(--sidebar-bg); border-bottom: 1px solid var(--sidebar-border);">

@@ -1,7 +1,33 @@
 // Forces server reload for MikroTik Mirror optimization - fix v3
 require('dotenv').config();
+
+// Mode bawaan: SaaS (PostgreSQL). Diputuskan sebelum modul lain di-require (banyak modul membaca DB_ENGINE saat
+// dimuat). DB_ENGINE di .env tetap menang; tanpa DATABASE_URL + APP_DATABASE_URL tetap SQLite (lihat modulnya).
+{
+    const dbMode = require('./config/dbEngineDefault').applyDefaultDbEngine(process.env);
+    if (dbMode.source === 'fallback') {
+        console.warn('[DB] DATABASE_URL/APP_DATABASE_URL belum di-set — berjalan dalam mode SQLite lama. Isi keduanya (lihat .env.example) untuk mode SaaS, atau DB_ENGINE=sqlite untuk menyembunyikan pesan ini.');
+    }
+    console.log(`[DB] Mode database: ${dbMode.engine === 'postgres' ? 'SaaS (PostgreSQL)' : 'SQLite (lama)'}${dbMode.source === 'env' ? ' — dari DB_ENGINE' : ''}`);
+}
 const express = require('express');
 const path = require('path');
+const tenantStorage = require('./services/saas/tenantStorage');
+const tenantMode = require('./config/tenantMode');
+const safeBoot = require('./services/saas/safeBoot'); // SAAS_SAFE_BOOT=1: boot tanpa worker & pengiriman keluar (smoke test)
+
+/**
+ * Start worker latar lama. Mode lama (SQLite): fn() langsung — identik dengan sebelumnya.
+ * Mode SaaS: fn dijalankan dalam konteks tenant default (DEFAULT_TENANT_SLUG) sehingga semua timer/koneksinya
+ * memakai DB (RLS), settings, dan storage tenant tersebut — worker ini menyimpan state global di memori dan
+ * belum boleh dijalankan bergiliran untuk banyak tenant. Tidak pernah berjalan tanpa konteks tenant.
+ */
+function startTenantWorker(name, fn) {
+    if (safeBoot.skip(`worker ${name}`)) return Promise.resolve(null);
+    if (!tenantMode.isPostgres()) return fn();
+    return require('./services/saas/saasWorkerOrchestrator').runLegacyWorkerForDefaultTenant(name, fn)
+        .catch((err) => logger.error(`[SAAS-WORKER] ${name} gagal dimulai: ${err.message}`));
+}
 const axios = require('axios');
 const logger = require('./config/logger');
 const whatsapp = require('./config/whatsapp');
@@ -11,17 +37,20 @@ const session = require('express-session');
 const { getSetting, getSettingsWithCache } = require('./config/settingsManager');
 const billingManager = require('./config/billing');
 
-// Auto-run migrations on startup
-const runMigration = require('./database/migrate');
-runMigration().catch(err => {
-    console.error('❌ Critical: Database migration failed on startup:', err);
-});
+// Auto-run migrations on startup (SQLite). Mode SaaS: skema PostgreSQL dikelola migrations/postgres
+// (npm run db:migrate) — jangan membuka/membuat data/billing.db.
+if (!require('./config/tenantMode').isPostgres()) {
+    const runMigration = require('./database/migrate');
+    runMigration().catch(err => {
+        console.error('❌ Critical: Database migration failed on startup:', err);
+    });
+}
 
 // Import invoice scheduler
 const invoiceScheduler = require('./config/scheduler');
 const mikrotikBackupService = require('./services/mikrotikBackupService');
 const mikrotikProvisioningQueue = require('./services/mikrotikProvisioningQueue');
-mikrotikProvisioningQueue.startProvisioningWorker();
+startTenantWorker('mikrotikProvisioningQueue', () => mikrotikProvisioningQueue.startProvisioningWorker());
 const passport = require('./config/passport');
 
 // Import responseFormatter and central errorHandler
@@ -97,8 +126,12 @@ const explicitTrustedProxies = String(process.env.TRUSTED_PROXY_IPS || '')
 app.set('trust proxy', explicitTrustedProxies.length > 0 ? ['loopback', ...explicitTrustedProxies] : 'loopback');
 
 // IP client terpusat: seluruh modul memakai req.clientIp / getClientIp(req) (utils/ipSecurityUtils.js),
-// bukan req.ip / X-Forwarded-For langsung. Lihat docs/CLIENT_IP_DETECTION_FIX.md
+// bukan req.ip / X-Forwarded-For langsung. Lihat docs/security/CLIENT_IP_DETECTION_FIX.md
 app.use(require('./utils/ipSecurityUtils').clientIpMiddleware);
+
+// Mode SaaS: tentukan tenant dari host (subdomain / custom domain / selector dev) sedini mungkin. Mode lama: no-op.
+const tenantResolverMw = require('./middleware/tenantResolver');
+app.use(tenantResolverMw.tenantResolver);
 
 // Security HTTP Headers (Helmet + Audited CSP & Permissions-Policy)
 const { securityHeadersMiddleware, createCspReportRouter } = require('./middleware/securityHeaders');
@@ -135,7 +168,10 @@ app.use(express.urlencoded({
     }
 }));
 
+const sessionStore = require('./services/sessionStore').createSessionStore(session); // undefined = MemoryStore (mode SQLite)
+const tenantSessionGuard = require('./middleware/tenantSessionGuard');
 const sessionMiddleware = session({
+    store: sessionStore,
     secret: getSessionSecret(),
     resave: false,
     saveUninitialized: false, // Optimized: tidak save session kosong
@@ -147,7 +183,16 @@ const sessionMiddleware = session({
     },
     name: 'admin_session' // Custom session name
 });
+tenantSessionGuard.bindStore(sessionStore); // mode SaaS: sesi baru langsung bertanda tenant
 app.use(sessionMiddleware);
+// Mode SaaS: sesi wajib milik tenant request ini; host platform hanya melayani rute platform;
+// tenant suspended/expired → portal operasional ditutup, admin diarahkan ke /admin/subscription. Mode lama: no-op.
+app.use(tenantSessionGuard.tenantSessionGuard);
+app.use(tenantResolverMw.platformHostGate);
+app.use(tenantResolverMw.tenantStatusGate);
+app.use(require('./services/quotaGuardService').featureGate); // fitur premium per paket (GIS, NOC OLT, TTE, WA broadcast)
+// Mode SaaS: mode pemeliharaan platform, aktivitas terakhir workspace, banner pengumuman & bar impersonasi
+app.use(require('./middleware/saasPlatformBridge').saasPlatformBridge);
 
 // Multi-language middleware
 const i18n = require('./middleware/i18n');
@@ -157,7 +202,7 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // Scan Guard: deteksi scanning path (dirb/gobuster/bot) dan blokir IP sementara. Mode via SCAN_GUARD_MODE=off|log|block (default log).
-// Blokir tampil & dapat dibuka di Admin > Security. Lihat docs/SCAN_GUARD.md
+// Blokir tampil & dapat dibuka di Admin > Security. Lihat docs/security/SCAN_GUARD.md
 app.use(require('./services/scanGuard').createScanGuard({
     logger: require('./config/logger'),
     blocker: {
@@ -183,6 +228,12 @@ app.use(csrfOriginGuard);
 // Terapkan responseFormatter ke semua request API
 app.use(responseFormatter);
 
+// Mode SaaS: halaman host platform (landing, harga, daftar, login terpadu, superadmin). Host workspace & mode lama tidak terpengaruh.
+if (tenantMode.isPostgres()) {
+    app.use(require('./routes/saasPublic')); // no-store dipasang di dalam router, hanya untuk host platform
+    app.use('/superadmin', noCache, require('./routes/superadminAuth').router, require('./routes/superadmin'));
+}
+
 // Protected Uploads - Restrict access to sensitive folders
 // This must be placed BEFORE any express.static calls that could serve files
 const sensitivePaths = [
@@ -206,28 +257,35 @@ app.use(sensitivePaths, protectSensitiveFiles);
 app.use(['/uploads/attendances', '/public/uploads/attendances'], (req, res) => res.status(404).send('Tidak ditemukan'));
 
 // Serve sensitive folders from private location (STRICTLY AFTER protection)
-app.use('/uploads/ktp', express.static(path.join(__dirname, 'private_uploads/ktp')));
-app.use('/uploads/ktp_temp', express.static(path.join(__dirname, 'private_uploads/ktp_temp')));
-app.use('/uploads/customer-docs', express.static(path.join(__dirname, 'private_uploads/customer-docs')));
-app.use('/uploads/payments', express.static(path.join(__dirname, 'private_uploads/payments')));
-app.use('/uploads/payment-proofs', express.static(path.join(__dirname, 'private_uploads/payment-proofs')));
-app.use('/uploads/remittances', express.static(path.join(__dirname, 'private_uploads/remittances')));
-app.use('/uploads/proofs', express.static(path.join(__dirname, 'private_uploads/proofs')));
-app.use('/uploads/receipts', express.static(path.join(__dirname, 'private_uploads/receipts')));
-app.use('/uploads/expenses', express.static(path.join(__dirname, 'private_uploads/expenses')));
-app.use('/uploads/customers', express.static(path.join(__dirname, 'private_uploads/customers')));
-app.use('/uploads/gold_assets', express.static(path.join(__dirname, 'private_uploads/gold_assets')));
+app.use('/uploads/ktp', tenantStorage.staticUploads('private_uploads/ktp'));
+app.use('/uploads/ktp_temp', tenantStorage.staticUploads('private_uploads/ktp_temp'));
+app.use('/uploads/customer-docs', tenantStorage.staticUploads('private_uploads/customer-docs'));
+app.use('/uploads/payments', tenantStorage.staticUploads('private_uploads/payments'));
+app.use('/uploads/payment-proofs', tenantStorage.staticUploads('private_uploads/payment-proofs'));
+app.use('/uploads/remittances', tenantStorage.staticUploads('private_uploads/remittances'));
+app.use('/uploads/proofs', tenantStorage.staticUploads('private_uploads/proofs'));
+app.use('/uploads/receipts', tenantStorage.staticUploads('private_uploads/receipts'));
+app.use('/uploads/expenses', tenantStorage.staticUploads('private_uploads/expenses'));
+app.use('/uploads/customers', tenantStorage.staticUploads('private_uploads/customers'));
+app.use('/uploads/gold_assets', tenantStorage.staticUploads('private_uploads/gold_assets'));
 
 // Handle the /public/uploads variants
-app.use('/public/uploads/ktp', express.static(path.join(__dirname, 'private_uploads/ktp')));
-app.use('/public/uploads/ktp_temp', express.static(path.join(__dirname, 'private_uploads/ktp_temp')));
-app.use('/public/uploads/customer-docs', express.static(path.join(__dirname, 'private_uploads/customer-docs')));
-app.use('/public/uploads/payments', express.static(path.join(__dirname, 'private_uploads/payments')));
-app.use('/public/uploads/payment-proofs', express.static(path.join(__dirname, 'private_uploads/payment-proofs')));
-app.use('/public/uploads/proofs', express.static(path.join(__dirname, 'private_uploads/proofs')));
-app.use('/public/uploads/receipts', express.static(path.join(__dirname, 'private_uploads/receipts')));
-app.use('/public/uploads/remittances', express.static(path.join(__dirname, 'private_uploads/remittances')));
-app.use('/public/uploads/expenses', express.static(path.join(__dirname, 'private_uploads/expenses')));
+app.use('/public/uploads/ktp', tenantStorage.staticUploads('private_uploads/ktp'));
+app.use('/public/uploads/ktp_temp', tenantStorage.staticUploads('private_uploads/ktp_temp'));
+app.use('/public/uploads/customer-docs', tenantStorage.staticUploads('private_uploads/customer-docs'));
+app.use('/public/uploads/payments', tenantStorage.staticUploads('private_uploads/payments'));
+app.use('/public/uploads/payment-proofs', tenantStorage.staticUploads('private_uploads/payment-proofs'));
+app.use('/public/uploads/proofs', tenantStorage.staticUploads('private_uploads/proofs'));
+app.use('/public/uploads/receipts', tenantStorage.staticUploads('private_uploads/receipts'));
+app.use('/public/uploads/remittances', tenantStorage.staticUploads('private_uploads/remittances'));
+app.use('/public/uploads/expenses', tenantStorage.staticUploads('private_uploads/expenses'));
+
+// Mode SaaS: /public/uploads/* dilayani dari folder tenant; jangan pernah jatuh ke public/uploads milik
+// instalasi lama (berisi file ISP default). Mode lama: identik dengan static /public di bawah.
+app.use('/public/uploads', tenantStorage.staticUploads('public/uploads', { maxAge: '1h', etag: true }), (req, res, next) => {
+    if (tenantStorage.tenantIdFor(req)) return res.status(404).send('Tidak ditemukan');
+    next();
+});
 
 // Static files dengan cache
 app.use('/public', express.static(path.join(__dirname, 'public'), {
@@ -236,10 +294,10 @@ app.use('/public', express.static(path.join(__dirname, 'public'), {
 }));
 
 // Serve safe upload folders statically
-app.use('/uploads/products', express.static(path.join(__dirname, 'public/uploads/products'), { maxAge: '1h' }));
+app.use('/uploads/products', tenantStorage.staticUploads('public/uploads/products', { maxAge: '1h' }));
 
 // For other generic uploads that are not sensitive
-app.use('/uploads', express.static(path.join(__dirname, 'public/uploads'), {
+app.use('/uploads', tenantStorage.staticUploads('public/uploads', {
     maxAge: '1h',
     etag: true
 }));
@@ -332,6 +390,10 @@ app.use(async (req, res, next) => {
                 res.locals.canAccessApkBuilder = false;
                 res.locals.canAccessBackupRestore = false;
                 res.locals.canAccessOAuthManagement = false;
+            }
+            // Mode SaaS: APK Builder hanya untuk paket/workspace yang diberi fitur apk_builder oleh superadmin
+            if (req.tenant && res.locals.canAccessApkBuilder) {
+                res.locals.canAccessApkBuilder = await require('./services/quotaGuardService').hasFeature('apk_builder').catch(() => false);
             }
         } catch (error) {
             console.error('Error counting pending status:', error);
@@ -483,13 +545,26 @@ const nocRouter = require('./routes/noc');
 const adminNocAccountsRouter = require('./routes/adminNocAccounts');
 const nocMonitoringWorker = require('./services/noc/nocMonitoringWorker');
 app.use('/noc', noCache, nocRouter);
-nocMonitoringWorker.startBackgroundWorker(60000);
+startTenantWorker('nocMonitoringWorker', () => nocMonitoringWorker.startBackgroundWorker(60000));
+
+// Mode SaaS: pendaratan SSO dari host platform (token sekali pakai, terikat workspace). Mode lama: tidak dipasang.
+if (tenantMode.isPostgres()) {
+    app.use('/admin/sso', noCache, require('./routes/saasTenantSso'));
+}
 
 // Gunakan route adminAuth untuk /admin
 app.use('/admin', noCache, adminAuthRouter);
 
 // Halaman khusus Administrasi -> Akun & Permission NOC (terpisah dari User Management)
 app.use('/admin/noc-accounts', noCache, blockTechnicianAccess, adminAuth, adminNocAccountsRouter);
+// Mode SaaS: status langganan & kuota workspace (tetap bisa dibuka saat tenant suspended). Mode lama: 404.
+app.use('/admin/subscription', noCache, blockTechnicianAccess, adminAuth, require('./routes/adminSubscription'));
+app.use('/admin/workspace-export', noCache, blockTechnicianAccess, adminAuth, require('./routes/adminWorkspaceExport')); // SaaS: ekspor data workspace sendiri
+app.use('/admin/platform-support', noCache, blockTechnicianAccess, adminAuth, require('./routes/adminPlatformSupport')); // SaaS: tiket bantuan ke tim platform
+if (tenantMode.isPostgres()) {
+    // Onboarding wizard workspace baru di dashboard admin (hanya mengisi res.locals)
+    app.get('/admin/dashboard', require('./services/saas/onboardingService').dashboardMiddleware);
+}
 
 // Import dan gunakan route Modem Proxy Viewer SEBELUM app.use('/admin', blockTechnicianAccess, ...)
 // agar Teknisi terautentikasi dapat membuka Modem Viewer tanpa di-redirect oleh blockTechnicianAccess.
@@ -507,8 +582,8 @@ app.use('/admin/finance', noCache, blockTechnicianAccess, adminFinanceRouter);
 
 // Integrasi ACS Lite; no-op kecuali ACSLITE_ENABLED=true
 app.use('/admin', blockTechnicianAccess, require('./routes/adminAcsLite'));
-require('./services/acslite/sync').start();
-require('./services/subscriberVoucher').start();
+startTenantWorker('acsliteSync', () => require('./services/acslite/sync').start());
+startTenantWorker('subscriberVoucher', () => require('./services/subscriberVoucher').start());
 
 // Import dan gunakan route adminMappingNew
 const adminMappingNewRouter = require('./routes/adminMappingNew');
@@ -548,6 +623,13 @@ app.use('/admin/hotspot', blockTechnicianAccess, adminHotspotRouter);
 const adminDigitalSignatureRoutes = require('./routes/adminDigitalSignature');
 app.get('/admin/settings/digital-signature', noCache, blockTechnicianAccess, adminAuth, adminDigitalSignatureRoutes.renderSettingsPage);
 app.use('/admin/digital-signature', noCache, blockTechnicianAccess, adminAuth, adminDigitalSignatureRoutes.router);
+
+if (tenantMode.isPostgres()) {
+    // Mode SaaS: update kode / restart server & akses file server bersama = operasi platform, bukan hak admin ISP
+    // (audit §9.6 #4, §13.6). Dipasang SEBELUM router /admin/settings, /admin/update, /admin/billing, CMS editor.
+    const saasPlatformOperationGuard = require('./middleware/saasPlatformOperationGuard');
+    app.use(saasPlatformOperationGuard.PATHS, noCache, saasPlatformOperationGuard);
+}
 
 // Import dan gunakan route adminSetting
 const { router: adminSettingRouter } = require('./routes/adminSetting');
@@ -1219,16 +1301,35 @@ app.use((err, req, res, next) => {
 // Inisialisasi scheduled tasks
 const scheduledTasks = require('./config/scheduledTasks');
 
+// Mode SaaS: layanan control plane platform (cache pengaturan, SMTP dari panel, jadwal backup PG, lanjutan broadcast)
+if (tenantMode.isPostgres()) {
+    const platformSettings = require('./services/saas/platformSettingsService');
+    platformSettings.refreshSync();
+    require('./services/saas/platformMailer').reloadConfig().catch(() => {});
+    require('./services/saas/dbBackupService').startScheduler();
+    if (!safeBoot.isSafeBoot()) require('./services/saas/broadcastService').resumePending();
+}
+
 // Inisialisasi WhatsApp dan PPPoE monitoring
 try {
-    whatsapp.connectToWhatsApp().then(sock => {
+    // Mode SaaS: sambungkan sesi WhatsApp setiap tenant yang sudah ter-pair; modul lain menerima socket perute
+    // (diteruskan ke socket tenant aktif). Mode lama: satu socket seperti sebelumnya.
+    const waTenantScope = tenantMode.isPostgres() ? require('./services/saas/tenantModuleScope') : null;
+    const waReady = safeBoot.skip('WhatsApp')
+        ? Promise.resolve(null)
+        : waTenantScope
+            ? waTenantScope.startAll().then(() => waTenantScope.routingSocket)
+            : whatsapp.connectToWhatsApp();
+    waReady.then(sock => {
         if (sock) {
-            // Set sock instance untuk whatsapp
-            whatsapp.setSock(sock);
+            if (!waTenantScope) {
+                // Set sock instance untuk whatsapp
+                whatsapp.setSock(sock);
 
-            // Make WhatsApp socket globally available (selalu ambil instance aktif terbaru)
-            global.whatsappSocket = sock;
-            global.getWhatsAppSocket = () => whatsapp.getSock();
+                // Make WhatsApp socket globally available (selalu ambil instance aktif terbaru)
+                global.whatsappSocket = sock;
+                global.getWhatsAppSocket = () => whatsapp.getSock();
+            }
 
             // Set sock instance untuk PPPoE monitoring
             pppoeMonitor.setSock(sock);
@@ -1253,7 +1354,7 @@ try {
             troubleReport.setSockInstance(sock);
 
             // Initialize scheduled tasks
-            scheduledTasks.initialize();
+            startTenantWorker('scheduledTasks', () => scheduledTasks.initialize());
 
             // Initialize database tables for legacy databases without agent feature
             const initAgentTables = () => {
@@ -1279,22 +1380,24 @@ try {
             });
 
             // Initialize PPPoE monitoring jika MikroTik dikonfigurasi
-            if (getSetting('mikrotik_host') && getSetting('mikrotik_user') && getSetting('mikrotik_password')) {
-                pppoeMonitor.initializePPPoEMonitoring().then(() => {
-                    logger.info('PPPoE monitoring initialized');
-                }).catch((err) => {
-                    logger.error('Error initializing PPPoE monitoring:', err);
-                });
-            }
+            startTenantWorker('pppoeMonitor', () => {
+                if (getSetting('mikrotik_host') && getSetting('mikrotik_user') && getSetting('mikrotik_password')) {
+                    pppoeMonitor.initializePPPoEMonitoring().then(() => {
+                        logger.info('PPPoE monitoring initialized');
+                    }).catch((err) => {
+                        logger.error('Error initializing PPPoE monitoring:', err);
+                    });
+                }
+            });
 
             // Initialize Monitoring Service
             try {
                 // Start Monitoring & Usage Services
                 const monitoringService = require('./services/monitoringService');
-                monitoringService.start();
+                startTenantWorker('monitoringService', () => monitoringService.start());
 
                 const usageService = require('./services/usageService');
-                usageService.start();
+                startTenantWorker('usageService', () => usageService.start());
                 logger.info('Monitoring Service initialized');
             } catch (err) {
                 logger.error('Error initializing Monitoring Service:', err);
@@ -1303,7 +1406,7 @@ try {
             // Initialize Interval Manager (replaces individual monitoring systems)
             try {
                 const intervalManager = require('./config/intervalManager');
-                intervalManager.initialize();
+                startTenantWorker('intervalManager', () => intervalManager.initialize());
                 logger.info('Interval Manager initialized with all monitoring systems');
             } catch (err) {
                 logger.error('Error initializing Interval Manager:', err);
@@ -1312,7 +1415,7 @@ try {
             // Initialize MikroTik Mirror Service for 2000+ user performance
             try {
                 const mikrotikMirrorService = require('./services/mikrotikMirrorService');
-                mikrotikMirrorService.start();
+                startTenantWorker('mikrotikMirrorService', () => mikrotikMirrorService.start());
                 logger.info('MikroTik Mirror Service initialized');
             } catch (err) {
                 logger.error('Error initializing MikroTik Mirror Service:', err);
@@ -1342,8 +1445,8 @@ try {
 try {
     const telegramBot = require('./config/telegramBot');
 
-    // Start bot if enabled
-    telegramBot.start().then(() => {
+    // Start bot if enabled (mode SaaS: bot setiap tenant aktif dengan token sendiri)
+    (safeBoot.skip('Telegram bot') ? Promise.resolve() : tenantMode.isPostgres() ? telegramBot.startAll() : telegramBot.start()).then(() => {
         logger.info('Telegram bot initialization completed');
     }).catch(err => {
         logger.error('Error starting Telegram bot:', err);
@@ -1355,7 +1458,7 @@ try {
 // Initialize Backup Cronjob
 try {
     const backupService = require('./services/backupService');
-    backupService.initBackupCron();
+    if (!safeBoot.skip('cron backup')) backupService.initBackupCron();
 } catch (error) {
     logger.error('Error initializing Backup Cronjob:', error);
 }
@@ -1393,18 +1496,18 @@ function startServer(portToUse) {
     // Hanya gunakan port dari settings.json, tidak ada fallback
     try {
         // Pengalih halaman isolir (hanya aktif bila portal isolir sudah dipasang)
-        require('./services/isolirPortal').startRedirect().catch((error) => logger.error(`[ISOLIR] ${error.message}`));
-        require('./services/isolirStage').start();
-        require('./services/upstreamAlert').start();
-        require('./services/metroMonitor').start();
-        require('./services/pppoeDowntime').start();
+        Promise.resolve(startTenantWorker('isolirPortal', () => require('./services/isolirPortal').startRedirect())).catch((error) => logger.error(`[ISOLIR] ${error.message}`));
+        startTenantWorker('isolirStage', () => require('./services/isolirStage').start());
+        startTenantWorker('upstreamAlert', () => require('./services/upstreamAlert').start());
+        startTenantWorker('metroMonitor', () => require('./services/metroMonitor').start());
+        startTenantWorker('pppoeDowntime', () => require('./services/pppoeDowntime').start());
         // Pisahkan tabel log/histori besar ke data/logs.db (zero-loss, idempotent) sebelum sampler mulai
         require('./services/logDatabaseService').migrateLogTablesToLogsDb()
             .catch((err) => logger.warn(`[LOGS-DB] ${err.message}`))
             .finally(() => {
-                require('./services/oltTrafficStatsService').startBackgroundSampler();
-                require('./services/mikrotikSnmpMonitorService').startSampler(60000);
-                require('./services/apSnmpMonitorService').startSampler(60000);
+                startTenantWorker('oltTrafficStats', () => require('./services/oltTrafficStatsService').startBackgroundSampler());
+                startTenantWorker('mikrotikSnmpMonitor', () => require('./services/mikrotikSnmpMonitorService').startSampler(60000));
+                startTenantWorker('apSnmpMonitor', () => require('./services/apSnmpMonitorService').startSampler(60000));
             });
         const server = app.listen(port, () => {
             logger.info(`âœ… Server berhasil berjalan pada port ${port}`);
@@ -1435,7 +1538,7 @@ function startServer(portToUse) {
                 logger.warn(`[APK-BUILDER] Startup migration check warning: ${err.message}`);
             });
             require('./migrations/backup_dr_schema').runBackupDrMigration()
-                .then(() => require('./services/backupSchedulerService').reloadSchedules())
+                .then(() => (safeBoot.skip('scheduler Backup DR') ? null : require('./services/backupSchedulerService').reloadSchedules()))
                 .catch((err) => {
                     logger.warn(`[BACKUP-DR] Startup migration/scheduler check warning: ${err.message}`);
                 });
@@ -1450,6 +1553,12 @@ function startServer(portToUse) {
             require('./services/digitalSignature/digitalSignatureService').ensureReady().catch((err) => {
                 logger.warn(`[DIGITAL-SIGNATURE] Startup schema check warning: ${err.message}`);
             });
+            if (tenantMode.isPostgres()) {
+                // Data bawaan per tenant (penyedia TTE, konfigurasi portal APK) — tidak lagi ditulis tanpa konteks tenant
+                require('./services/saas/tenantSeeders').seedAllTenants()
+                    .then((n) => logger.info(`[TENANT-SEED] Data bawaan diperiksa untuk ${n} tenant`))
+                    .catch((err) => logger.warn(`[TENANT-SEED] ${err.message}`));
+            }
             const ocrService = require('./services/ocrService');
             ocrService.warmup().catch((err) => {
                 logger.warn(`[OCR] Background warmup skipped: ${err.message}`);
@@ -1462,19 +1571,20 @@ function startServer(portToUse) {
 }
 
 // Mulai server dengan port dari settings.json
-const port = getSetting('server_port', 4555);
+// SAAS_SAFE_BOOT_PORT hanya berlaku bersama SAAS_SAFE_BOOT (instance smoke test di port terpisah)
+const port = safeBoot.isSafeBoot() && process.env.SAAS_SAFE_BOOT_PORT ? Number(process.env.SAAS_SAFE_BOOT_PORT) : getSetting('server_port', 4555);
 logger.info(`Attempting to start server on configured port: ${port}`);
 
 // Mulai server dengan port dari konfigurasi
 startServer(port);
 
-mikrotikBackupService.initScheduler();
+if (!safeBoot.skip('scheduler backup MikroTik')) mikrotikBackupService.initScheduler();
 
 // Start Monitoring Center periodic live health checks & global process safety hooks
 try {
     const healthCheckService = require('./services/healthCheckService');
     const auditService = require('./services/auditService');
-    if (process.env.NODE_ENV !== 'test') {
+    if (process.env.NODE_ENV !== 'test' && !safeBoot.skip('health check periodik')) {
         healthCheckService.startPeriodicHealthChecks(60000);
     }
     process.on('unhandledRejection', (reason) => {

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const { tenantKey } = require('../utils/tenantKey'); // sesi/OTP per tenant di mode SaaS
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const { getSetting, getBooleanSetting } = require('../config/settingsManager');
@@ -81,7 +81,7 @@ class TechnicianAuthManager {
         const expiryMin = this.otpExpiryMinutes;
         
         // Store OTP in memory with attempt counter
-        otpStore[phone] = { 
+        otpStore[tenantKey(phone)] = { 
             otp, 
             expires: Date.now() + expiryMin * 60 * 1000,
             attempts: 0
@@ -112,16 +112,16 @@ class TechnicianAuthManager {
 
     // Verifikasi OTP with brute-force lockout and constant-time comparison
     async verifyOTP(phone, otpCode) {
-        const data = otpStore[phone];
+        const data = otpStore[tenantKey(phone)];
         const cleanCode = String(otpCode || '').trim();
         if (!data || Date.now() > data.expires) {
-            if (data) delete otpStore[phone];
+            if (data) delete otpStore[tenantKey(phone)];
             return { valid: false, reason: 'invalid_or_expired' };
         }
 
         data.attempts = (data.attempts || 0) + 1;
         if (data.attempts > 5) {
-            delete otpStore[phone];
+            delete otpStore[tenantKey(phone)];
             return { valid: false, reason: 'too_many_attempts' };
         }
 
@@ -130,7 +130,7 @@ class TechnicianAuthManager {
         }
         
         // Remove OTP after successful verification
-        delete otpStore[phone];
+        delete otpStore[tenantKey(phone)];
         return { valid: true };
     }
 

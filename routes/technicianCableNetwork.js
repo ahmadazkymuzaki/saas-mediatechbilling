@@ -1,6 +1,6 @@
+const dbConnection = require('../services/dbConnection');
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const logger = require('../config/logger');
 const { technicianAuth } = require('./technicianAuth');
@@ -12,7 +12,7 @@ const dbPath = path.join(__dirname, '../data/billing.db');
 
 // Helper function untuk koneksi database
 function getDatabase() {
-    return new sqlite3.Database(dbPath);
+    return dbConnection.openDatabase(dbPath);
 }
 
 // ===== TECHNICIAN CABLE NETWORK API =====

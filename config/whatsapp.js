@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 const { localDate } = require('../utils/billingPeriod');
 const { Boom } = require('@hapi/boom');
 const {
@@ -13,6 +14,7 @@ const {
 const qrcode = require('qrcode-terminal');
 const QRCode = require('qrcode');
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const axios = require('axios');
 const fs = require('fs');
 const pino = require('pino');
@@ -175,9 +177,8 @@ async function isTechnicianNumber(number) {
         const formats = generatePhoneVariants(number);
 
         return new Promise((resolve) => {
-            const sqlite3 = require('sqlite3').verbose();
             const dbPath = require('path').join(__dirname, '../data/billing.db');
-            const db = new sqlite3.Database(dbPath);
+            const db = dbConnection.openDatabase(dbPath);
             
             const placeholders = formats.map(() => '?').join(',');
             const query = `SELECT id FROM technicians WHERE is_active = 1 AND phone IN (${placeholders})`;
@@ -315,6 +316,8 @@ let whatsappStatus = {
 };
 
 function getSessionDir() {
+    // Mode SaaS: sesi milik tenant selalu di storage tenant (setting path tidak boleh menunjuk folder server)
+    if (module.tenantScope) return require('../services/saas/tenantModuleScope').sessionDirFor(module.tenantScope);
     const configured = getSetting('whatsapp_session_path', './whatsapp-session');
     return path.isAbsolute(configured)
         ? configured
@@ -464,6 +467,9 @@ function syncSocketAcrossModules(sockInstance) {
     sock = sockInstance || null;
     global.whatsappSocket = sockInstance || null;
     global.getWhatsAppSocket = () => sock;
+    // Mode SaaS (salinan per tenant): modul bersama menerima socket perute yang meneruskan ke socket tenant aktif,
+    // bukan socket tenant ini — agar tenant yang terakhir tersambung tidak "merebut" pengiriman tenant lain.
+    const sharedSock = module.tenantScope ? require('../services/saas/tenantModuleScope').routingSocket : sockInstance;
 
     const propagators = [
         () => {
@@ -473,14 +479,14 @@ function syncSocketAcrossModules(sockInstance) {
             q.setSock(sockInstance);
             if (sockInstance) q.start();
         },
-        () => whatsappNotifications.setSock(sockInstance),
-        () => require('./sendMessage').setSock(sockInstance),
-        () => mikrotikCommands.setSock(sockInstance),
-        () => pppoeCommands.setSock(sockInstance),
-        () => modemCommands.setSock(sockInstance),
-        () => billingCommands.setSock(sockInstance),
-        () => require('./pppoe-monitor').setSock(sockInstance),
-        () => require('./troubleReport').setSockInstance(sockInstance)
+        () => whatsappNotifications.setSock(sharedSock),
+        () => require('./sendMessage').setSock(sharedSock),
+        () => mikrotikCommands.setSock(sharedSock),
+        () => pppoeCommands.setSock(sharedSock),
+        () => modemCommands.setSock(sharedSock),
+        () => billingCommands.setSock(sharedSock),
+        () => require('./pppoe-monitor').setSock(sharedSock),
+        () => require('./troubleReport').setSockInstance(sharedSock)
     ];
 
     for (const propagate of propagators) {
@@ -809,6 +815,14 @@ function addWatermarkToMessage(message) {
 let connectChain = Promise.resolve();
 let connectQueued = false;
 function connectToWhatsApp(options = {}) {
+    // Mode SaaS: WhatsApp Bot adalah fitur paket langganan tenant
+    if (module.tenantScope) {
+        return require('../services/quotaGuardService').assertFeature('whatsapp_bot').then(() => connectToWhatsAppQueued(options));
+    }
+    return connectToWhatsAppQueued(options);
+}
+
+function connectToWhatsAppQueued(options = {}) {
     if (connectQueued && !options.resetBackoff) {
         return connectChain;
     }
@@ -1034,11 +1048,15 @@ async function _connectToWhatsApp(options = {}) {
         }
 
         const newSock = makeWASocket(socketConfig);
+        // Mode SaaS: event Baileys socket ini diproses dalam konteks tenant pemiliknya
+        if (module.tenantScope) require('../services/saas/tenantModuleScope').bindSocketEvents(newSock, module.tenantScope);
         // Catat semua pesan keluar (balasan bot, notifikasi, antrean) ke log permanen & simpan ke cache untuk getMessage retry
         try {
             const rawSend = newSock.sendMessage.bind(newSock);
             newSock.sendMessage = async (jid, content, ...rest) => {
                 const evLogger = require('../services/waEventLog');
+                // Mode SaaS: socket ini milik tenant default — tolak pengiriman dari konteks tenant lain
+                await require('../services/saas/waTenantGuard').assertMaySend(module.tenantScope);
                 try {
                     const result = await rawSend(jid, content, ...rest);
                     if (result && result.key && result.key.id && result.message) {
@@ -3765,7 +3783,7 @@ async function handleIncomingMessage(sock, message) {
                                 }
                             );
 
-                            const uploadDir = path.join(process.cwd(), 'public/uploads/expenses');
+                            const uploadDir = tenantStorage.resolvePath('public/uploads/expenses');
                             if (!fs.existsSync(uploadDir)) {
                                 fs.mkdirSync(uploadDir, { recursive: true });
                             }
@@ -3969,7 +3987,7 @@ async function handleIncomingMessage(sock, message) {
             }
             let settings = getAppSettings();
             settings.admin_number = newAdmin;
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             await sendFormattedMessage(remoteJid, `✅ *Admin number berhasil diubah ke:*\n${newAdmin}`);
             return;
         }
@@ -3987,7 +4005,7 @@ async function handleIncomingMessage(sock, message) {
             }
             let settings = getAppSettings();
             settings.technician_numbers = newTechs;
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             await sendFormattedMessage(remoteJid, `✅ *Technician numbers berhasil diubah ke:*\n${newTechs.join(', ')}`);
             return;
         }
@@ -4007,7 +4025,7 @@ async function handleIncomingMessage(sock, message) {
             settings.modem_url = params[0];
             settings.modem_username = params[1];
             settings.modem_password = params.slice(2).join(' ');
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             await sendFormattedMessage(remoteJid, `✅ *Konfigurasi ACS berhasil diubah!*`);
             return;
         }
@@ -4028,7 +4046,7 @@ async function handleIncomingMessage(sock, message) {
             settings.mikrotik_port = params[1];
             settings.mikrotik_user = params[2];
             settings.mikrotik_password = params.slice(3).join(' ');
-            fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+            require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
             await sendFormattedMessage(remoteJid, `✅ *Konfigurasi Mikrotik berhasil diubah!*`);
             return;
         }
@@ -6391,7 +6409,8 @@ async function sendBillingStatus(remoteJid, senderNumber, senderLid = null) {
     }
 }
 
-module.exports = {
+// Mode SaaS: modul utama menjadi facade per tenant (lihat services/saas/tenantModuleScope.js)
+module.exports = require('../services/saas/tenantModuleScope').exportFor(module, {
     isAdminNumber,
     formatWithHeaderFooter,
     sendFormattedMessage,
@@ -6403,4 +6422,4 @@ module.exports = {
     getSock,
     getWhatsAppStatus,
     deleteWhatsAppSession
-};
+});

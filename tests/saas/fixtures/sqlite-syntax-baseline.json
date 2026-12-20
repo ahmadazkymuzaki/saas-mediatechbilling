@@ -1,0 +1,390 @@
+{
+  "note": "Baseline sintaks SQLite di kode runtime. Jumlah per file tidak boleh naik (tests/saas/static-sql-audit.test.js). Perbarui dengan: node scripts/pg/sqlite-syntax-baseline.js --write",
+  "totals": {
+    "require('sqlite3')": 1,
+    "new sqlite3.Database": 4,
+    "PRAGMA": 65,
+    "sqlite_master": 18,
+    "ATTACH DATABASE": 1,
+    "INSERT OR IGNORE": 30,
+    "INSERT OR REPLACE": 17,
+    "datetime('now'": 348,
+    "strftime(": 124,
+    "julianday(": 12,
+    "logs_db.": 33
+  },
+  "files": {
+    "app.js": {
+      "PRAGMA": 1,
+      "datetime('now'": 1
+    },
+    "config/agentManager.js": {
+      "datetime('now'": 25,
+      "logs_db.": 1
+    },
+    "config/backupManager.js": {
+      "PRAGMA": 1
+    },
+    "config/billing.js": {
+      "PRAGMA": 2,
+      "INSERT OR REPLACE": 2,
+      "datetime('now'": 75,
+      "strftime(": 26,
+      "logs_db.": 3
+    },
+    "config/scheduler.js": {
+      "strftime(": 2
+    },
+    "config/telegramAuth.js": {
+      "INSERT OR REPLACE": 1,
+      "datetime('now'": 4
+    },
+    "config/telegramBot.js": {
+      "datetime('now'": 2
+    },
+    "config/telegramRegistration.js": {
+      "datetime('now'": 5
+    },
+    "config/whatsapp-collector-commands.js": {
+      "datetime('now'": 2,
+      "strftime(": 2
+    },
+    "config/whatsapp-notifications.js": {
+      "INSERT OR REPLACE": 1
+    },
+    "config/whatsappRegistration.js": {
+      "datetime('now'": 5
+    },
+    "controllers/hrisController.js": {
+      "INSERT OR IGNORE": 1
+    },
+    "routes/admin/botReplies.js": {
+      "datetime('now'": 1
+    },
+    "routes/adminAuth.js": {
+      "datetime('now'": 2
+    },
+    "routes/adminBilling.js": {
+      "sqlite_master": 1,
+      "datetime('now'": 8,
+      "strftime(": 10
+    },
+    "routes/adminCableNetwork.js": {
+      "PRAGMA": 4
+    },
+    "routes/adminCashiers.js": {
+      "datetime('now'": 5
+    },
+    "routes/adminDashboard.js": {
+      "strftime(": 23
+    },
+    "routes/adminDigitalSignature.js": {
+      "datetime('now'": 1
+    },
+    "routes/adminFinance.js": {
+      "datetime('now'": 4
+    },
+    "routes/adminHotspot.js": {
+      "INSERT OR IGNORE": 2,
+      "INSERT OR REPLACE": 3,
+      "datetime('now'": 9
+    },
+    "routes/adminModemProxy.js": {
+      "PRAGMA": 1
+    },
+    "routes/adminMonitoring.js": {
+      "datetime('now'": 1
+    },
+    "routes/adminMutasi.js": {
+      "strftime(": 4
+    },
+    "routes/adminOlt.js": {
+      "datetime('now'": 1
+    },
+    "routes/adminPushBroadcast.js": {
+      "datetime('now'": 2,
+      "strftime(": 4
+    },
+    "routes/adminSecurity.js": {
+      "datetime('now'": 3
+    },
+    "routes/adminSetting.js": {
+      "PRAGMA": 7,
+      "sqlite_master": 1,
+      "INSERT OR REPLACE": 1,
+      "logs_db.": 1
+    },
+    "routes/adminWhatsAppBroadcast.js": {
+      "strftime(": 1
+    },
+    "routes/agent.js": {
+      "PRAGMA": 1
+    },
+    "routes/agentAuth.js": {
+      "PRAGMA": 1
+    },
+    "routes/cashierDashboard.js": {
+      "PRAGMA": 1,
+      "datetime('now'": 4,
+      "strftime(": 6
+    },
+    "routes/collectorDashboard.js": {
+      "PRAGMA": 1,
+      "datetime('now'": 5,
+      "strftime(": 6
+    },
+    "routes/customerPortal.js": {
+      "PRAGMA": 2
+    },
+    "routes/publicRegistration.js": {
+      "datetime('now'": 2
+    },
+    "routes/publicVoucher.js": {
+      "sqlite_master": 1,
+      "datetime('now'": 9
+    },
+    "routes/speedtest.js": {
+      "PRAGMA": 1
+    },
+    "routes/technicianAuth.js": {
+      "datetime('now'": 6
+    },
+    "routes/technicianCableNetwork.js": {
+      "datetime('now'": 3
+    },
+    "routes/technicianDashboard.js": {
+      "datetime('now'": 2
+    },
+    "services/accessPointService.js": {
+      "PRAGMA": 1
+    },
+    "services/acslite/mapping.js": {
+      "datetime('now'": 1
+    },
+    "services/acslite/schema.js": {
+      "datetime('now'": 3
+    },
+    "services/agentService.js": {
+      "datetime('now'": 2
+    },
+    "services/apSnmpMonitorService.js": {
+      "PRAGMA": 1,
+      "datetime('now'": 1,
+      "logs_db.": 2
+    },
+    "services/auditService.js": {
+      "PRAGMA": 2
+    },
+    "services/authHistoryService.js": {
+      "datetime('now'": 1
+    },
+    "services/authSecurityService.js": {
+      "INSERT OR REPLACE": 1
+    },
+    "services/backupDrEngine.js": {
+      "PRAGMA": 5,
+      "sqlite_master": 2,
+      "logs_db.": 1
+    },
+    "services/backupService.js": {
+      "PRAGMA": 2,
+      "logs_db.": 1
+    },
+    "services/database.js": {
+      "PRAGMA": 5,
+      "ATTACH DATABASE": 1,
+      "logs_db.": 2
+    },
+    "services/dbConnection.js": {
+      "require('sqlite3')": 1,
+      "new sqlite3.Database": 4
+    },
+    "services/digitalSignature/digitalSignatureService.js": {
+      "INSERT OR IGNORE": 1,
+      "datetime('now'": 6
+    },
+    "services/disasterRecoveryService.js": {
+      "PRAGMA": 3,
+      "sqlite_master": 1
+    },
+    "services/email/otp.js": {
+      "INSERT OR REPLACE": 1
+    },
+    "services/email/settings.js": {
+      "INSERT OR REPLACE": 1
+    },
+    "services/faceVerifyService.js": {
+      "datetime('now'": 3
+    },
+    "services/fcmDeviceService.js": {
+      "PRAGMA": 2,
+      "datetime('now'": 5
+    },
+    "services/fiberTraceService.js": {
+      "sqlite_master": 1
+    },
+    "services/financeAnalytics.js": {
+      "strftime(": 5,
+      "julianday(": 12
+    },
+    "services/financeService.js": {
+      "datetime('now'": 17,
+      "strftime(": 20
+    },
+    "services/fnmsCableService.js": {
+      "PRAGMA": 1,
+      "sqlite_master": 1
+    },
+    "services/fnmsCoreService.js": {
+      "INSERT OR IGNORE": 1
+    },
+    "services/fnmsOutageService.js": {
+      "sqlite_master": 1,
+      "INSERT OR IGNORE": 1
+    },
+    "services/fnmsSplitterService.js": {
+      "sqlite_master": 1,
+      "INSERT OR IGNORE": 1
+    },
+    "services/gis/conflictService.js": {
+      "datetime('now'": 1
+    },
+    "services/gis/db.js": {
+      "PRAGMA": 2,
+      "INSERT OR IGNORE": 1
+    },
+    "services/gis/exportService.js": {
+      "datetime('now'": 1
+    },
+    "services/gis/importService.js": {
+      "datetime('now'": 2
+    },
+    "services/gis/jobHandlers.js": {
+      "datetime('now'": 4
+    },
+    "services/gis/permissions.js": {
+      "datetime('now'": 1
+    },
+    "services/gis/queueService.js": {
+      "datetime('now'": 8
+    },
+    "services/gis/repository.js": {
+      "INSERT OR IGNORE": 1,
+      "datetime('now'": 4
+    },
+    "services/gis/schema.js": {
+      "datetime('now'": 21
+    },
+    "services/gis/tokenService.js": {
+      "datetime('now'": 2
+    },
+    "services/googleOAuthService.js": {
+      "INSERT OR IGNORE": 2,
+      "datetime('now'": 2
+    },
+    "services/healthCheckService.js": {
+      "PRAGMA": 2
+    },
+    "services/inventoryService.js": {
+      "PRAGMA": 1,
+      "datetime('now'": 5
+    },
+    "services/invoicePdfService.js": {
+      "INSERT OR IGNORE": 1,
+      "datetime('now'": 1
+    },
+    "services/isolirStage.js": {
+      "INSERT OR IGNORE": 1
+    },
+    "services/logDatabaseService.js": {
+      "PRAGMA": 4,
+      "sqlite_master": 4,
+      "INSERT OR IGNORE": 2,
+      "logs_db.": 10
+    },
+    "services/mikrotikProvisioningQueue.js": {
+      "datetime('now'": 12
+    },
+    "services/mikrotikSnmpMonitorService.js": {
+      "datetime('now'": 1,
+      "logs_db.": 3
+    },
+    "services/noc/nocAccountService.js": {
+      "datetime('now'": 1
+    },
+    "services/noc/nocAlertIncidentService.js": {
+      "INSERT OR IGNORE": 2,
+      "strftime(": 2
+    },
+    "services/noc/nocMonitoringWorker.js": {
+      "INSERT OR IGNORE": 2,
+      "datetime('now'": 1
+    },
+    "services/noc/nocOperationsService.js": {
+      "INSERT OR IGNORE": 1,
+      "datetime('now'": 6,
+      "strftime(": 6
+    },
+    "services/oltNocService.js": {
+      "logs_db.": 3
+    },
+    "services/oltOnuStateService.js": {
+      "INSERT OR IGNORE": 1,
+      "logs_db.": 3
+    },
+    "services/oltService.js": {
+      "PRAGMA": 1,
+      "datetime('now'": 2
+    },
+    "services/oltTrafficStatsService.js": {
+      "logs_db.": 2
+    },
+    "services/pg/schemaMetadata.js": {
+      "INSERT OR REPLACE": 2
+    },
+    "services/pg/sqlTranslator.js": {
+      "PRAGMA": 7,
+      "sqlite_master": 4,
+      "INSERT OR IGNORE": 1,
+      "INSERT OR REPLACE": 3,
+      "logs_db.": 1
+    },
+    "services/pppoeDowntime.js": {
+      "PRAGMA": 1,
+      "INSERT OR REPLACE": 1
+    },
+    "services/registrationFormService.js": {
+      "INSERT OR IGNORE": 1
+    },
+    "services/subscriberVoucher.js": {
+      "datetime('now'": 1
+    },
+    "services/userManagementService.js": {
+      "INSERT OR IGNORE": 5,
+      "datetime('now'": 30
+    },
+    "services/userNotificationService.js": {
+      "datetime('now'": 2
+    },
+    "services/voucherSalesService.js": {
+      "INSERT OR IGNORE": 2,
+      "datetime('now'": 11,
+      "strftime(": 5
+    },
+    "services/whatsappOutboundQueue.js": {
+      "datetime('now'": 2
+    },
+    "services/wireguardHubService.js": {
+      "PRAGMA": 1
+    },
+    "utils/billingPeriod.js": {
+      "datetime('now'": 1
+    },
+    "utils/financeHelper.js": {
+      "strftime(": 2
+    },
+    "utils/mapLayers.js": {
+      "PRAGMA": 1
+    }
+  }
+}

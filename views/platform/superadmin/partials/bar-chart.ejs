@@ -1,0 +1,38 @@
+<%# Grafik batang satu seri (SVG server-side). Props: chartId, series [{month:'YYYY-MM', value}], kind ('rp'|'int'), label %>
+<%
+    const W = 640, H = 220, L = 64, R = 8, T = 14, B = 28;
+    const pw = W - L - R, ph = H - T - B;
+    const vals = series.map(s => Number(s.value) || 0);
+    const rawMax = Math.max(0, ...vals);
+    const niceStep = (m) => { if (m <= 0) return 1; const e = Math.pow(10, Math.floor(Math.log10(m / 4))); const f = (m / 4) / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
+    const step = niceStep(rawMax || (kind === 'rp' ? 1000000 : 4));
+    const max = Math.max(step * 4, Math.ceil(rawMax / step) * step);
+    const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const mLabel = (ym) => { const [y, m] = String(ym).split('-'); return MONTHS[Number(m) - 1] + (m === '01' ? ' ' + y.slice(2) : ''); };
+    const full = (v) => kind === 'rp' ? 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(v)) : new Intl.NumberFormat('id-ID').format(v);
+    const compact = (v) => { if (kind !== 'rp') return new Intl.NumberFormat('id-ID').format(v); if (v >= 1e9) return 'Rp' + (v / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + 'M'; if (v >= 1e6) return 'Rp' + (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + 'jt'; if (v >= 1e3) return 'Rp' + (v / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + 'rb'; return 'Rp' + v; };
+    const band = pw / Math.max(1, series.length), bw = Math.min(28, band * 0.56);
+    const y = (v) => T + ph - (v / max) * ph;
+    const barPath = (x, v) => { const h = Math.max(0, (v / max) * ph); if (h <= 0) return ''; const r = Math.min(4, h / 2, bw / 2), y0 = T + ph, y1 = y0 - h; return `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + bw - r}Q${x + bw},${y1} ${x + bw},${y1 + r}V${y0}Z`; };
+%>
+<figure style="margin:0">
+    <svg class="sa-chart" viewBox="0 0 <%= W %> <%= H %>" role="img" aria-labelledby="<%= chartId %>-t">
+        <title id="<%= chartId %>-t"><%= label %> 12 bulan terakhir</title>
+        <% for (let i = 0; i <= 4; i++) { const v = step * i * (max / (step * 4)); const yy = y(v); %>
+            <line class="grid" x1="<%= L %>" x2="<%= W - R %>" y1="<%= yy.toFixed(1) %>" y2="<%= yy.toFixed(1) %>" <%- i === 0 ? 'style="stroke:var(--sp-border-strong)"' : '' %>/>
+            <text x="<%= L - 8 %>" y="<%= (yy + 4).toFixed(1) %>" text-anchor="end"><%= compact(v) %></text>
+        <% } %>
+        <% series.forEach(function (s, i) { const x0 = L + band * i, x = x0 + (band - bw) / 2, v = Number(s.value) || 0; %>
+            <path class="bar" d="<%= barPath(x, v) %>"/>
+            <text x="<%= (x0 + band / 2).toFixed(1) %>" y="<%= H - 8 %>" text-anchor="middle"><%= mLabel(s.month) %></text>
+            <rect x="<%= x0.toFixed(1) %>" y="<%= T %>" width="<%= band.toFixed(1) %>" height="<%= ph %>" fill="transparent" tabindex="0" data-tip="<%= mLabel(s.month) %> <%= String(s.month).slice(0, 4) %>|<%= full(v) %>" aria-label="<%= mLabel(s.month) %>: <%= full(v) %>"/>
+        <% }) %>
+    </svg>
+    <details style="margin-top:6px">
+        <summary class="sp-muted" style="cursor:pointer;font-size:12.5px;font-weight:600">Lihat tabel data</summary>
+        <table class="sp-table" style="margin-top:6px">
+            <thead><tr><th scope="col">Bulan</th><th scope="col" class="is-num"><%= label %></th></tr></thead>
+            <tbody><% series.forEach(function (s) { %><tr><td><%= s.month %></td><td class="is-num"><%= full(Number(s.value) || 0) %></td></tr><% }) %></tbody>
+        </table>
+    </details>
+</figure>

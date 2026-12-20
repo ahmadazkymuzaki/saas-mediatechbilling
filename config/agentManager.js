@@ -1,4 +1,3 @@
-const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcrypt');
 const { getSettingsWithCache } = require('./settingsManager');
 const logger = require('./logger');

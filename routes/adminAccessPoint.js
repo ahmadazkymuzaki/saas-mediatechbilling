@@ -87,7 +87,7 @@ router.post('/api', adminAuth, async (req, res) => {
         const ap = await apService.createAP(req.body);
         res.json({ success: true, data: ap });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(require('../utils/httpError').statusOf(error)).json({ success: false, message: error.message, code: error.code });
     }
 });
 
@@ -96,7 +96,7 @@ router.put('/api/:id', adminAuth, async (req, res) => {
         const ap = await apService.updateAP(req.params.id, req.body);
         res.json({ success: true, data: ap });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(require('../utils/httpError').statusOf(error)).json({ success: false, message: error.message, code: error.code });
     }
 });
 
@@ -105,7 +105,7 @@ router.delete('/api/:id', adminAuth, async (req, res) => {
         await apService.deleteAP(req.params.id);
         res.json({ success: true, message: 'Access Point deleted successfully' });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(require('../utils/httpError').statusOf(error)).json({ success: false, message: error.message, code: error.code });
     }
 });
 

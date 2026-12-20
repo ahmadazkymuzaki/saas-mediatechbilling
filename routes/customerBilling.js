@@ -1,16 +1,18 @@
+const dbConnection = require('../services/dbConnection');
 const express = require('express');
 const router = express.Router();
 const billingManager = require('../config/billing');
 const logger = require('../config/logger');
 const { getSetting } = require('../config/settingsManager');
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const multer = require('multer');
 
 // Configure multer for payment proof uploads
 const proofStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../private_uploads/proofs');
+        const uploadPath = tenantStorage.resolvePath('private_uploads/proofs', req);
         if (!fs.existsSync(uploadPath)) {
             fs.mkdirSync(uploadPath, { recursive: true });
         }
@@ -1104,8 +1106,7 @@ router.get('/confirm-payment/:invoice_id', ensureCustomerSession, getAppSettings
         }
 
         const collectors = await new Promise((resolve, reject) => {
-            const sqlite3 = require('sqlite3').verbose();
-            const db = new sqlite3.Database(path.join(__dirname, '../data/billing.db'));
+            const db = dbConnection.openDatabase(path.join(__dirname, '../data/billing.db'));
             db.all('SELECT id, name FROM collectors WHERE status = "active" ORDER BY name', (err, rows) => {
                 db.close();
                 if (err) reject(err);

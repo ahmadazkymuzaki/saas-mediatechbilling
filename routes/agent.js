@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 const express = require('express');
 const { getClientIp } = require('../utils/ipSecurityUtils');
 const router = express.Router();
@@ -222,8 +223,7 @@ router.post('/process-payment', requireAgentAuth, async (req, res) => {
         }
         
         // Cari invoice unpaid tertua beserta nominalnya
-        const sqlite3 = require('sqlite3').verbose();
-        const db = new sqlite3.Database('./data/billing.db');
+        const db = dbConnection.openDatabase('./data/billing.db');
         db.get('SELECT id, amount, amount_paid, status FROM invoices WHERE customer_id = ? AND status IN ("unpaid", "partial", "partially_paid") ORDER BY due_date ASC, id ASC LIMIT 1', [customerId], async (err, invoice) => {
             db.close();
             if (err) {
@@ -326,8 +326,7 @@ router.post('/process-payment', requireAgentAuth, async (req, res) => {
                     commission: result.commission
                 };
                 // Get customer data from database
-                const sqlite3 = require('sqlite3').verbose();
-                const db = new sqlite3.Database('./data/billing.db');
+                const db = dbConnection.openDatabase('./data/billing.db');
                 db.get('SELECT name, phone FROM customers WHERE id = ?', [customerId], (err, customer) => {
                     db.close();
                     if (!err && customer) {
@@ -572,8 +571,7 @@ router.get('/api/search-customer', requireAgentAuth, async (req, res) => {
     try {
         const q = (req.query.q || '').trim();
         if (!q) return res.json({ success: false, customers: [] });
-        const sqlite3 = require('sqlite3').verbose();
-        const db = new sqlite3.Database('./data/billing.db');
+        const db = dbConnection.openDatabase('./data/billing.db');
         const likeQ = `%${q}%`;
         let sql, params;
         if (/^\d+$/.test(q)) {

@@ -68,7 +68,7 @@ test.before(async () => {
     // panel hanya mau start bila sudah ada pengguna; hash acak, tidak dipakai untuk login
     fs.mkdirSync(path.join(tmp, 'panel'));
     fs.writeFileSync(path.join(tmp, 'panel/users.json'), JSON.stringify([{ id: 'u1', username: 'uji', role: 'admin', salt: '00', hash: require('node:crypto').randomBytes(64).toString('hex'), createdAt: new Date().toISOString() }]));
-    panel = spawn(process.execPath, [path.join(ROOT, 'acslite/panel/server.js')], {
+    panel = spawn(process.execPath, [path.join(ROOT, 'apps/acslite/panel/server.js')], {
         stdio: ['ignore', 'ignore', 'inherit'],
         env: { ...process.env, PANEL_DATA: path.join(tmp, 'panel'), PANEL_PORT: String(PANEL_PORT), ACS_UPSTREAM: 'http://127.0.0.1:' + mock.address().port, ACS_API_KEY: 'uji', BILLING_API_TOKEN: TOKEN, PANEL_GAP_MS: '0' }
     });

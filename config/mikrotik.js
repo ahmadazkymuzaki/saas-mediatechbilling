@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 // Modul untuk koneksi dan operasi Mikrotik
 const { RouterOSAPI } = require('node-routeros');
 const logger = require('./logger');
@@ -14,10 +15,25 @@ const EventEmitter = require('events');
 const auditService = require('../services/auditService');
 
 let sock = null;
-let mikrotikConnection = null;
-let connectingPromise = null;
+// Koneksi router "default" (settings mikrotik_*) disimpan per sumber konfigurasi: '__file__' (mode file,
+// perilaku lama) atau tenantId (mode SaaS) — tenant tidak boleh memakai ulang koneksi RouterOS tenant lain.
+// Koneksi multi-router (routerConnections) dikunci routers.id yang unik global, jadi sudah aman.
+const defaultConnStates = new Map();
+function defaultConnKey() {
+    return require('./tenantMode').activeTenantId() || '__file__';
+}
+function defaultConn(key = defaultConnKey()) {
+    let st = defaultConnStates.get(key);
+    if (!st) {
+        st = { conn: null, connecting: null, lastFailed: 0, cfgSig: null };
+        defaultConnStates.set(key, st);
+    }
+    return st;
+}
+function defaultAliveId(key = defaultConnKey()) {
+    return key === '__file__' ? 'default' : `default:${key}`;
+}
 let monitorInterval = null;
-let lastFailedConnect = 0; // Timestamp of last failed connection attempt
 const CONNECT_COOLDOWN = 10000; // 10 seconds cooldown
 const routerConnections = new Map(); // Cache for multiple router connections
 const routerConnectingPromises = new Map(); // Cache for pending connection promises
@@ -57,8 +73,9 @@ async function isConnectionAlive(conn, routerId = 'default') {
         logger.warn(`[MikroTik] Health check gagal untuk router '${routerId}': ${err.message}. Koneksi akan di-reset.`);
         lastAliveCheck.delete(cacheKey);
         // Invalidate koneksi yang bermasalah
-        if (routerId === 'default') {
-            mikrotikConnection = null;
+        if (String(routerId).startsWith('default')) {
+            const key = routerId === 'default' ? '__file__' : String(routerId).slice('default:'.length);
+            defaultConn(key).conn = null;
         } else {
             routerConnections.delete(routerId);
         }
@@ -73,6 +90,7 @@ function setSock(sockInstance) {
 
 // Fungsi untuk koneksi ke Mikrotik
 async function connectToMikrotik(routerConfig = null) {
+    const connKey = defaultConnKey(); // ditangkap: callback event berjalan di luar konteks request
     try {
         // Dapatkan konfigurasi Mikrotik
         const host = routerConfig ? routerConfig.ip_address : getSetting('mikrotik_host', '192.168.8.1');
@@ -125,7 +143,7 @@ async function connectToMikrotik(routerConfig = null) {
             }).catch(() => {});
             // If connection fails, force restart on next request
             if (!routerConfig) {
-                mikrotikConnection = null;
+                defaultConn(connKey).conn = null;
             } else {
                 routerConnections.delete(routerConfig.id);
             }
@@ -180,8 +198,8 @@ async function connectToMikrotik(routerConfig = null) {
                             routerConnections.delete(capturedRouterId);
                             lastAliveCheck.delete(`alive:${capturedRouterId}`);
                         } else {
-                            mikrotikConnection = null;
-                            lastAliveCheck.delete('alive:default');
+                            defaultConn(connKey).conn = null;
+                            lastAliveCheck.delete(`alive:${defaultAliveId(connKey)}`);
                         }
                         throw err;
                     }
@@ -193,7 +211,7 @@ async function connectToMikrotik(routerConfig = null) {
 
         // Set global connection
         if (!routerConfig) {
-            mikrotikConnection = conn;
+            defaultConn(connKey).conn = conn;
         } else {
             routerConnections.set(routerConfig.id, conn);
         }
@@ -211,7 +229,7 @@ async function connectToMikrotik(routerConfig = null) {
             message: `Gagal koneksi MikroTik ${routerConfig ? routerConfig.name : 'Default'}: ${error.message}`,
             stackTrace: error
         }).catch(() => {});
-        if (!routerConfig) mikrotikConnection = null;
+        if (!routerConfig) defaultConn(connKey).conn = null;
         else routerConnections.delete(routerConfig.id);
         return null;
     }
@@ -249,43 +267,55 @@ async function getMikrotikConnection(routerConfig = null) {
     }
 
     // 2. Legacy/Default Router Logic
-    if (mikrotikConnection) {
+    const connKey = defaultConnKey();
+    const st = defaultConn(connKey);
+    if (connKey !== '__file__') {
+        // Mode tenant: tidak ada fs.watchFile(settings.json) — reset bila kredensial router tenant berubah
+        const sig = JSON.stringify(getCurrentMikrotikConfig());
+        if (st.cfgSig !== null && st.cfgSig !== sig) {
+            logger.info('Konfigurasi Mikrotik tenant berubah, reset koneksi Mikrotik...');
+            st.conn = null;
+            st.lastFailed = 0;
+        }
+        st.cfgSig = sig;
+    }
+    if (st.conn) {
         // Layer 1b Fix: Validasi koneksi default sebelum return — cegah zombie connection
-        if (await isConnectionAlive(mikrotikConnection, 'default')) {
-            return mikrotikConnection;
+        if (await isConnectionAlive(st.conn, defaultAliveId(connKey))) {
+            return st.conn;
         }
         // Koneksi zombie — null-kan dan lanjut reconnect
         logger.warn('[MikroTik] Koneksi zombie terdeteksi untuk router default, melakukan reconnect...');
-        mikrotikConnection = null;
+        st.conn = null;
     }
 
     // Check cooldown to prevent hammering an offline/slow API
     const now = Date.now();
-    if (lastFailedConnect > 0 && (now - lastFailedConnect) < CONNECT_COOLDOWN) {
-        logger.debug(`Mikrotik Connection is in cooldown (${Math.round((CONNECT_COOLDOWN - (now - lastFailedConnect)) / 1000)}s left)`);
+    if (st.lastFailed > 0 && (now - st.lastFailed) < CONNECT_COOLDOWN) {
+        logger.debug(`Mikrotik Connection is in cooldown (${Math.round((CONNECT_COOLDOWN - (now - st.lastFailed)) / 1000)}s left)`);
         return null;
     }
     
     // If already connecting, wait for that promise
-    if (connectingPromise) {
-        return await connectingPromise;
+    if (st.connecting) {
+        return await st.connecting;
     }
     
     // Create a new connecting promise
-    connectingPromise = connectToMikrotik();
+    st.connecting = connectToMikrotik();
     try {
-        const conn = await connectingPromise;
+        const conn = await st.connecting;
         if (!conn) {
-            lastFailedConnect = Date.now();
+            st.lastFailed = Date.now();
         } else {
-            lastFailedConnect = 0; // Reset on success
+            st.lastFailed = 0; // Reset on success
         }
         return conn;
     } catch (err) {
-        lastFailedConnect = Date.now();
+        st.lastFailed = Date.now();
         throw err;
     } finally {
-        connectingPromise = null;
+        st.connecting = null;
     }
 }
 
@@ -2849,8 +2879,8 @@ async function withMikrotikRetry(operation, routerConfig = null, maxRetries = 2)
                     routerConnections.delete(routerConfig.id);
                     lastAliveCheck.delete(`alive:${routerConfig.id}`);
                 } else {
-                    mikrotikConnection = null;
-                    lastAliveCheck.delete('alive:default');
+                    defaultConn().conn = null;
+                    lastAliveCheck.delete(`alive:${defaultAliveId()}`);
                 }
                 await new Promise(r => setTimeout(r, 1500));
             }
@@ -3113,8 +3143,7 @@ async function generateHotspotVouchers(count, prefix, profile, server, validUnti
 // Fungsi untuk mengambil pengaturan generate voucher dari database
 async function getVoucherGenerationSettings() {
     try {
-        const sqlite3 = require('sqlite3').verbose();
-        const db = new sqlite3.Database('./data/billing.db');
+        const db = dbConnection.openDatabase('./data/billing.db');
 
         return new Promise((resolve, reject) => {
             db.all("SELECT setting_key, setting_value FROM voucher_generation_settings", (err, rows) => {
@@ -3244,7 +3273,7 @@ fs.watchFile(settingsPath, { interval: 2000 }, (curr, prev) => {
         const newConfig = getCurrentMikrotikConfig();
         if (mikrotikConfigChanged(newConfig, lastMikrotikConfig)) {
             logger.info('Konfigurasi Mikrotik di settings.json berubah, reset koneksi Mikrotik...');
-            mikrotikConnection = null;
+            defaultConn('__file__').conn = null;
             lastMikrotikConfig = newConfig;
         }
     } catch (e) {

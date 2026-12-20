@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * FNMS Phase C — Routes for Centralized Fiber Cable & Segment Inventory.
  * Mounted at /admin/cable-network alongside existing adminCableNetwork routes.
@@ -5,7 +6,6 @@
 const express = require('express');
 const router = express.Router();
 const path = require('path');
-const sqlite3 = require('sqlite3').verbose();
 const { adminAuth } = require('./adminAuth');
 const { getSetting } = require('../config/settingsManager');
 const cacheManager = require('../config/cacheManager');
@@ -16,7 +16,7 @@ const DB_PATH = path.join(__dirname, '../data/billing.db');
 
 function withDb(fn) {
     return new Promise((resolve, reject) => {
-        const db = new sqlite3.Database(DB_PATH, sqlite3.OPEN_READWRITE, (err) => {
+        const db = dbConnection.openDatabase(DB_PATH, dbConnection.OPEN_READWRITE, (err) => {
             if (err) return reject(err);
             Promise.resolve()
                 .then(() => fnmsCore.ensureTables(db, DB_PATH))

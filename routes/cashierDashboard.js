@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * Cashier Dashboard Routes
  * Routes untuk portal kasir - pembayaran walk-in & cetak nota thermal
@@ -5,7 +6,6 @@
 
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const bcrypt = require('bcrypt');
 const { getSetting } = require('../config/settingsManager');
@@ -14,6 +14,7 @@ const billingManager = require('../config/billing');
 const serviceSuspension = require('../config/serviceSuspension');
 const auditService = require('../services/auditService');
 const { validatePhone } = require('../utils/phone');
+const { nowWibSql } = require('../utils/billingPeriod');
 
 // No-cache middleware
 const noCache = (req, res, next) => {
@@ -46,7 +47,7 @@ async function getAppSettings() {
 
 // Helper: open DB
 function openDb() {
-    return new sqlite3.Database(path.join(__dirname, '../data/billing.db'));
+    return dbConnection.openDatabase(path.join(__dirname, '../data/billing.db'));
 }
 
 // Helper: db.get as promise
@@ -279,6 +280,7 @@ router.post('/api/payment', cashierAuth, async (req, res) => {
         }
 
         const now = new Date().toISOString();
+        const paidAtWib = nowWibSql(); // invoices.payment_date berkonvensi WIB-naif; payments tetap memakai `now`
         const paymentMethod = payment_method;
         const receiptNum = `KSR-${cashierId}-${Date.now()}`;
 
@@ -315,7 +317,7 @@ router.post('/api/payment', cashierAuth, async (req, res) => {
                         cashier_id = ?,
                         updated_at = datetime('now', '+7 hours')
                     WHERE id = ? AND customer_id = ?
-                `, [newStatus, newPaid, now, paymentMethod, cashierId, freshInv.id, customer_id]);
+                `, [newStatus, newPaid, paidAtWib, paymentMethod, cashierId, freshInv.id, customer_id]);
 
                 const payResult = await dbRun(db, `
                     INSERT INTO payments (invoice_id, amount, payment_date, payment_method, payment_type, cashier_id, remittance_status)

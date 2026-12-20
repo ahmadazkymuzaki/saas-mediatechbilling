@@ -37,6 +37,7 @@ class AccessPointService {
     }
 
     async createAP(data) {
+        await require('./quotaGuardService').assertCanAdd('aps'); // mode SaaS: batas paket
         await this.ensureSnmpColumns();
         const {
             name, ip_address, web_port, username, password, brand, model, description,
@@ -90,13 +91,13 @@ class AccessPointService {
             Number(snmp_port) || 161,
             (snmp_version || 'auto').trim().toLowerCase() || 'auto',
             id
-        ]);
+        ]).then((r) => require('../utils/httpError').assertChanged(r, 'Access Point')); // ID asing → 404
         return { id, ...data };
     }
 
     async deleteAP(id) {
         const sql = 'DELETE FROM access_points WHERE id = ?';
-        return await dbService.dbRun(sql, [id]);
+        return require('../utils/httpError').assertChanged(await dbService.dbRun(sql, [id]), 'Access Point');
     }
 }
 

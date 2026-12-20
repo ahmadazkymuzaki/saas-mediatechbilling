@@ -1747,7 +1747,7 @@ table input[type="checkbox"]:checked {
 
 /* ==========================================================================
    ADMIN DATA COMPONENTS — KPI ringkas, toolbar data, filter collapsible, chip
-   Dipakai bersama oleh halaman Admin (lihat docs/ADMIN_FILTER_REDESIGN.md)
+   Dipakai bersama oleh halaman Admin (lihat docs/ui-redesign/ADMIN_FILTER_REDESIGN.md)
    ========================================================================== */
 .adm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--adm-gap);margin-bottom:var(--adm-section-gap)}
 .adm-kpi{display:flex;align-items:center;gap:.8rem;min-width:0;padding:.85rem 1rem;background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px}

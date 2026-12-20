@@ -1,0 +1,25 @@
+<%# Navbar platform. Props opsional: minimal (true = hanya brand + aksi) %>
+<header class="sp-nav">
+    <div class="sp-container sp-nav-inner">
+        <a href="/" class="sp-brand" aria-label="MediaTech Billing — beranda">
+            <span class="sp-brand-mark" aria-hidden="true">M</span>
+            <span>MediaTech Billing</span>
+        </a>
+        <% if (!(typeof minimal !== 'undefined' && minimal)) { %>
+            <nav class="sp-nav-links" id="sp-nav-links" aria-label="Navigasi utama">
+                <a href="/#fitur">Fitur</a>
+                <a href="/#noc">Arsitektur NOC</a>
+                <a href="/pricing">Harga</a>
+                <a href="/#faq">FAQ</a>
+            </nav>
+        <% } %>
+        <div class="sp-nav-actions">
+            <button type="button" class="sp-icon-btn" data-theme-toggle aria-label="Ganti tema terang/gelap"><i class="bi bi-moon-stars"></i></button>
+            <a href="/login" class="sp-btn sp-btn-ghost sp-hide-sm">Masuk Workspace</a>
+            <a href="/register" class="sp-btn sp-btn-primary">Coba Gratis 14 Hari</a>
+            <% if (!(typeof minimal !== 'undefined' && minimal)) { %>
+                <button type="button" class="sp-icon-btn sp-menu-toggle" data-menu-toggle aria-controls="sp-nav-links" aria-expanded="false" aria-label="Buka menu"><i class="bi bi-list"></i></button>
+            <% } %>
+        </div>
+    </div>
+</header>

@@ -277,6 +277,9 @@ router.post('/api/ip-block', adminAuth, requireInteractiveAdmin, requireSecurity
 router.post('/backup/manual', adminAuth, async (req, res) => {
     try {
         const result = await backupService.performBackupForTelegram(true);
+        if (result.saasUnavailable) {
+            return res.status(409).json({ success: false, message: result.error });
+        }
         if (result.success) {
             await auditService.logAdminAction(req, 'BACKUP', 'SECURITY', 'system', 'Manual database backup triggered');
             res.json({ success: true, message: 'Backup berhasil dikirim ke Telegram!' });
@@ -371,6 +374,11 @@ router.post('/admins/add', adminAuth, requireInteractiveAdmin, async (req, res) 
         db.get("SELECT id FROM admins WHERE username = ?", [cleanUsername], async (err, existing) => {
             if (err) return res.status(500).json({ success: false, message: 'Gagal memeriksa username' });
             if (existing) return res.status(400).json({ success: false, message: 'Username sudah digunakan' });
+            try {
+                await require('../services/quotaGuardService').assertCanAdd('admins'); // mode SaaS: batas paket
+            } catch (quotaErr) {
+                return res.status(quotaErr.status || 500).json({ success: false, message: quotaErr.message });
+            }
 
             const hashedPassword = await bcrypt.hash(String(password), SALT_ROUNDS);
             const permsJson = sanitizeMonitoringPermissions(permissions, true);

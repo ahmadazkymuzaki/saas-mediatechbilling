@@ -193,7 +193,11 @@ function ensureSchema() {
 }
 
 /* ------------------------------ socket binding ------------------------------ */
-function setSock(sockInstance) { state.sock = sockInstance || null; if (sockInstance) wake(); }
+function setSock(sockInstance) {
+    // Mode SaaS: modul lama meneruskan socket perute ke sini — antrean tenant sudah memegang socket asli tenantnya
+    if (sockInstance && sockInstance.__tenantRouting) return;
+    state.sock = sockInstance || null; if (sockInstance) wake();
+}
 function setConnectionProbe(fn) { state.probe = typeof fn === 'function' ? fn : null; }
 function isConnected() {
     if (!state.sock) return false;
@@ -693,7 +697,8 @@ async function purgeOld(days = 30) {
     return r.changes || 0;
 }
 
-module.exports = {
+// Mode SaaS: antrean per tenant (lihat services/saas/tenantModuleScope.js)
+module.exports = require('./saas/tenantModuleScope').exportFor(module, {
     STATUS, PRIORITY, SESSION_ID, WORKER_ID, cfg,
     ensureSchema, setSock, setConnectionProbe, isConnected,
     enqueueBatch, sendDirect, handleAckUpdates, handleReceiptUpdates,
@@ -701,4 +706,4 @@ module.exports = {
     getBatch, listRecentBatches, retryFailed, getQueueStats,
     recordSessionEvent, getSessionEvents, purgeOld,
     classifyError, maskJid, _state: state
-};
+});

@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const sqlite3 = require('sqlite3');
-const { run } = require('../../scripts/backfill-payment-proofs');
+const { run } = require('../../scripts/migrations/backfill-payment-proofs');
 
 test('skrip pemulihan: simulasi tidak menulis, apply mengisi hanya yang cocok', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-'));

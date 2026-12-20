@@ -216,6 +216,10 @@ function initializeFCM(opts = {}) {
 }
 
 async function _initializeFCM({ forceReload = false } = {}) {
+    if (require('./saas/safeBoot').skip('FCM push')) {
+        isInitialized = false;
+        return { success: false, code: 'SAFE_BOOT', message: 'FCM dinonaktifkan (SAAS_SAFE_BOOT).' };
+    }
     try {
         if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
             isInitialized = false;

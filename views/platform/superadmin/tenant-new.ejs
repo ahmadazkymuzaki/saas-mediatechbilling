@@ -1,0 +1,32 @@
+<%- include('partials/top', { title: 'Tambah ISP' }) %>
+<% const v = values || {}; const fe = fieldErrors || {}; %>
+<div class="sa-head"><div><h1>Tambah ISP manual</h1><p>Workspace dibuat lengkap (pengaturan, template WA, layer GIS, izin NOC, akun pemilik) dalam satu transaksi.</p></div></div>
+<section class="sa-panel" style="max-width:760px"><div class="sa-panel-body">
+    <% if (error) { %><div class="sp-alert sp-alert-danger" role="alert" style="margin-bottom:14px"><i class="bi bi-exclamation-circle"></i><span><%= error %></span></div><% } %>
+    <form class="sp-form" method="post" action="/superadmin/tenants" novalidate>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="companyName">Nama ISP</label><input class="sp-input" id="companyName" name="companyName" value="<%= v.companyName || '' %>" required><% if (fe.companyName) { %><div class="sp-field-error"><%= fe.companyName %></div><% } %></div>
+            <div class="sp-field"><label for="slug">Subdomain</label><div class="sp-input-group"><input class="sp-input" id="slug" name="slug" value="<%= v.slug || '' %>" required data-slug-input data-base-domain="<%= baseDomain %>"><span class="sp-input-addon">.<%= baseDomain || 'domain' %></span></div><div class="sp-slug-status" data-slug-status aria-live="polite"></div><% if (fe.slug) { %><div class="sp-field-error"><%= fe.slug %></div><% } %></div>
+        </div>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="ownerName">Nama pemilik</label><input class="sp-input" id="ownerName" name="ownerName" value="<%= v.ownerName || '' %>" required><% if (fe.ownerName) { %><div class="sp-field-error"><%= fe.ownerName %></div><% } %></div>
+            <div class="sp-field"><label for="phone">No. WhatsApp</label><input class="sp-input" id="phone" name="phone" value="<%= v.phone || '' %>" required><% if (fe.phone) { %><div class="sp-field-error"><%= fe.phone %></div><% } %></div>
+        </div>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="email">Email pemilik (login)</label><input class="sp-input" id="email" name="email" type="email" value="<%= v.email || '' %>" required><% if (fe.email) { %><div class="sp-field-error"><%= fe.email %></div><% } %></div>
+            <div class="sp-field"><label for="password">Password awal</label><input class="sp-input" id="password" name="password" type="password" autocomplete="new-password" required><div class="sp-hint">Minimal 8 karakter, huruf & angka. Minta pemilik menggantinya.</div><% if (fe.password) { %><div class="sp-field-error"><%= fe.password %></div><% } %></div>
+        </div>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="planCode">Paket</label><select class="sp-select" id="planCode" name="planCode">
+                <% plans.forEach(function (p) { %><option value="<%= p.code %>" <%= v.planCode === p.code ? 'selected' : '' %>><%= p.name %><%= p.is_public ? '' : ' (privat)' %></option><% }) %>
+            </select><% if (fe.planCode) { %><div class="sp-field-error"><%= fe.planCode %></div><% } %></div>
+            <div class="sp-field"><label for="billingCycle">Siklus</label><select class="sp-select" id="billingCycle" name="billingCycle"><option value="monthly">Bulanan</option><option value="yearly" <%= v.billingCycle === 'yearly' ? 'selected' : '' %>>Tahunan</option></select></div>
+        </div>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="status">Status awal</label><select class="sp-select" id="status" name="status"><option value="trial">Uji coba</option><option value="active" <%= v.status === 'active' ? 'selected' : '' %>>Aktif (sudah bayar)</option></select></div>
+            <div class="sp-field"><label for="days">Lama (hari)</label><input class="sp-input" id="days" name="days" type="number" min="1" max="3660" value="<%= v.days || '' %>" placeholder="Default paket"><div class="sp-hint">Uji coba: lama trial. Aktif: lama periode pertama.</div></div>
+        </div>
+        <div><button type="submit" class="sp-btn sp-btn-primary" data-loading-text="Membuat workspace…">Buat workspace</button> <a href="/superadmin/tenants" class="sp-btn sp-btn-ghost">Batal</a></div>
+    </form>
+</div></section>
+<%- include('partials/bottom') %>

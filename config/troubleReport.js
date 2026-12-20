@@ -56,30 +56,53 @@ function formatIndonesianDateTime(date = new Date()) {
   }
 }
 
-// Path untuk menyimpan data laporan gangguan
-const troubleReportPath = path.join(__dirname, '../logs/trouble_reports.json');
+// Path untuk menyimpan data laporan gangguan.
+// Mode file (SQLite): logs/trouble_reports.json di root project (perilaku lama, tidak berubah).
+// Mode SaaS (DB_ENGINE=postgres): satu file PER TENANT di <TENANT_STORAGE_ROOT>/<tenantId>/logs/trouble_reports.json.
+// Tanpa konteks tenant di mode SaaS → null: tidak membaca/menulis file siapa pun (fail-closed, setara RLS).
+const LEGACY_TROUBLE_REPORT_PATH = path.join(__dirname, '../logs/trouble_reports.json');
+const NO_TENANT_MSG = 'laporan gangguan butuh konteks tenant (mode SaaS)';
+
+function troubleReportFile() {
+  const tenantStorage = require('../services/saas/tenantStorage');
+  if (!require('./tenantMode').isPostgres()) return LEGACY_TROUBLE_REPORT_PATH;
+  if (!require('../services/tenantContext').getCurrentTenantId()) return null;
+  return tenantStorage.resolvePath('logs/trouble_reports.json');
+}
+
+function saveReportsFile(json) {
+  const file = troubleReportFile();
+  if (!file) throw new Error(NO_TENANT_MSG);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, json, 'utf8');
+}
 
 // Memastikan file laporan gangguan ada
 function ensureTroubleReportFile() {
   try {
-    if (!fs.existsSync(path.dirname(troubleReportPath))) {
-      fs.mkdirSync(path.dirname(troubleReportPath), { recursive: true });
+    const file = troubleReportFile();
+    if (!file) return null;
+    if (!fs.existsSync(path.dirname(file))) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
     }
 
-    if (!fs.existsSync(troubleReportPath)) {
-      fs.writeFileSync(troubleReportPath, JSON.stringify([], null, 2), 'utf8');
-      logger.info(`File laporan gangguan dibuat: ${troubleReportPath}`);
+    if (!fs.existsSync(file)) {
+      fs.writeFileSync(file, JSON.stringify([], null, 2), 'utf8');
+      logger.info(`File laporan gangguan dibuat: ${file}`);
     }
+    return file;
   } catch (error) {
     logger.error(`Gagal membuat file laporan gangguan: ${error.message}`);
+    return null;
   }
 }
 
 // Mendapatkan semua laporan gangguan
 function getAllTroubleReports() {
-  ensureTroubleReportFile();
+  const file = ensureTroubleReportFile();
+  if (!file) return [];
   try {
-    const data = fs.readFileSync(troubleReportPath, 'utf8');
+    const data = fs.readFileSync(file, 'utf8');
     return JSON.parse(data);
   } catch (error) {
     logger.error(`Gagal membaca laporan gangguan: ${error.message}`);
@@ -119,7 +142,7 @@ function createTroubleReport(reportData) {
     };
 
     reports.push(newReport);
-    fs.writeFileSync(troubleReportPath, JSON.stringify(reports, null, 2), 'utf8');
+    saveReportsFile(JSON.stringify(reports, null, 2));
 
     // Kirim notifikasi ke grup teknisi jika auto_ticket diaktifkan atau ini adalah auto ticket dari PPPoE
     try {
@@ -172,7 +195,7 @@ function updateTroubleReportStatus(id, status, notes, sendNotification = true) {
       reports[reportIndex].notes.push(noteEntry);
     }
 
-    fs.writeFileSync(troubleReportPath, JSON.stringify(reports, null, 2), 'utf8');
+    saveReportsFile(JSON.stringify(reports, null, 2));
 
     // Kirim notifikasi ke pelanggan tentang update status jika sendNotification true
     if (sendNotification) {
@@ -210,7 +233,7 @@ async function assignTechnician(id, technicianId, technicianName) {
       systemAction: true
     });
 
-    fs.writeFileSync(troubleReportPath, JSON.stringify(reports, null, 2), 'utf8');
+    saveReportsFile(JSON.stringify(reports, null, 2));
 
     // Kirim notifikasi khusus ke teknisi yang ditugaskan (Private Message)
     try {
@@ -255,7 +278,7 @@ function updatePriority(id, priority) {
       systemAction: true
     });
 
-    fs.writeFileSync(troubleReportPath, JSON.stringify(reports, null, 2), 'utf8');
+    saveReportsFile(JSON.stringify(reports, null, 2));
     return reports[reportIndex];
   } catch (error) {
     logger.error(`Gagal mengupdate prioritas: ${error.message}`);
@@ -550,7 +573,7 @@ function deleteTroubleReport(id) {
       return false; // Tidak ada yang dihapus
     }
 
-    fs.writeFileSync(troubleReportPath, JSON.stringify(filteredReports, null, 2), 'utf8');
+    saveReportsFile(JSON.stringify(filteredReports, null, 2));
     logger.info(`Laporan gangguan ${id} berhasil dihapus`);
     return true;
   } catch (error) {
@@ -571,7 +594,7 @@ function bulkDeleteTroubleReports(ids) {
       return false;
     }
 
-    fs.writeFileSync(troubleReportPath, JSON.stringify(filteredReports, null, 2), 'utf8');
+    saveReportsFile(JSON.stringify(filteredReports, null, 2));
     logger.info(`${reports.length - filteredReports.length} laporan gangguan berhasil dihapus secara massal`);
     return true;
   } catch (error) {
@@ -586,7 +609,7 @@ function deleteAllTroubleReports() {
     const reports = getAllTroubleReports();
     const count = reports.length;
     if (count === 0) return { success: true, count: 0 };
-    fs.writeFileSync(troubleReportPath, JSON.stringify([], null, 2), 'utf8');
+    saveReportsFile(JSON.stringify([], null, 2));
     logger.info(`Semua ${count} laporan gangguan berhasil dihapus`);
     return { success: true, count };
   } catch (error) {

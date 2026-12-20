@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 let sock = null;
 const { getSetting } = require('./settingsManager');
 const { normalizePhone, toWhatsAppJid, parsePhone } = require('../utils/phone');
@@ -170,11 +171,10 @@ async function sendGroupMessage(numbers, message) {
 async function sendTechnicianMessage(message, priority = 'normal') {
     try {
         // Ambil daftar teknisi dari database dengan whatsapp_group_id
-        const sqlite3 = require('sqlite3').verbose();
         const path = require('path');
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         const technicians = await new Promise((resolve, reject) => {
             const query = `

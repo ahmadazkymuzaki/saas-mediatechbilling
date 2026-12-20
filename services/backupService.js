@@ -36,7 +36,12 @@ function createSingleFileZip(sourceFile, entryName, zipPath) {
 /**
  * Perform manual or automated backup (billing.db + logs.db) to Telegram
  */
+const SAAS_UNAVAILABLE = 'Backup file database ke Telegram tidak tersedia di mode SaaS: database PostgreSQL dicadangkan oleh operator platform.';
+
 async function performBackupForTelegram(isManual = false) {
+    // Mode SaaS: file data/billing.db / logs.db bukan database aktif (isinya salinan SQLite lama tenant default).
+    // Mengirimnya akan membocorkan data lama ke Telegram workspace pemanggil — tolak tanpa menyentuh file.
+    if (require('../config/tenantMode').isPostgres()) return { success: false, error: SAAS_UNAVAILABLE, saasUnavailable: true };
     ensureBackupDir();
     
     const now = new Date();
@@ -63,8 +68,8 @@ async function performBackupForTelegram(isManual = false) {
         await createSingleFileZip(dbCopyPath, 'billing.db', zipPath);
 
         // 3. Send billing.db ZIP to Telegram
-        const botToken = getSetting('telegram_bot.bot_token') || process.env.TELEGRAM_BOT_TOKEN;
-        const chatId = getSetting('telegram_bot.backup_chat_id') || process.env.TELEGRAM_CHAT_ID;
+        const botToken = getSetting('telegram_bot.bot_token') || require('../utils/legacyEnv').legacyEnv('TELEGRAM_BOT_TOKEN');
+        const chatId = getSetting('telegram_bot.backup_chat_id') || require('../utils/legacyEnv').legacyEnv('TELEGRAM_CHAT_ID');
 
         if (!botToken || !chatId) {
             throw new Error('Telegram Bot Token or Chat ID is missing');
@@ -157,6 +162,10 @@ async function performBackupForTelegram(isManual = false) {
  * Initialize Cronjob
  */
 function initBackupCron() {
+    if (require('../config/tenantMode').isPostgres()) {
+        console.log('🛡️ Auto-Backup Telegram (file SQLite) dinonaktifkan di mode SaaS — backup DB oleh platform (pg_dump)');
+        return;
+    }
     // Schedule: 23:59 every day
     cron.schedule('59 23 * * *', async () => {
         console.log('⏰ Starting scheduled daily backup...');

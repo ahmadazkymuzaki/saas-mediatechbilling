@@ -154,6 +154,11 @@ class AgentWhatsAppIntegration {
                 return true; 
             }
 
+            // Fitur premium SaaS "whatsapp_ai": bila paket workspace tidak mencakupnya, serahkan ke bot menu biasa
+            if (!(await require('../services/quotaGuardService').hasFeature('whatsapp_ai').catch(() => true))) {
+                return false;
+            }
+
             // Pembatas: satu pengirim paling banyak 8 balasan AI per 10 menit; selebihnya tidak dibalas
             if (!this.aiLimiter(senderNumber || phoneNumber).allowed) {
                 console.log(`🤖 [AI] Batas balasan tercapai untuk ${senderNumber || phoneNumber}, pesan tidak dibalas`);

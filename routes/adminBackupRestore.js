@@ -195,7 +195,7 @@ router.get('/api/jobs/:backupId', requireBackupPermission('manage'), async (req,
         res.json({
             success: true,
             job,
-            liveProgress: backupDrEngine.activeJobProgress?.backupId === job.backup_id ? backupDrEngine.activeJobProgress : null
+            liveProgress: backupDrEngine.progressForCurrentTenant()?.backupId === job.backup_id ? backupDrEngine.progressForCurrentTenant() : null
         });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });

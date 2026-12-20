@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const performanceMonitor = require('./performanceMonitor');
 const secretManager = require('./secretManager');
+const tenantMode = require('./tenantMode');
 
 const settingsPath = path.join(process.cwd(), 'settings.json');
 
@@ -260,8 +261,160 @@ function loadSettingsFromFile() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Mode tenant (DB_ENGINE=postgres + konteks tenant aktif): sumber = public.tenant_settings (cache per tenant).
+// Key platform (server_port, versi aplikasi, …) tetap dari settings.json server.
+// ---------------------------------------------------------------------------
+function tenantStore() {
+  return require('../services/saas/tenantSettingsStore');
+}
+
+const tenantMerged = new WeakMap(); // snapshot tenant → { platformRef, merged }
+const warnedUnloaded = new Set();
+
+function platformSettings() {
+  // settings.json server, selalu dibaca dalam mode file (secretManager tidak boleh melihat konteks tenant di sini)
+  return require('../services/tenantContext').runOutsideTenant(loadSettingsFromFile);
+}
+
+function tenantSettingsView(tenantId) {
+  const store = tenantStore();
+  const snap = store.getCached(tenantId);
+  const platform = platformSettings();
+  if (!snap) {
+    // Belum dimuat (resolver/orkestrator wajib memanggil ensureLoaded sebelumnya). Jangan bocorkan settings
+    // server: hanya key platform. Muat di latar belakang untuk panggilan berikutnya.
+    if (!warnedUnloaded.has(tenantId)) {
+      warnedUnloaded.add(tenantId);
+      console.warn(`[SETTINGS] Settings tenant ${tenantId} dibaca sebelum dimuat — gunakan ensureTenantSettings() lebih dulu`);
+    }
+    store.ensureLoaded(tenantId).catch(() => {});
+    const onlyPlatform = {};
+    for (const k of store.PLATFORM_KEYS) if (platform[k] !== undefined) onlyPlatform[k] = platform[k];
+    return onlyPlatform;
+  }
+  const hit = tenantMerged.get(snap);
+  if (hit && hit.platformRef === platform) return hit.merged;
+  const merged = normalizeSettingsStructure(snap);
+  for (const k of store.PLATFORM_KEYS) {
+    if (platform[k] !== undefined) merged[k] = platform[k];
+    else delete merged[k];
+  }
+  tenantMerged.set(snap, { platformRef: platform, merged });
+  return merged;
+}
+
 function getSettingsWithCache() {
+  const tid = tenantMode.activeTenantId();
+  if (tid) return tenantSettingsView(tid);
+  if (secretManager.saasPlatformScope()) return platformOnlySettings();
   return loadSettingsFromFile();
+}
+
+/**
+ * Mode SaaS di luar konteks tenant (boot, worker platform, portal publik, superadmin): settings.json server
+ * hanya menyumbang key platform. Setting ISP mana pun hanya ada di tenant_settings — tidak ada cadangan file.
+ */
+function platformOnlySettings() {
+  const platform = platformSettings();
+  const out = {};
+  for (const k of tenantStore().PLATFORM_KEYS) if (platform[k] !== undefined) out[k] = platform[k];
+  return out;
+}
+
+/**
+ * Isi konfigurasi mode file apa adanya (settings.json + overlay secret managed/.env), termasuk di mode SaaS.
+ * HANYA untuk alat impor/verifikasi (scripts/pg/*) — jangan dipakai kode aplikasi.
+ */
+function readLegacyFileSettings() {
+  return secretManager.withLegacyFileAccess(() => JSON.parse(JSON.stringify(
+    require('../services/tenantContext').runOutsideTenant(loadSettingsFromFile))));
+}
+
+/** Pastikan settings tenant termuat sebelum kode tenant jalan (request / job). No-op di mode file. */
+async function ensureTenantSettings(tenantId) {
+  if (!tenantMode.isPostgres() || !tenantId) return null;
+  return tenantStore().ensureLoaded(tenantId);
+}
+
+/**
+ * Isi "settings.json mentah" untuk modul yang dulu membaca file langsung (adminSetting, payment-gateways, …).
+ * Mode file: isi file apa adanya. Mode tenant: salinan settings tenant (tanpa key platform).
+ */
+function readRawSettings() {
+  const tid = tenantMode.activeTenantId();
+  if (tid) {
+    const copy = JSON.parse(JSON.stringify(tenantSettingsView(tid)));
+    for (const k of tenantStore().PLATFORM_KEYS) delete copy[k];
+    return copy;
+  }
+  if (secretManager.saasPlatformScope()) return JSON.parse(JSON.stringify(platformOnlySettings()));
+  try {
+    return JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+/**
+ * Pengganti fs.writeFileSync(settings.json, …) di modul lama.
+ * Mode tenant: secret kosong/termask/hilang = "tidak diubah" (di mode file secret disimpan terpisah dan
+ * objek yang ditulis memang sudah disanitasi), lalu disimpan ke tenant_settings.
+ */
+function writeRawSettings(obj) {
+  const tid = tenantMode.activeTenantId();
+  if (!tid && secretManager.saasPlatformScope()) {
+    // Mode SaaS tanpa tenant: hanya key platform yang boleh masuk settings.json server
+    const current = (() => { try { return JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) || {}; } catch (_) { return {}; } })();
+    const ignored = [];
+    for (const [k, v] of Object.entries(obj || {})) {
+      if (tenantStore().PLATFORM_KEYS.has(k)) current[k] = v;
+      else ignored.push(k);
+    }
+    if (ignored.length) console.warn(`[SETTINGS] Mode SaaS tanpa tenant: ${ignored.length} key non-platform tidak ditulis ke settings.json`);
+    writeSettingsFileAtomicSync(current);
+    clearSettingsCache();
+    return true;
+  }
+  if (!tid) {
+    writeSettingsFileAtomicSync(obj);
+    clearSettingsCache();
+    return true;
+  }
+  const store = tenantStore();
+  const prev = store.getCached(tid) || {};
+  const next = normalizeSettingsStructure(JSON.parse(JSON.stringify(obj || {})));
+  keepUnchangedTenantSecrets(next, prev);
+  for (const k of store.PLATFORM_KEYS) delete next[k];
+  store.applySettings(tid, next).catch(() => {});
+  return true;
+}
+
+function keepUnchangedTenantSecrets(next, prev) {
+  const store = tenantStore();
+  // Semua daun secret yang ada di prev: pertahankan bila next kosong / termask / tidak ada
+  const visit = (node, p) => {
+    if (!node || typeof node !== 'object') return;
+    for (const [k, v] of Object.entries(node)) {
+      const path = p ? `${p}.${k}` : k;
+      if (v && typeof v === 'object') visit(v, path);
+      else if (store.isSecretPath(path) && typeof v === 'string' && v !== '') {
+        const nv = store.getPath(next, path);
+        if (nv === undefined || nv === '' || secretManager.isMaskedSecretValue(nv)) setPathValue(next, path, v);
+      }
+    }
+  };
+  visit(prev, '');
+}
+
+function setPathValue(obj, dotted, value) {
+  const parts = dotted.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+    cur = cur[parts[i]];
+  }
+  cur[parts[parts.length - 1]] = value;
 }
 
 function getMaskedSettingsForFrontend() {
@@ -357,6 +510,14 @@ function updateSetting(key, value) {
     if (secretManager.isMaskedSecretValue(value)) {
       return true;
     }
+    const tid = tenantMode.activeTenantId();
+    if (tid) return updateTenantSetting(tid, canonicalKey, value);
+    if (secretManager.saasPlatformScope() && !tenantStore().PLATFORM_KEYS.has(canonicalKey.split('.')[0])) {
+      console.warn(`[SETTINGS] '${canonicalKey}' adalah setting ISP — di mode SaaS hanya bisa diubah dalam konteks workspace`);
+      return false;
+    }
+    // key platform di mode SaaS: gabung ke isi file (tampilan tanpa tenant hanya berisi key platform)
+    if (secretManager.saasPlatformScope()) return writeRawSettings({ [canonicalKey]: value });
 
     const previousSettings = JSON.parse(JSON.stringify(getSettingsWithCache()));
     const settings = JSON.parse(JSON.stringify(previousSettings));
@@ -412,6 +573,32 @@ function updateSetting(key, value) {
   }
 }
 
+/** updateSetting versi tenant: logika penempatan key identik dengan mode file, target = tenant_settings. */
+function updateTenantSetting(tid, canonicalKey, value) {
+  const store = tenantStore();
+  if (store.PLATFORM_KEYS.has(canonicalKey.split('.')[0])) {
+    console.warn(`[SETTINGS] '${canonicalKey}' adalah setting platform server dan tidak dapat diubah per tenant`);
+    return false;
+  }
+  const previous = store.getCached(tid);
+  if (!previous) {
+    console.error(`[SETTINGS] updateSetting('${canonicalKey}') sebelum settings tenant ${tid} dimuat — dibatalkan`);
+    return false;
+  }
+  const settings = JSON.parse(JSON.stringify(previous));
+  const coercedValue = normalizeNestedValues(value, canonicalKey);
+  if (canonicalKey.includes('.') && !shouldStayFlatKey(canonicalKey)) {
+    if (Object.prototype.hasOwnProperty.call(settings, canonicalKey)) delete settings[canonicalKey];
+    setPathValue(settings, canonicalKey, coercedValue);
+  } else {
+    settings[canonicalKey] = coercedValue;
+  }
+  if (canonicalKey === 'customerPortalOtp') delete settings.customer_otp_enabled;
+  const next = normalizeSettingsStructure(settings);
+  store.applySettings(tid, next).catch(() => {});
+  return true;
+}
+
 // Clear cache function untuk debugging/maintenance
 function clearSettingsCache() {
   settingsCache = null;
@@ -420,6 +607,10 @@ function clearSettingsCache() {
 }
 
 module.exports = {
+  readLegacyFileSettings,
+  ensureTenantSettings,
+  readRawSettings,
+  writeRawSettings,
   getSettingsWithCache,
   getMaskedSettingsForFrontend,
   getSetting,

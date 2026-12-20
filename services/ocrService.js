@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const path = require('path');
+const tenantStorage = require('./saas/tenantStorage');
 const fs = require('fs');
 const { fork, spawn } = require('child_process');
 const EventEmitter = require('events');
@@ -23,7 +24,7 @@ try {
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const PADDLE_WORKER_SCRIPT = path.join(__dirname, 'paddleOcrWorker.js');
-const PYTHON_WORKER_SCRIPT = path.join(PROJECT_ROOT, 'scripts', 'paddle_ocr_worker.py');
+const PYTHON_WORKER_SCRIPT = path.join(PROJECT_ROOT, 'scripts', 'runtime', 'paddle_ocr_worker.py');
 const HAS_PADDLE_PACKAGE = fs.existsSync(path.join(PROJECT_ROOT, 'node_modules', '@gutenye', 'ocr-common', 'package.json'));
 
 let vision = null;
@@ -803,7 +804,7 @@ class OCRService {
      */
     async buildPaddlePreprocessedFile(inputBuffer, region, decodedCtx = null) {
         const tmpFile = path.join(
-            PRIVATE_TEMP_DIR,
+            tenantStorage.ensureDir('private_uploads/ktp_temp'),
             `ocr-pre-${Date.now()}-${crypto.randomBytes(5).toString('hex')}.jpg`
         );
 
@@ -1804,7 +1805,7 @@ class OCRService {
         }
 
         const { getSetting } = require('../config/settingsManager');
-        const geminiKey = getSetting('bot_ai.gemini_key') || process.env.GEMINI_API_KEY;
+        const geminiKey = getSetting('bot_ai.gemini_key') || require('../utils/legacyEnv').legacyEnv('GEMINI_API_KEY');
         if (!geminiKey) return null;
 
         try {

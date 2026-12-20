@@ -8,7 +8,13 @@ const logger = require('../config/logger');
 const { getSetting, updateSetting } = require('../config/settingsManager');
 const { getMikrotikConnection } = require('../config/mikrotik');
 
-const BACKUP_DIR = path.join(process.cwd(), 'tmp/backups');
+// Folder ekspor sementara. Mode SaaS: per tenant (nama file berbasis tanggal → folder bersama bisa membuat
+// ekspor secret tenant A terkirim ke Telegram tenant B bila backup berjalan bersamaan).
+const BACKUP_DIR = () => {
+    const tenantStorage = require('./saas/tenantStorage');
+    if (!tenantStorage.tenantIdFor()) return path.join(process.cwd(), 'tmp/backups');
+    return tenantStorage.ensureDir('tmp/backups');
+};
 
 class MikrotikBackupService {
     constructor() {
@@ -17,8 +23,8 @@ class MikrotikBackupService {
     }
 
     ensureDir() {
-        if (!fs.existsSync(BACKUP_DIR)) {
-            fs.mkdirSync(BACKUP_DIR, { recursive: true });
+        if (!fs.existsSync(BACKUP_DIR())) {
+            fs.mkdirSync(BACKUP_DIR(), { recursive: true });
         }
     }
 
@@ -43,7 +49,7 @@ class MikrotikBackupService {
             });
 
             const filename = `Secrets_Backup_${localDate(new Date())}.rsc`;
-            const filePath = path.join(BACKUP_DIR, filename);
+            const filePath = path.join(BACKUP_DIR(), filename);
             fs.writeFileSync(filePath, script);
             return { filePath, filename };
         } catch (error) {
@@ -77,7 +83,7 @@ class MikrotikBackupService {
             });
 
             const filename = `Profiles_Backup_${localDate(new Date())}.rsc`;
-            const filePath = path.join(BACKUP_DIR, filename);
+            const filePath = path.join(BACKUP_DIR(), filename);
             fs.writeFileSync(filePath, script);
             return { filePath, filename };
         } catch (error) {
@@ -170,6 +176,18 @@ class MikrotikBackupService {
      * Initialize/Reload Cron Jobs
      */
     initScheduler() {
+        if (require('../config/tenantMode').isPostgres()) {
+            // Mode SaaS: jadwal dari settings tiap tenant, dijalankan orkestrator dalam konteks tenant
+            const orchestrator = require('./saas/saasWorkerOrchestrator');
+            const CRON = { daily: '0 1 * * *', weekly: '0 1 * * 0' };
+            orchestrator.registerJob({
+                name: 'mikrotik_backup',
+                cron: (s) => CRON[s.get('mikrotik_backup_schedule', 'off')] || null,
+                run: () => this.runScheduledBackup(),
+            });
+            orchestrator.start();
+            return;
+        }
         // Stop existing jobs
         Object.values(this.jobs).forEach(j => j.stop());
         this.jobs = {};
@@ -184,33 +202,36 @@ class MikrotikBackupService {
         }
 
         if (cronExpr) {
-            this.jobs.backup = cron.schedule(cronExpr, async () => {
-                const { dbAll } = require('../services/dbService');
-                logger.info(`Starting scheduled MikroTik backup (${scheduleType}) for all active routers...`);
-                
-                try {
-                    const activeRouters = await dbAll('SELECT * FROM routers WHERE is_active = 1');
-                    
-                    for (const router of activeRouters) {
-                        try {
-                            logger.info(`Performing scheduled backup for router: ${router.name}`);
-                            
-                            const secret = await this.exportPppoeSecrets(router);
-                            await this.sendToTelegram(secret.filePath, `Scheduled PPPoE Secrets Backup - Router: ${router.name}`);
-                            fs.unlinkSync(secret.filePath);
-
-                            const profile = await this.exportPppoeProfiles(router);
-                            await this.sendToTelegram(profile.filePath, `Scheduled PPPoE Profiles Backup - Router: ${router.name}`);
-                            fs.unlinkSync(profile.filePath);
-                        } catch (routerErr) {
-                            logger.error(`Scheduled backup failed for router ${router.name}:`, routerErr);
-                        }
-                    }
-                } catch (e) {
-                    logger.error('Scheduled backup error during router fetch:', e);
-                }
-            }, { timezone: "Asia/Jakarta" });
+            this.jobs.backup = cron.schedule(cronExpr, () => this.runScheduledBackup(scheduleType), { timezone: "Asia/Jakarta" });
             logger.info(`MikroTik Auto-Backup initialized: ${scheduleType}`);
+        }
+    }
+
+    /** Badan job backup terjadwal (dipakai cron lama & orkestrator SaaS). */
+    async runScheduledBackup(scheduleType = getSetting('mikrotik_backup_schedule', 'off')) {
+        const { dbAll } = require('../services/dbService');
+        logger.info(`Starting scheduled MikroTik backup (${scheduleType}) for all active routers...`);
+        
+        try {
+            const activeRouters = await dbAll('SELECT * FROM routers WHERE is_active = 1');
+            
+            for (const router of activeRouters) {
+                try {
+                    logger.info(`Performing scheduled backup for router: ${router.name}`);
+                    
+                    const secret = await this.exportPppoeSecrets(router);
+                    await this.sendToTelegram(secret.filePath, `Scheduled PPPoE Secrets Backup - Router: ${router.name}`);
+                    fs.unlinkSync(secret.filePath);
+
+                    const profile = await this.exportPppoeProfiles(router);
+                    await this.sendToTelegram(profile.filePath, `Scheduled PPPoE Profiles Backup - Router: ${router.name}`);
+                    fs.unlinkSync(profile.filePath);
+                } catch (routerErr) {
+                    logger.error(`Scheduled backup failed for router ${router.name}:`, routerErr);
+                }
+            }
+        } catch (e) {
+            logger.error('Scheduled backup error during router fetch:', e);
         }
     }
 }

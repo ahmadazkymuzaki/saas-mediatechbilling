@@ -20,9 +20,27 @@ Sistem ini difokuskan pada efisiensi operasional dengan mengintegrasikan **Googl
 ## 📂 Struktur Dokumentasi
 - [**Panduan Instalasi**](#-panduan-instalasi--setup) - Cara pasang di server baru.
 - [**Daftar Fitur**](#-daftar-fitur-utama) - Review fungsi sistem.
-- [**Alur Kerja (Workflows)**](WORKFLOWS.md) - Detail logika bisnis.
-- [**Arsitektur Database**](DATABASE.md) - Skema tabel.
-- [**Manajemen Akses (Roles)**](ROLES.md) - Hak akses Admin, Teknisi, & Kolektor.
+- [**Alur Kerja (Workflows)**](docs/modules/WORKFLOWS.md) - Detail logika bisnis.
+- [**Arsitektur Database**](docs/database/DATABASE.md) - Skema tabel.
+- [**Manajemen Akses (Roles)**](docs/modules/ROLES.md) - Hak akses Admin, Teknisi, & Kolektor.
+
+## 🗂️ Struktur Folder
+| Folder | Isi |
+|---|---|
+| `app.js`, `config/`, `routes/`, `services/`, `middleware/`, `controllers/`, `utils/`, `workers/` | Kode aplikasi |
+| `views/platform/portal/` | Portal SaaS publik (landing, harga, daftar, login workspace) |
+| `views/platform/superadmin/` | Panel operator platform (superadmin) |
+| `views/admin`, `customer`, `technician`, `collector`, … | Tampilan workspace ISP |
+| `public/platform/` | CSS/JS khusus portal SaaS & superadmin; sisanya di `public/` dipakai workspace |
+| `migrations/` (`migrations/postgres/` untuk SaaS), `database/` | Skema & migrasi database |
+| `scripts/pg/`, `scripts/saas/` | Migrasi PostgreSQL & alat SaaS (`npm run db:*`, `saas:*`) |
+| `scripts/runtime/` | Dipanggil aplikasi saat berjalan (worker OCR, reset bulanan, sinkron modem) |
+| `scripts/migrations/`, `checks/`, `deploy/`, `tools/`, `manual-tests/` | Migrasi data lama, pemeriksaan, deploy/server, utilitas, uji manual |
+| `tests/` | Test otomatis (`node --test`) |
+| `apps/acslite/`, `apps/ZTE/` | Subproyek terpisah (ACS ringan, manajer OLT ZTE) |
+| `docs/saas`, `security`, `modules`, `operations`, `database`, `ui-redesign`, `changelog` | Dokumentasi per kelompok (root `docs/` = situs GitHub Pages) |
+| `data/`, `logs/`, `storage/`, `tmp/`, `backups/`, `private_uploads/`, `whatsapp-session/` | Data runtime — jangan dihapus |
+| `_sampah/<tanggal>/` | File tak terpakai yang dipindahkan saat rapikan (ada `MANIFEST.txt`); diabaikan git |
 
 ---
 

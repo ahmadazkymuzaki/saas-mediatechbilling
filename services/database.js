@@ -1,4 +1,11 @@
-const sqlite3 = require('sqlite3').verbose();
+const dbConnection = require('./dbConnection');
+// DB_ENGINE=postgres → shim kompatibel sqlite3 di atas pg.Pool (lihat services/pgPool.js).
+// Default tetap SQLite sampai cutover PostgreSQL selesai divalidasi (Phase 3–8).
+if (String(process.env.DB_ENGINE || 'sqlite').toLowerCase() === 'postgres') {
+    module.exports = require('./pg/legacySqliteShim').getLegacyDb();
+    return;
+}
+
 const path = require('path');
 const fs = require('fs');
 
@@ -20,7 +27,7 @@ if (!fs.existsSync(logsDataDir)) {
 }
 
 // Create singleton database connection
-const db = new sqlite3.Database(dbPath, (err) => {
+const db = dbConnection.openDatabase(dbPath, (err) => {
     if (err) {
         console.error('Error opening billing database:', err.message);
     } else {

@@ -77,6 +77,7 @@ class OltService {
     }
 
     async createOlt(oltData) {
+        await require('./quotaGuardService').assertCanAdd('olts'); // mode SaaS: batas paket
         const { name, ip_address, web_port, username, password, brand, description, snmp_community, snmp_port } = oltData;
         const sql = `
             INSERT INTO olts (name, ip_address, web_port, username, password, brand, description, snmp_community, snmp_port)
@@ -96,16 +97,17 @@ class OltService {
             SET name = ?, ip_address = ?, web_port = ?, username = ?, password = ?, brand = ?, description = ?, snmp_community = ?, snmp_port = ?
             WHERE id = ?
         `;
-        await dbService.dbRun(sql, [
+        const r = await dbService.dbRun(sql, [
             name, ip_address, web_port || 80, username, password, brand, description, 
             snmp_community || 'public', snmp_port || 161, id
         ]);
+        require('../utils/httpError').assertChanged(r, 'OLT'); // ID tidak ada / milik tenant lain → 404
         return { id, ...oltData };
     }
 
     async deleteOlt(id) {
         const sql = 'DELETE FROM olts WHERE id = ?';
-        return await dbService.dbRun(sql, [id]);
+        return require('../utils/httpError').assertChanged(await dbService.dbRun(sql, [id]), 'OLT');
     }
 
     // --- ONU Cache Management ---

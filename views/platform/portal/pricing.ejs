@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <%- include('partials/head', { title: 'Harga', description: 'Paket langganan MediaTech Billing untuk ISP dan RT-RW Net: Starter, Pro, dan Enterprise.' }) %>
+</head>
+<body>
+    <%- include('partials/nav') %>
+    <main>
+        <section class="sp-section">
+            <div class="sp-container">
+                <div class="sp-section-head">
+                    <span class="sp-eyebrow"><i class="bi bi-tag"></i> Harga</span>
+                    <h2 style="margin-top:14px">Pilih paket sesuai jumlah pelanggan Anda</h2>
+                    <p>Semua paket dimulai dengan uji coba gratis. Naik atau turun paket kapan saja.</p>
+                    <div class="sp-cycle" role="group" aria-label="Siklus tagihan">
+                        <button type="button" data-cycle-btn="monthly" aria-pressed="true">Bulanan</button>
+                        <button type="button" data-cycle-btn="yearly" aria-pressed="false">Tahunan <span class="sp-save">Hemat 20%</span></button>
+                    </div>
+                </div>
+                <%- include('partials/plan-cards', { plans, featureLabels }) %>
+            </div>
+        </section>
+
+        <% if (plans && plans.length) { %>
+        <section class="sp-section sp-section-alt">
+            <div class="sp-container">
+                <div class="sp-section-head"><h2>Perbandingan lengkap</h2></div>
+                <% const _q = (v) => (v === null || v === undefined) ? 'Unlimited' : new Intl.NumberFormat('id-ID').format(v); %>
+                <div class="sp-table-wrap">
+                    <table class="sp-table">
+                        <caption class="sp-visually-hidden">Perbandingan kuota dan fitur setiap paket</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Kuota & fitur</th>
+                                <% plans.forEach(function (p) { %><th scope="col" class="is-center"><%= p.name %></th><% }) %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">Harga bulanan</th><% plans.forEach(function (p) { %><td class="is-center sp-mono">Rp<%= new Intl.NumberFormat('id-ID').format(Number(p.price_monthly)) %></td><% }) %></tr>
+                            <tr><th scope="row">Harga tahunan</th><% plans.forEach(function (p) { %><td class="is-center sp-mono">Rp<%= new Intl.NumberFormat('id-ID').format(Number(p.price_yearly)) %></td><% }) %></tr>
+                            <tr><th scope="row">Pelanggan</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_customers) %></td><% }) %></tr>
+                            <tr><th scope="row">Router MikroTik</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_routers) %></td><% }) %></tr>
+                            <tr><th scope="row">OLT</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_olts) %></td><% }) %></tr>
+                            <tr><th scope="row">Access point</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_aps) %></td><% }) %></tr>
+                            <tr><th scope="row">Akun admin</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_admins) %></td><% }) %></tr>
+                            <tr><th scope="row">Billing otomatis, portal pelanggan, kolektor & kasir</th><% plans.forEach(function () { %><td class="is-center"><i class="bi bi-check-lg" aria-label="Termasuk"></i></td><% }) %></tr>
+                            <tr><th scope="row">Payment gateway (Midtrans/Xendit/Tripay)</th><% plans.forEach(function () { %><td class="is-center"><i class="bi bi-check-lg" aria-label="Termasuk"></i></td><% }) %></tr>
+                            <% Object.keys(featureLabels).forEach(function (k) { %>
+                                <tr><th scope="row"><%= featureLabels[k] %></th>
+                                    <% plans.forEach(function (p) { const on = (p.features || {})[k] === true; %>
+                                        <td class="is-center"><% if (on) { %><i class="bi bi-check-lg" aria-label="Termasuk"></i><% } else { %><span class="sp-muted" aria-label="Tidak termasuk">—</span><% } %></td>
+                                    <% }) %>
+                                </tr>
+                            <% }) %>
+                            <tr><th scope="row">Uji coba gratis</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= p.trial_days %> hari</td><% }) %></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        <% } %>
+    </main>
+    <%- include('partials/footer') %>
+</body>
+</html>

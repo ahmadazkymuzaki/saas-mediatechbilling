@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const tenantStorage = require('./saas/tenantStorage');
 
 const deps = {};
 
@@ -129,7 +130,7 @@ async function handle({ real, senderNumber, senderLid, download, caption }) {
     const mime = EXT[String(image.mime).toLowerCase()] ? String(image.mime).toLowerCase() : 'image/jpeg';
     const hash = crypto.createHash('sha256').update(buffer).digest('hex');
     const filename = `wa-${customer ? customer.id : 'x'}-${hash.slice(0, 16)}.${EXT[mime]}`;
-    const dir = deps.dir || path.join(__dirname, '../private_uploads/payments');
+    const dir = deps.dir || tenantStorage.resolvePath('private_uploads/payments');
     fs.mkdirSync(dir, { recursive: true });
 
     if (customer) {

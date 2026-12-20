@@ -62,6 +62,24 @@ function isHttpsRequest(req) {
  * When strictScript=true (public homepage & strict routes), omits 'unsafe-inline'
  * from script-src and uses a per-request cryptographic nonce instead (Grade A+).
  */
+/**
+ * Mode SaaS (DB_ENGINE=postgres + SAAS_BASE_DOMAIN): form di host platform (login terpadu, daftar ISP, superadmin)
+ * berakhir dengan redirect 303 ke workspace `<slug>.<base>` — origin lain. Browser menegakkan form-action juga pada
+ * redirect, jadi tanpa sumber ini redirect dibatalkan (net::ERR_ABORTED) dan login/daftar tampak macet.
+ * Hanya domain platform sendiri; port bebas (dev: :3003, produksi: 443). Mode SQLite: tidak ada sumber tambahan.
+ */
+function saasFormActionSources() {
+    if (String(process.env.DB_ENGINE || '').trim().toLowerCase() !== 'postgres') return [];
+    const base = String(process.env.SAAS_BASE_DOMAIN || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, '')
+        .replace(/[:/].*$/, '')
+        .replace(/^\.+|\.+$/g, '');
+    if (!/^[a-z0-9.-]+$/.test(base)) return [];
+    return [`${base}:*`, `*.${base}:*`];
+}
+
 function buildCspDirectives({ isHttps = false, strictScript = false, nonce = '' } = {}) {
     const scriptSrc = ["'self'"];
     if (strictScript) {
@@ -177,7 +195,8 @@ function buildCspDirectives({ isHttps = false, strictScript = false, nonce = '' 
             'https://app.midtrans.com',
             'https://app.sandbox.midtrans.com',
             'https://checkout.xendit.co',
-            'https://accounts.google.com'
+            'https://accounts.google.com',
+            ...saasFormActionSources()
         ],
         'report-uri': ['/api/security/csp-report']
     };

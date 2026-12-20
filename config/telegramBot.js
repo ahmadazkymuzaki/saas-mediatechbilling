@@ -10,7 +10,8 @@ const { getSetting, getBooleanSetting } = require('./settingsManager');
 const logger = require('./logger');
 
 class TelegramBot {
-    constructor() {
+    constructor(tenant = null) {
+        this.tenant = tenant; // mode SaaS: bot milik tenant ini (null = mode lama / bot server)
         this.bot = null;
         this.commands = null;
         this.isRunning = false;
@@ -51,6 +52,12 @@ class TelegramBot {
 
             logger.info('Creating Telegraf instance...');
             this.bot = new Telegraf(botToken);
+            if (this.tenant) {
+                // Mode SaaS: setiap update diproses dalam konteks tenant pemilik bot (DB/RLS, settings, storage)
+                const tenant = this.tenant;
+                const { runWithTenant } = require('../services/tenantContext');
+                this.bot.use((ctx, next) => runWithTenant(tenant, () => next()));
+            }
 
             // Setup error handling
             this.bot.catch((err, ctx) => {
@@ -289,4 +296,60 @@ class TelegramBot {
 // Create singleton instance
 const telegramBot = new TelegramBot();
 
-module.exports = telegramBot;
+/**
+ * Mode SaaS: satu bot per tenant (token di settings tenant). Objek yang diekspor meneruskan setiap akses ke bot
+ * milik tenant aktif (atau tenant default bila tanpa konteks); startAll() menyalakan bot semua tenant aktif.
+ * Mode lama: singleton apa adanya.
+ */
+function tenantAwareTelegram(legacy) {
+    if (!require('./tenantMode').isPostgres()) return legacy;
+    const bots = new Map();
+    const forTenant = (t) => {
+        let b = bots.get(t.id);
+        if (!b) {
+            b = new TelegramBot(Object.freeze({ id: t.id, slug: t.slug || null }));
+            bots.set(t.id, b);
+        }
+        return b;
+    };
+    const target = () => {
+        const t = require('../services/saas/tenantModuleScope').contextTenant();
+        return t ? forTenant(t) : legacy;
+    };
+    async function startAll() {
+        const { runWithTenant } = require('../services/tenantContext');
+        const scope = require('../services/saas/tenantModuleScope');
+        await scope.resolveDefaultTenant().catch(() => null);
+        const list = await require('../services/saas/saasWorkerOrchestrator').listRunnableTenants({ force: true });
+        const tokens = new Map(); // token → slug (satu token hanya boleh polling di satu tempat)
+        const started = [];
+        for (const t of list) {
+            await runWithTenant(t, async () => {
+                await require('./settingsManager').ensureTenantSettings(t.id);
+                if (!getBooleanSetting('telegram_bot.enabled', false)) return;
+                const token = getSetting('telegram_bot.bot_token', '');
+                if (!token) return;
+                if (tokens.has(token)) {
+                    logger.warn(`[TELEGRAM] Token bot tenant ${t.slug} sama dengan tenant ${tokens.get(token)} — tidak dijalankan`);
+                    return;
+                }
+                tokens.set(token, t.slug);
+                await forTenant(t).start();
+                started.push(t.slug);
+            }).catch((err) => logger.error(`[TELEGRAM] Bot tenant ${t.slug} gagal dimulai: ${err.message}`));
+        }
+        logger.info(`[TELEGRAM] Bot aktif untuk ${started.length} tenant`);
+        return started;
+    }
+    return new Proxy(legacy, {
+        get(_obj, prop) {
+            if (prop === 'startAll') return startAll;
+            if (prop === '_tenantBots') return bots;
+            const tgt = target();
+            const v = tgt[prop];
+            return typeof v === 'function' ? v.bind(tgt) : v;
+        },
+    });
+}
+
+module.exports = tenantAwareTelegram(telegramBot);

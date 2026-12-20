@@ -713,11 +713,11 @@ async function buildNocAnalysis(oltStatsList, thresholds = getThresholds()) {
             LEFT JOIN olt_onu_state st ON st.olt_id = o.olt_id AND st.onu_index = o.onu_index
             LEFT JOIN customers c ON c.id = o.customer_id
             LEFT JOIN odps odp_c ON odp_c.id = c.odp_id
-            LEFT JOIN cable_routes cr ON cr.customer_id = c.id
+            LEFT JOIN cable_routes cr ON cr.id = (SELECT MIN(cr2.id) FROM cable_routes cr2 WHERE cr2.customer_id = c.id)
             LEFT JOIN odps odp_cr ON odp_cr.id = cr.odp_id
             LEFT JOIN coverage_areas ca_c ON ca_c.id = odp_c.coverage_area_id
             LEFT JOIN coverage_areas ca_cr ON ca_cr.id = odp_cr.coverage_area_id
-            GROUP BY o.olt_id, o.onu_index
+            WHERE o.id IN (SELECT MAX(o2.id) FROM olt_onus o2 GROUP BY o2.olt_id, o2.onu_index)
         `),
         dbService.dbAll(
             "SELECT olt_id, onu_index, COUNT(*) AS cnt FROM olt_onu_events WHERE event_type = 'onu_offline' AND occurred_at >= ? GROUP BY olt_id, onu_index",

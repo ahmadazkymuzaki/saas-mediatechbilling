@@ -18,4 +18,11 @@ function billingPeriod(year, month, billingDay) {
     };
 }
 
-module.exports = { billingPeriod, localDate };
+/**
+ * Waktu sekarang sebagai WIB-naif 'YYYY-MM-DD HH:MM:SS' — konvensi yang sama dengan datetime('now', '+7 hours')
+ * di SQL. Dipakai untuk kolom berkonvensi WIB (mis. invoices.payment_date) agar tidak bercampur dengan ISO-UTC.
+ * Tidak bergantung pada zona waktu server.
+ */
+const nowWibSql = (now = Date.now()) => new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+
+module.exports = { billingPeriod, localDate, nowWibSql };

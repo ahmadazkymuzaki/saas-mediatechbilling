@@ -1,3 +1,17 @@
+// DB_ENGINE=postgres → implementasi pg.Pool (tenant-aware, transaksi konkuren + SAVEPOINT).
+if (String(process.env.DB_ENGINE || 'sqlite').toLowerCase() === 'postgres') {
+    const pg = require('./pgPool');
+    module.exports = {
+        getDb: () => require('./database'),
+        dbGet: pg.dbGet,
+        dbAll: pg.dbAll,
+        dbRun: pg.dbRun,
+        dbTransaction: (callback) => pg.transaction(callback),
+        query: pg.query,
+    };
+    return;
+}
+
 const db = require('./database');
 
 /**

@@ -87,8 +87,14 @@ class GisRepository {
             const e = Number(bbox.east ?? bbox.e); const n = Number(bbox.north ?? bbox.n);
             if (![w, so, e, n].every(Number.isFinite)) throw new GisError('bbox tidak valid', 'BAD_REQUEST', 400);
             join = 'JOIN gis_feature_rtree r ON r.id = f.id';
-            where.push('r.max_lng >= ? AND r.min_lng <= ? AND r.max_lat >= ? AND r.min_lat <= ?');
-            params.push(w, e, so, n);
+            if (String(process.env.DB_ENGINE || 'sqlite').toLowerCase() === 'postgres') {
+                // PostgreSQL: tabel bbox biasa + GiST index idx_gis_rtree_bbox (operator overlap &&)
+                where.push('box(point(r.min_lng, r.min_lat), point(r.max_lng, r.max_lat)) && box(point(?, ?), point(?, ?))');
+                params.push(w, so, e, n);
+            } else {
+                where.push('r.max_lng >= ? AND r.min_lng <= ? AND r.max_lat >= ? AND r.min_lat <= ?');
+                params.push(w, e, so, n);
+            }
         }
         const rows = await this.g.all(
             `SELECT f.*, g.geometry_json FROM gis_features f ${join}

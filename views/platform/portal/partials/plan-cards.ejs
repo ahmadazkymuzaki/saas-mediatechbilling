@@ -1,0 +1,32 @@
+<%# Kartu paket dinamis dari saas_plans. Props: plans, featureLabels %>
+<% const _fmtQ = (v, unit) => (v === null || v === undefined) ? 'Unlimited ' + unit : new Intl.NumberFormat('id-ID').format(v) + ' ' + unit; %>
+<% if (!plans || !plans.length) { %>
+    <div class="sp-alert sp-alert-info" role="status"><i class="bi bi-info-circle"></i><span>Paket langganan sedang disiapkan. Silakan hubungi tim kami.</span></div>
+<% } else { %>
+<div class="sp-plans">
+    <% plans.forEach(function (p) {
+        const f = p.features || {}; %>
+        <article class="sp-plan <%= p.is_popular ? 'is-popular' : '' %>" aria-labelledby="plan-<%= p.code %>">
+            <% if (p.is_popular) { %><span class="sp-plan-ribbon">PALING POPULER</span><% } %>
+            <h3 id="plan-<%= p.code %>"><%= p.name %></h3>
+            <p class="sp-plan-tagline"><%= p.tagline || '' %></p>
+            <div class="sp-price">
+                <b data-price data-monthly="<%= Number(p.price_monthly) %>" data-yearly="<%= Number(p.price_yearly) %>">Rp<%= new Intl.NumberFormat('id-ID').format(Number(p.price_monthly)) %></b>
+                <span>/bulan</span>
+            </div>
+            <div class="sp-price-note" data-price-note data-yearly="<%= Number(p.price_yearly) %>">Ditagih bulanan, bisa berhenti kapan saja</div>
+            <ul>
+                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_customers, 'pelanggan') %></span></li>
+                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_routers, 'router MikroTik') %></span></li>
+                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_olts, 'OLT') %></span></li>
+                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_aps, 'access point') %></span></li>
+                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_admins, 'akun admin') %></span></li>
+                <% Object.keys(featureLabels).forEach(function (k) { %>
+                    <li class="<%= f[k] === true ? '' : 'is-off' %>"><i class="bi <%= f[k] === true ? 'bi-check-circle-fill' : 'bi-dash-circle' %>"></i><span><%= featureLabels[k] %></span></li>
+                <% }) %>
+            </ul>
+            <a href="/register?plan=<%= encodeURIComponent(p.code) %>" data-plan-link class="sp-btn <%= p.is_popular ? 'sp-btn-primary' : 'sp-btn-secondary' %> sp-btn-block">Mulai uji coba <%= p.trial_days || 14 %> hari</a>
+        </article>
+    <% }) %>
+</div>
+<% } %>

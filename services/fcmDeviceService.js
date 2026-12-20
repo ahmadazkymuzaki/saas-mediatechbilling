@@ -1562,7 +1562,7 @@ class FCMDeviceService {
             `SELECT
                 l.*,
                 d.device_name, d.device_model, d.platform, d.package_name,
-                COALESCE(u_cust.name, u_adm.name, u_adm.username, u_col.name, u_tech.name, u_ag.name, UPPER(l.role) || ' #' || COALESCE(l.user_id, '-')) AS recipient_name
+                COALESCE(u_cust.name, u_adm.name, u_adm.username, u_col.name, u_tech.name, u_ag.name, UPPER(l.role) || ' #' || COALESCE(CAST(l.user_id AS TEXT), '-')) AS recipient_name
              FROM fcm_notification_logs l
              ${joins}
              ${whereSql}

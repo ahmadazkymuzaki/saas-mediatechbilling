@@ -1,0 +1,19 @@
+<%- include('partials/top', { title: 'Update #' + run.id }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const tone = { running: 'info', success: 'success', failed: 'danger' };
+   const label = { git_pull: 'git pull', npm_install: 'npm install', migrate: 'Migrasi DB', restart: 'Restart', error: 'Gagal' }; %>
+<div class="sa-head">
+    <div><h1>Update #<%= run.id %> <span class="sp-badge sp-badge-<%= tone[run.status] || 'neutral' %>" style="vertical-align:middle"><%= run.status %></span></h1>
+        <p class="sp-mono"><%= run.from_commit || '?' %> → <%= run.to_commit || '…' %> · mulai <%= fmt(run.started_at) %><%= run.finished_at ? ' · selesai ' + fmt(run.finished_at) : '' %></p></div>
+    <a class="sp-btn sp-btn-ghost sp-btn-sm" href="/superadmin/maintenance#update">Kembali</a>
+</div>
+<section class="sa-panel"><div class="sa-panel-head"><h2>Langkah</h2></div><div class="sa-panel-body">
+    <% if (!run.steps || !run.steps.length) { %><p class="sp-muted" style="margin:0">Menunggu langkah pertama…</p><% } %>
+    <ul class="sa-actlist"><% (run.steps || []).forEach(function (s) { %>
+        <li><span><b><%= label[s.step] || s.step %></b><% if (s.message) { %><small style="color:var(--sp-danger)"><%= s.message %></small><% } %></span>
+            <span class="sp-badge <%= s.step === 'error' ? 'sp-badge-danger' : s.skipped ? 'sp-badge-neutral' : 'sp-badge-success' %>"><%= s.step === 'error' ? 'Gagal' : s.skipped ? 'Dilewati' : s.step === 'restart' ? (s.auto ? 'Otomatis' : 'Manual') : 'OK' %></span></li>
+    <% }) %></ul>
+</div></section>
+<section class="sa-panel"><div class="sa-panel-head"><h2>Log</h2></div><div class="sa-panel-body"><pre class="sa-pre" id="run-log"><%= run.log || '' %></pre></div></section>
+<% if (run.status === 'running') { %><script>setTimeout(function () { location.reload(); }, 4000);</script><% } %>
+<%- include('partials/bottom') %>

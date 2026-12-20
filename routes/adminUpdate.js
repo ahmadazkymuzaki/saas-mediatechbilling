@@ -408,7 +408,7 @@ router.post('/upload', upload.single('updateZip'), async (req, res) => {
         }
 
         let migrateOutput = 'Migration skipped';
-        if (fs.existsSync(path.join(process.cwd(), 'database', 'migrate.js')) || fs.existsSync(path.join(process.cwd(), 'scripts', 'run-all-migrations.js'))) {
+        if (fs.existsSync(path.join(process.cwd(), 'database', 'migrate.js')) || fs.existsSync(path.join(process.cwd(), 'scripts', 'migrations', 'run-all-migrations.js'))) {
             migrateOutput = await runCommand('npm run migrate', process.cwd());
         }
 

@@ -2,6 +2,7 @@ const invoiceBalance = require('../services/invoiceBalance');
 const express = require('express');
 const router = express.Router();
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const db = require('../services/database');
@@ -76,7 +77,7 @@ const uploadPackageImage = multer({
 const customerRegistrationStorage = multer.diskStorage({
     destination: function (req, file, cb) {
         let subDir = 'customers';
-        const baseUploadPath = path.join(__dirname, '../private_uploads');
+        const baseUploadPath = tenantStorage.resolvePath('private_uploads', req);
 
         if (file.fieldname === 'ktp_file' || file.fieldname === 'ktp_photo' || file.fieldname === 'edit_ktp_file') {
             subDir = 'ktp';
@@ -112,7 +113,7 @@ const uploadCustomerPhotos = multer({
 // Private temporary storage for Multi-Step Registration Draft uploads
 const registrationDraftStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = registrationDraftService.DRAFT_UPLOAD_DIR;
+        const uploadPath = registrationDraftService.draftUploadDir(req);
         if (!fs.existsSync(uploadPath)) {
             fs.mkdirSync(uploadPath, { recursive: true });
         }
@@ -142,7 +143,7 @@ const uploadDraftAsset = multer({
 // Multer config for Remittance Proofs
 const remittanceStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../private_uploads/remittances');
+        const uploadPath = tenantStorage.resolvePath('private_uploads/remittances', req);
         if (!fs.existsSync(uploadPath)) {
             fs.mkdirSync(uploadPath, { recursive: true });
         }
@@ -175,7 +176,7 @@ const uploadRemittanceProof = multer({
 // Multer config for payment proof images (per cicilan)
 const paymentProofStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../private_uploads/payment-proofs');
+        const uploadPath = tenantStorage.resolvePath('private_uploads/payment-proofs', req);
         if (!fs.existsSync(uploadPath)) fs.mkdirSync(uploadPath, { recursive: true });
         cb(null, uploadPath);
     },
@@ -314,7 +315,7 @@ router.post('/api/monthly-reset', adminAuth, async (req, res) => {
         const nextMonth = prevMonth === 12 ? 1 : prevMonth + 1;
         const nextYear = prevMonth === 12 ? prevYear + 1 : prevYear;
 
-        const MonthlyResetSystem = require('../scripts/monthly-reset-simple');
+        const MonthlyResetSystem = require('../scripts/runtime/monthly-reset-simple');
         const resetSystem = new MonthlyResetSystem();
 
         const result = await resetSystem.runMonthlyReset();
@@ -363,7 +364,7 @@ router.get('/api/monthly-reset-status', adminAuth, async (req, res) => {
 
         // Get current month stats
         const currentStats = await new Promise((resolve, reject) => {
-            const MonthlyResetSystem = require('../scripts/monthly-reset-simple');
+            const MonthlyResetSystem = require('../scripts/runtime/monthly-reset-simple');
             const resetSystem = new MonthlyResetSystem();
             resetSystem.getCurrentStatistics()
                 .then(stats => resolve(stats))
@@ -2087,7 +2088,9 @@ router.post('/api/invoices/manual', adminAuth, async (req, res) => {
 router.delete('/api/invoices/manual/:id', adminAuth, async (req, res) => {
     try {
         const id = req.params.id;
-        await billingManager.deleteInvoice(id);
+        const deleted = await billingManager.deleteInvoice(id);
+        // ID tidak ada / milik tenant lain (tersaring RLS) → 404, bukan "berhasil" palsu
+        if (!deleted) return res.status(404).json({ success: false, message: 'Invoice tidak ditemukan' });
         await auditService.logAdminAction(req, 'DELETE', 'INVOICE', id, `Hapus tagihan ID: ${id}`);
         res.json({ success: true, message: 'Invoice berhasil dihapus' });
     } catch (error) {
@@ -4160,6 +4163,7 @@ router.get('/whatsapp-settings', getAppSettings, async (req, res) => {
 router.get('/whatsapp-settings/templates', async (req, res) => {
     try {
         const whatsappNotifications = require('../config/whatsapp-notifications');
+        await whatsappNotifications.ensureTemplatesLoaded(); // mode SaaS: template milik tenant ini dari DB
         const templates = whatsappNotifications.getTemplates();
 
         res.json({
@@ -5427,12 +5431,12 @@ router.post('/customers/register', adminAuth, uploadCustomerPhotos.fields([
         if (!ktp_file && ktp_temp_filename) {
             const { safePathResolve } = require('../utils/securityConfig');
             const cleanTempName = path.basename(String(ktp_temp_filename)).replace(/[^a-zA-Z0-9._-]/g, '_');
-            const privTempDir = path.resolve(__dirname, '../private_uploads/ktp_temp');
-            const pubTempDir = path.resolve(__dirname, '../public/uploads/ktp_temp');
+            const privTempDir = tenantStorage.resolvePath('private_uploads/ktp_temp', req);
+            const pubTempDir = tenantStorage.resolvePath('public/uploads/ktp_temp', req);
             const tempPath = [safePathResolve(privTempDir, cleanTempName), safePathResolve(pubTempDir, cleanTempName)]
                 .find(p => p && fs.existsSync(p));
             const permFilename = 'ktp-' + Date.now() + '-' + cleanTempName;
-            const ktpTargetDir = path.resolve(__dirname, '../private_uploads/ktp');
+            const ktpTargetDir = tenantStorage.resolvePath('private_uploads/ktp', req);
             if (!fs.existsSync(ktpTargetDir)) fs.mkdirSync(ktpTargetDir, { recursive: true });
             const permPath = safePathResolve(ktpTargetDir, permFilename);
 
@@ -6065,7 +6069,7 @@ router.get('/api/customers/registration-history-data', adminAuth, async (req, re
                     )
                     WHEN temp.registration_source IN ('manual', 'admin') THEN (
                         SELECT a.username FROM admins a 
-                        JOIN audit_logs al ON a.id = al.admin_id 
+                        JOIN audit_logs al ON CAST(a.id AS TEXT) = al.admin_id 
                         WHERE al.module = 'CUSTOMER' AND al.action = 'CREATE' 
                         AND al.target_id = CAST(temp.id AS TEXT)
                         LIMIT 1
@@ -6911,11 +6915,11 @@ router.put('/customers/:identifier', uploadCustomerPhotos.fields([
         if (ktp_temp_filename && !ktp_file) {
             const { safePathResolve } = require('../utils/securityConfig');
             const cleanTempName = path.basename(String(ktp_temp_filename)).replace(/[^a-zA-Z0-9._-]/g, '_');
-            const privTempDir = path.resolve(__dirname, '../private_uploads/ktp_temp');
-            const pubTempDir = path.resolve(__dirname, '../public/uploads/ktp_temp');
+            const privTempDir = tenantStorage.resolvePath('private_uploads/ktp_temp', req);
+            const pubTempDir = tenantStorage.resolvePath('public/uploads/ktp_temp', req);
             const tempPath = [safePathResolve(privTempDir, cleanTempName), safePathResolve(pubTempDir, cleanTempName)]
                 .find(p => p && fs.existsSync(p));
-            const ktpTargetDir = path.resolve(__dirname, '../private_uploads/ktp');
+            const ktpTargetDir = tenantStorage.resolvePath('private_uploads/ktp', req);
             if (!fs.existsSync(ktpTargetDir)) fs.mkdirSync(ktpTargetDir, { recursive: true });
             const targetPath = safePathResolve(ktpTargetDir, cleanTempName);
 
@@ -7881,7 +7885,7 @@ router.delete('/invoices/:id', adminAuth, async (req, res) => {
         });
     } catch (error) {
         logger.error('Error deleting invoice:', error);
-        res.status(500).json({
+        res.status(require('../utils/httpError').statusOf(error)).json({
             success: false,
             message: 'Error deleting invoice',
             error: error.message
@@ -7997,14 +8001,14 @@ router.get('/invoices/:id/payment-history', adminAuth, async (req, res) => {
             `SELECT p.id, p.amount, p.payment_method, p.reference_number, p.notes,
                     p.payment_date AS created_at,
                     p.proof_image,
-                    a.username AS admin_name,
+                    MAX(a.username) AS admin_name,
                     i.invoice_number, i.payment_proof AS invoice_proof
              FROM payments p
              LEFT JOIN invoices i ON i.id = p.invoice_id
              LEFT JOIN transactions t ON (t.payment_id = p.id OR t.income_id = p.id) AND t.invoice_id = p.invoice_id
-             LEFT JOIN admins a ON a.id = t.admin_id
+             LEFT JOIN admins a ON CAST(a.id AS TEXT) = t.admin_id
              WHERE p.invoice_id = ?
-             GROUP BY p.id
+             GROUP BY p.id, i.id
              ORDER BY p.payment_date ASC`,
             [id]
         );
@@ -9873,6 +9877,7 @@ router.get('/api/hioso/onus', adminAuth, async (req, res) => {
 router.post('/api/hioso/config', adminAuth, async (req, res) => {
     const { name, host, port, username, password } = req.body;
     try {
+        await require('../services/quotaGuardService').assertCanAdd('olts'); // mode SaaS: batas paket
         const db = require('../config/billing').db;
         await new Promise((resolve, reject) => {
             db.run(

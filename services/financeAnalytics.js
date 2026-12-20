@@ -2,8 +2,6 @@ const { localDate } = require('../utils/billingPeriod');
 const dbService = require('./dbService');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
-const fs = require('fs');
-const path = require('path');
 
 /**
  * Service for analyzing customer payment habits and credit scoring.
@@ -271,7 +269,7 @@ class FinanceAnalyticsService {
                 COUNT(*) as count
             FROM invoices
             WHERE strftime('%Y-%m', due_date) = ?
-            GROUP BY derived_status
+            GROUP BY status, derived_status
         `;
         
         const statusRows = await dbService.dbAll(statusSql, [currentMonthStr]);
@@ -332,12 +330,10 @@ class FinanceAnalyticsService {
         // 4. Complaints (Trouble Reports from JSON)
         let complaintsCount = 0;
         try {
-            const troubleReportPath = path.join(__dirname, '../logs/trouble_reports.json');
-            if (fs.existsSync(troubleReportPath)) {
-                const data = JSON.parse(fs.readFileSync(troubleReportPath, 'utf8'));
-                // Count reports from this month
-                complaintsCount = data.filter(r => r.createdAt && r.createdAt.startsWith(currentMonthStr)).length;
-            }
+            // Lewat modul laporan gangguan: file per tenant di mode SaaS, file lama di mode SQLite
+            const data = require('../config/troubleReport').getAllTroubleReports();
+            // Count reports from this month
+            complaintsCount = data.filter(r => r.createdAt && r.createdAt.startsWith(currentMonthStr)).length;
         } catch (err) {
             console.error('[FINANCE-ANALYTICS] Failed to read trouble reports:', err.message);
         }

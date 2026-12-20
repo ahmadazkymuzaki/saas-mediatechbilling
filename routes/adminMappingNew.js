@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * FIXED VERSION v3 - adminMappingNew.js
  * Fitur:
@@ -9,7 +10,6 @@
 
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const { adminAuth } = require('./adminAuth');
 const cacheManager = require('../config/cacheManager');
@@ -185,7 +185,7 @@ router.get('/api/mapping/new', adminAuth, async (req, res) => {
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         console.log('🔍 Loading network data in parallel...');
 
@@ -469,7 +469,7 @@ router.post('/api/mapping/update-cable', adminAuth, async (req, res) => {
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         const coordinatesStr = JSON.stringify(coordinates);
 
         let savedId = id;
@@ -563,7 +563,7 @@ router.get('/odp/:id', adminAuth, async (req, res) => {
         if (!id) return res.status(400).json({ success: false, message: 'ODP ID is required' });
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         const odp = await new Promise((resolve, reject) => {
             db.get(`SELECT * FROM odps WHERE id = ?`, [id], (err, row) => {
@@ -588,7 +588,7 @@ router.post('/update-odp', adminAuth, async (req, res) => {
         if (!id) return res.status(400).json({ success: false, message: 'Missing id' });
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         const existingODP = await new Promise((resolve, reject) => {
             db.get(`SELECT id FROM odps WHERE id = ?`, [id], (err, row) => err ? reject(err) : resolve(row));
@@ -648,7 +648,7 @@ router.post('/update-customer', adminAuth, async (req, res) => {
         if (!id || !name || !phone) return res.status(400).json({ success: false, message: 'Missing fields' });
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         const existing = await new Promise((resolve, reject) => {
             db.get(`SELECT id FROM customers WHERE id = ?`, [id], (err, row) => err ? reject(err) : resolve(row));
@@ -686,7 +686,7 @@ router.post('/update-onu', adminAuth, async (req, res) => {
         if (!id || !name || !serial_number || !mac_address) return res.status(400).json({ success: false, message: 'Missing fields' });
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         const existing = await new Promise((resolve, reject) => {
             db.get(`SELECT id FROM onu_devices WHERE id = ?`, [id], (err, row) => err ? reject(err) : resolve(row));

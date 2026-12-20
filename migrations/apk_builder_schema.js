@@ -79,6 +79,8 @@ function resolveBasePublicOrigin() {
 }
 
 async function seedPortalConfigsIfMissing() {
+    // Mode SaaS: konfigurasi portal milik tenant → tanpa konteks tenant dilewati (services/saas/tenantSeeders)
+    if (require('../services/saas/tenantSeeders').skipWithoutTenant()) return false;
     const origin = resolveBasePublicOrigin();
 
     // Check if the previously used signing keystore exists on this machine so existing APK installs can be updated seamlessly
@@ -252,6 +254,7 @@ function runApkBuilderMigration() {
 
 module.exports = {
     runApkBuilderMigration,
+    seedPortalConfigsIfMissing,
     encryptSecret,
     decryptSecret,
     PRIVATE_APK_ROOT,

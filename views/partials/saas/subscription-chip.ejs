@@ -1,0 +1,18 @@
+<%# Chip status langganan workspace (mode SaaS) di topbar admin. Tidak tampil di mode lama / workspace utama. %>
+<% if (typeof tenant !== 'undefined' && tenant && !tenant.isDefault) {
+    const _now = Date.now(), _day = 86400000;
+    let _chip = null;
+    if (tenant.status === 'trial' && tenant.trialEndsAt) {
+        const d = Math.max(0, Math.ceil((new Date(tenant.trialEndsAt).getTime() - _now) / _day));
+        _chip = { tone: d <= 3 ? 'warning' : 'info', icon: 'bi-hourglass-split', text: d > 0 ? `Uji coba · ${d} hari lagi` : 'Uji coba berakhir hari ini', cta: 'Pilih paket' };
+    } else if (tenant.status === 'active' && tenant.periodEnd) {
+        const d = Math.ceil((new Date(tenant.periodEnd).getTime() - _now) / _day);
+        if (d <= 7) _chip = { tone: 'warning', icon: 'bi-calendar-x', text: d > 0 ? `Langganan berakhir ${d} hari lagi` : 'Langganan jatuh tempo', cta: 'Perpanjang' };
+    } else if (!['trial', 'active'].includes(tenant.status)) {
+        _chip = { tone: 'danger', icon: 'bi-exclamation-octagon', text: 'Langganan tidak aktif', cta: 'Aktifkan' };
+    }
+    if (_chip) { %>
+    <a href="/admin/subscription" class="saas-sub-chip saas-badge saas-badge-<%= _chip.tone %>" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;padding:5px 10px;font-weight:700" title="Langganan & Kuota SaaS">
+        <i class="bi <%= _chip.icon %>"></i><span><%= _chip.text %></span><span class="d-none d-lg-inline" style="text-decoration:underline"><%= _chip.cta %></span>
+    </a>
+<% } } %>

@@ -286,9 +286,9 @@ async function getDashboardOverview(rangeInput = {}) {
             ORDER BY total DESC
         `, paramsRange),
         dbAll(`
-            SELECT COALESCE(actor_name, actor_id, 'Unknown') AS actor_name,
+            SELECT MAX(COALESCE(actor_name, actor_id, 'Unknown')) AS actor_name,
                    actor_role,
-                   actor_id,
+                   MAX(actor_id) AS actor_id,
                    COUNT(*) AS total,
                    MAX(timestamp) AS last_seen
             FROM activity_logs
@@ -864,7 +864,7 @@ async function evaluateRule(ruleKey, context = {}) {
         const row = await dbGet(`
             SELECT COUNT(*) AS cnt FROM activity_logs
             WHERE timestamp >= ? AND action IN ('LOGIN_FAILED', 'AUTH_FAILED', '2FA_FAILED', 'OTP_FAILED')
-              AND (? IS NULL OR ip_address = ?)
+              AND (CAST(? AS TEXT) IS NULL OR ip_address = ?)
         `, [since, ip, ip]);
         const cnt = Number(row?.cnt || 0);
         if (cnt >= rule.threshold_count) {
@@ -889,7 +889,7 @@ async function evaluateRule(ruleKey, context = {}) {
         const row = await dbGet(`
             SELECT COUNT(*) AS cnt FROM activity_logs
             WHERE timestamp >= ? AND actor_role = 'Admin' AND actor_type = 'human'
-              AND (? IS NULL OR COALESCE(actor_id, actor_name) = ?)
+              AND (CAST(? AS TEXT) IS NULL OR COALESCE(actor_id, actor_name) = ?)
         `, [since, actor, actor]);
         const cnt = Number(row?.cnt || 0);
         if (cnt >= rule.threshold_count) {
@@ -1267,7 +1267,7 @@ async function generateSummaryReport(reportType, rangeInput = {}) {
 
     if (reportType === 'user') {
         const rows = await dbAll(`
-            SELECT actor_role, COALESCE(actor_id, 'N/A') AS actor_id, COALESCE(actor_name, 'Unknown') AS actor_name,
+            SELECT actor_role, MAX(COALESCE(actor_id, 'N/A')) AS actor_id, MAX(COALESCE(actor_name, 'Unknown')) AS actor_name,
                    COUNT(*) AS total_actions,
                    SUM(CASE WHEN status = 'SUCCESS' THEN 1 ELSE 0 END) AS success_count,
                    SUM(CASE WHEN status IN ('FAILED', 'BLOCKED') THEN 1 ELSE 0 END) AS failed_count,

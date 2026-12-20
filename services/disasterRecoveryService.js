@@ -1,3 +1,4 @@
+const dbConnection = require('./dbConnection');
 /**
  * MediaTech Billing — Cloud-First Disaster Recovery & Safe Staged Restore Engine
  *
@@ -20,7 +21,6 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { pipeline } = require('stream/promises');
-const sqlite3 = require('sqlite3');
 const db = require('./database');
 const googleDriveService = require('./googleDriveService');
 const backupDrEngine = require('./backupDrEngine');
@@ -442,7 +442,7 @@ class DisasterRecoveryService {
                 if ((dbs.engine || 'sqlite') === 'sqlite') {
                     const sqlContent = fs.readFileSync(sqlDumpPath, 'utf8');
                     const stageConn = await new Promise((resolve, reject) => {
-                        const c = new sqlite3.Database(stagedSqlitePath, (e) => (e ? reject(e) : resolve(c)));
+                        const c = dbConnection.openDatabase(stagedSqlitePath, (e) => (e ? reject(e) : resolve(c)));
                     });
                     try {
                         await new Promise((resolve, reject) => {
@@ -617,6 +617,19 @@ class DisasterRecoveryService {
             err.statusCode = 404;
             throw err;
         }
+        const saas = require('../config/tenantMode').isPostgres();
+        if (saas && ['database_only', 'full_dr'].includes(rec.recovery_type)) {
+            // Mode SaaS: database berisi semua ISP; restore database dari workspace akan menimpa file SQLite lama
+            // (bukan database aktif) atau data ISP lain. Pemulihan database dikelola operator platform.
+            const err = new Error('Pemulihan database dari workspace tidak tersedia di mode SaaS. Gunakan pemulihan file pelanggan, atau hubungi operator platform untuk pemulihan database.');
+            err.statusCode = 403;
+            throw err;
+        }
+        if (saas && !require('./tenantContext').getCurrentTenantId()) {
+            const err = new Error('Pemulihan file butuh konteks tenant (mode SaaS).');
+            err.statusCode = 403;
+            throw err;
+        }
         if (rec.status !== 'Staged_Verified') {
             const err = new Error(`Hanya recovery dengan status Staged_Verified yang dapat diterapkan ke produksi (status saat ini: ${rec.status}).`);
             err.statusCode = 400;
@@ -650,7 +663,8 @@ class DisasterRecoveryService {
             for (const sf of stagedFiles) {
                 const relFromFilesRoot = path.relative(rec.target_directory, sf).replace(/\\/g, '/');
                 const safeRel = assertSafeRelativeRestorePath(relFromFilesRoot);
-                const prodDest = path.join(PROJECT_ROOT, safeRel);
+                // Mode SaaS: folder upload tenant aktif (layout relatif sama); mode SQLite: root project (perilaku lama)
+                const prodDest = path.join(require('./saas/tenantStorage').storageRoot(), safeRel);
                 ensureDir(path.dirname(prodDest));
                 if (fs.existsSync(prodDest)) {
                     const safetyFileCopy = path.join(safetyDir, 'replaced_files', safeRel);

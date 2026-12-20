@@ -103,6 +103,12 @@ function timingSafeEqualStr(a, b) {
     return crypto.timingSafeEqual(bufA, bufB);
 }
 
+// Mode SaaS: tenant pemilik token (null = mode lama / konteks platform)
+function currentJwtTenantId() {
+    if (String(process.env.DB_ENGINE || 'sqlite').toLowerCase() !== 'postgres') return undefined;
+    return require('../services/tenantContext').getCurrentTenantId() || null;
+}
+
 function signPortalJwt(payload, portalRole, options = {}) {
     const jti = crypto.randomBytes(16).toString('hex');
     const claims = {
@@ -111,6 +117,9 @@ function signPortalJwt(payload, portalRole, options = {}) {
         role: portalRole,
         jti
     };
+    // Mode SaaS: token hanya berlaku di workspace tempat ia diterbitkan (klaim tidak bisa ditimpa payload)
+    const tid = currentJwtTenantId();
+    if (tid !== undefined) claims.tid = tid;
     return jwt.sign(claims, getJwtSecret(), {
         expiresIn: options.expiresIn || '7d',
         issuer: 'mediatech-billing',
@@ -159,6 +168,10 @@ function verifyPortalJwt(token, expectedRole) {
     }
     if (isJwtRevoked(token, decoded)) {
         throw new Error('Token revoked');
+    }
+    const tid = currentJwtTenantId();
+    if (tid !== undefined && (decoded.tid || null) !== tid) {
+        throw new Error('Token milik workspace lain');
     }
     return decoded;
 }

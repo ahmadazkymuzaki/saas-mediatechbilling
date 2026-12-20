@@ -1,0 +1,104 @@
+<%- include('partials/top', { title: 'Ringkasan' }) %>
+<% const rp = (n) => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
+   const num = (n) => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
+   const fmt = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', timeZone: 'Asia/Jakarta' }) : '—';
+   const dur = (s) => { s = Number(s) || 0; const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? d + 'h ' + h + 'j' : h ? h + 'j ' + m + 'm' : m + 'm'; };
+   const mb = (b) => Math.round((Number(b) || 0) / 1048576) + ' MB';
+   const tone = (p) => p === null || p === undefined ? 'neutral' : p >= 90 ? 'danger' : p >= 75 ? 'warning' : 'success';
+   const conv = kpis.conversion.total ? Math.round((kpis.conversion.converted / kpis.conversion.total) * 100) : null;
+   const _can = typeof can === 'function' ? can : function () { return true; }; %>
+<div class="sa-head">
+    <div><h1>Ringkasan platform</h1><p>Kondisi seluruh workspace ISP, pendapatan langganan, dan tindakan yang menunggu Anda.</p></div>
+    <div class="sa-actions">
+        <% if (_can('tenants.manage')) { %><a class="sp-btn sp-btn-primary sp-btn-sm" href="/superadmin/tenants/new"><i class="bi bi-plus-lg"></i> Tambah ISP</a><% } %>
+    </div>
+</div>
+
+<% if (health) { %>
+<div class="sa-strip" aria-label="Kesehatan server">
+    <span class="sa-strip-item"><i class="bi bi-cpu"></i> CPU <b><%= health.cpu === null ? '—' : health.cpu + '%' %></b><span class="sp-dot" style="background:var(--sp-<%= tone(health.cpu) === 'neutral' ? 'border-strong' : tone(health.cpu) %>)"></span></span>
+    <span class="sa-strip-item"><i class="bi bi-memory"></i> RAM <b><%= health.mem %>%</b><span class="sp-dot" style="background:var(--sp-<%= tone(health.mem) %>)"></span></span>
+    <span class="sa-strip-item"><i class="bi bi-hdd"></i> Disk <b><%= health.disk === null ? '—' : health.disk + '%' %></b><span class="sp-dot" style="background:var(--sp-<%= tone(health.disk) === 'neutral' ? 'border-strong' : tone(health.disk) %>)"></span></span>
+    <span class="sa-strip-item"><i class="bi bi-boxes"></i> Heap <b><%= mb(health.heap) %></b></span>
+    <span class="sa-strip-item"><i class="bi bi-clock-history"></i> Uptime <b><%= dur(health.uptime) %></b></span>
+    <% if (system.pool) { %><span class="sa-strip-item"><i class="bi bi-database"></i> Pool PG <b><%= system.pool.total %>/<%= system.pool.idle %> idle</b><% if (system.pool.waiting) { %><span class="sp-badge sp-badge-warning"><%= system.pool.waiting %> antre</span><% } %></span><% } %>
+    <% if (system.workers) { %><span class="sa-strip-item"><i class="bi bi-gear-wide-connected"></i> Worker <span class="sp-badge <%= system.workers.started ? 'sp-badge-success' : 'sp-badge-neutral' %>"><%= system.workers.started ? 'Berjalan' : 'Mati' %></span></span><% } %>
+    <% if (_can('health')) { %><a href="/superadmin/system-health" style="margin-left:auto;font-weight:700;font-size:12.5px">Detail <i class="bi bi-arrow-right"></i></a><% } %>
+</div>
+<% } %>
+
+<div class="sa-kpis is-4">
+    <div class="sa-kpi"><small>Workspace</small><b><%= num(data.total) %></b>
+        <div class="sa-kpi-split">
+            <a class="sp-badge sp-badge-success" href="/superadmin/tenants?status=active"><%= num(data.byStatus.active) %> aktif</a>
+            <a class="sp-badge sp-badge-info" href="/superadmin/tenants?status=trial"><%= num(data.byStatus.trial) %> trial</a>
+            <a class="sp-badge sp-badge-warning" href="/superadmin/tenants?status=expired"><%= num(data.byStatus.expired) %> berakhir</a>
+            <a class="sp-badge sp-badge-danger" href="/superadmin/tenants?status=suspended"><%= num(data.byStatus.suspended) %> ditangguhkan</a>
+        </div>
+    </div>
+    <div class="sa-kpi"><small>MRR · ARR</small><b><%= rp(data.mrr) %></b><span>ARR <span class="sa-num"><%= rp(data.arr) %></span> · langganan aktif berbayar</span></div>
+    <div class="sa-kpi"><small>Pelanggan akhir · perangkat</small><b><%= num(data.totalCustomers) %></b><span class="sa-num"><%= num(kpis.devices.routers) %> router · <%= num(kpis.devices.olts) %> OLT · <%= num(kpis.devices.aps) %> AP</span></div>
+    <div class="sa-kpi"><small>Risiko churn</small><b style="color:<%= kpis.churnRisk ? 'var(--sp-warning)' : 'inherit' %>"><%= num(kpis.churnRisk) %></b><span>Berakhir ≤7 hari tanpa invoice, atau tidak aktif 14 hari<% if (conv !== null) { %> · konversi trial <span class="sa-num"><%= conv %>%</span><% } %></span></div>
+</div>
+
+<h2 style="font-size:16px;margin:4px 0 12px">Action Center</h2>
+<div class="sa-grid-2">
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2><i class="bi bi-bank"></i> Transfer manual menunggu verifikasi</h2><span class="sa-count"><%= actions.approvals.length %></span></div>
+        <div class="sa-panel-body">
+            <% if (!actions.approvals.length) { %><p class="sp-muted" style="margin:0;font-size:13.5px">Tidak ada bukti transfer yang menunggu.</p><% } else { %>
+            <ul class="sa-actlist">
+                <% actions.approvals.forEach(function (i) { %>
+                <li><div><b><%= i.tenant_name %></b><small class="sp-mono"><%= i.invoice_number %> · <%= rp(i.amount) %></small></div>
+                    <% if (_can('invoices')) { %><a class="sp-btn sp-btn-primary sp-btn-sm" href="/superadmin/invoices?tab=waiting&q=<%= encodeURIComponent(i.invoice_number) %>">Periksa</a><% } %></li>
+                <% }) %>
+            </ul><% } %>
+        </div>
+    </section>
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2><i class="bi bi-hourglass-bottom"></i> Berakhir ≤ 3 hari</h2><span class="sa-count"><%= actions.expiring.length %></span></div>
+        <div class="sa-panel-body">
+            <% if (!actions.expiring.length) { %><p class="sp-muted" style="margin:0;font-size:13.5px">Tidak ada workspace yang segera berakhir.</p><% } else { %>
+            <ul class="sa-actlist">
+                <% actions.expiring.forEach(function (t) { %>
+                <li><div><a href="/superadmin/tenants/<%= t.id %>"><b><%= t.name %></b></a><small><%= t.status === 'trial' ? 'Trial' : 'Langganan' %> berakhir <%= fmt(t.ends_at) %></small></div>
+                    <% if (t.wa) { %><a class="sp-btn sp-btn-secondary sp-btn-sm" href="<%= t.wa %>" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Ingatkan</a><% } else { %><span class="sp-muted" style="font-size:12px">No. WA kosong</span><% } %></li>
+                <% }) %>
+            </ul><% } %>
+        </div>
+    </section>
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2><i class="bi bi-globe2"></i> Custom domain menunggu</h2><span class="sa-count"><%= actions.domains.length %></span></div>
+        <div class="sa-panel-body">
+            <% if (!actions.domains.length) { %><p class="sp-muted" style="margin:0;font-size:13.5px">Semua custom domain sudah diproses.</p><% } else { %>
+            <ul class="sa-actlist">
+                <% actions.domains.forEach(function (d) { %>
+                <li><div><b class="sp-mono" style="font-size:13px"><%= d.domain %></b><small><%= d.tenant_name %> · <%= !d.verified_at ? 'TXT belum terverifikasi' : 'menunggu persetujuan Nginx/SSL' %></small></div>
+                    <% if (_can('domains')) { %><a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/domains?status=pending">Buka</a><% } %></li>
+                <% }) %>
+            </ul><% } %>
+        </div>
+    </section>
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2><i class="bi bi-life-preserver"></i> Tiket bantuan terbuka</h2><span class="sa-count"><%= kpis.openTickets %></span></div>
+        <div class="sa-panel-body">
+            <% if (!actions.tickets.length) { %><p class="sp-muted" style="margin:0;font-size:13.5px">Tidak ada tiket terbuka.</p><% } else { %>
+            <ul class="sa-actlist">
+                <% actions.tickets.forEach(function (k) { const p = PRIORITY_META[k.priority] || { label: k.priority, tone: 'neutral' }; %>
+                <li><div><b><%= k.subject %></b><small><%= k.tenant_name %> · <span class="sp-mono"><%= k.ticket_number %></span></small></div>
+                    <span style="display:flex;gap:6px;align-items:center"><span class="sp-badge sp-badge-<%= p.tone %>"><%= p.label %></span><% if (_can('tickets')) { %><a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/tickets/<%= k.id %>">Balas</a><% } %></span></li>
+                <% }) %>
+            </ul><% } %>
+        </div>
+    </section>
+</div>
+
+<div class="sa-grid-2">
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Workspace baru per bulan</h2></div><div class="sa-panel-body">
+        <%- include('partials/bar-chart', { chartId: 'ch-growth', series: data.growth, kind: 'int', label: 'Workspace baru' }) %>
+    </div></section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Pendapatan langganan per bulan</h2></div><div class="sa-panel-body">
+        <%- include('partials/bar-chart', { chartId: 'ch-revenue', series: data.revenue, kind: 'rp', label: 'Pendapatan' }) %>
+    </div></section>
+</div>
+<%- include('partials/bottom') %>

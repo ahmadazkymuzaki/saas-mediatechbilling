@@ -1,0 +1,84 @@
+<%- include('partials/top', { title: 'Invoice & Pendapatan' }) %>
+<% const rp = (n) => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
+   const fmt = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }) : '—';
+   const qs = (extra) => { const p = new URLSearchParams(Object.assign({ tab: tab, q: filter.q || '', from: filter.from || '', to: filter.to || '' }, extra || {})); [...p.keys()].forEach(function (k) { if (!p.get(k)) p.delete(k); }); return p.toString(); }; %>
+<div class="sa-head">
+    <div><h1>Invoice & Pendapatan</h1><p>Verifikasi transfer manual, kirim pengingat, dan ekspor laporan pendapatan. Pembayaran Midtrans terkonfirmasi otomatis lewat webhook.</p></div>
+    <div class="sa-actions">
+        <a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/invoices/export.csv?<%= qs() %>"><i class="bi bi-filetype-csv"></i> Ekspor CSV (Excel)</a>
+        <a class="sp-btn sp-btn-primary sp-btn-sm" href="#manual"><i class="bi bi-plus-lg"></i> Invoice manual</a>
+    </div>
+</div>
+<div class="sa-kpis is-4">
+    <div class="sa-kpi"><small>Pendapatan bulan ini</small><b><%= rp(totals.month_paid) %></b><span>Invoice lunas sejak tgl 1</span></div>
+    <div class="sa-kpi"><small>Piutang berjalan</small><b><%= rp(totals.outstanding) %></b><span>Belum dibayar + menunggu verifikasi</span></div>
+    <div class="sa-kpi"><small>Menunggu verifikasi</small><b><%= counts.waiting %></b><span>Bukti transfer perlu diperiksa</span></div>
+    <div class="sa-kpi"><small>Total diskon kupon</small><b><%= rp(totals.discounts) %></b><span>Dari invoice lunas</span></div>
+</div>
+<nav class="sa-tabs" aria-label="Status invoice">
+    <% Object.keys(tabs).forEach(function (k) { const c = counts[k]; %>
+        <a href="/superadmin/invoices?<%= qs({ tab: k }) %>" class="<%= tab === k ? 'is-active' : '' %>"><%= tabs[k].label %><% if (c !== undefined) { %> <span class="sa-count"><%= c %></span><% } %></a>
+    <% }) %>
+</nav>
+<form class="sa-filters" method="get" action="/superadmin/invoices" role="search">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <input class="sp-input" type="search" name="q" value="<%= filter.q %>" placeholder="Nomor invoice / workspace" aria-label="Cari invoice">
+    <input class="sp-input" type="date" name="from" value="<%= filter.from || '' %>" aria-label="Dari tanggal" style="min-width:150px">
+    <input class="sp-input" type="date" name="to" value="<%= filter.to || '' %>" aria-label="Sampai tanggal" style="min-width:150px">
+    <button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit">Terapkan</button>
+</form>
+<div class="sp-table-wrap">
+    <% if (!invoices.length) { %><div class="sa-empty"><i class="bi bi-inbox" style="font-size:28px"></i><p>Tidak ada invoice di tab ini.</p></div><% } else { %>
+    <table class="sp-table">
+        <thead><tr><th>Nomor</th><th>Workspace</th><th>Paket</th><th class="is-num">Jumlah</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+        <tbody><% invoices.forEach(function (i) { const m = INVOICE_META[i.status] || { label: i.status, tone: 'neutral' }; const isImg = i.proof_path && /\.(jpe?g|png|webp)$/i.test(i.proof_path); %>
+            <tr>
+                <td class="sp-mono"><%= i.invoice_number %><div class="sp-muted" style="font-size:11.5px"><%= i.kind %> · <%= i.payment_method || '—' %></div></td>
+                <td><a href="/superadmin/tenants/<%= i.tenant_id %>"><%= i.tenant_name %></a><div class="sp-mono sp-muted" style="font-size:11.5px"><%= i.tenant_slug %></div></td>
+                <td><%= i.plan_name || '—' %> · <%= i.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' %></td>
+                <td class="is-num"><%= rp(i.amount) %>
+                    <% if (Number(i.discount_amount) > 0) { %><div class="sp-muted" style="font-size:11.5px">kupon <%= i.coupon_code %> −<%= rp(i.discount_amount) %></div><% } %>
+                    <% if (Number(i.tax_amount) > 0) { %><div class="sp-muted" style="font-size:11.5px">PPN <%= rp(i.tax_amount) %></div><% } %></td>
+                <td><span class="sp-badge sp-badge-<%= m.tone %>"><%= m.label %></span><% if (i.notes) { %><div class="sp-muted" style="font-size:11.5px;max-width:220px"><%= i.notes %></div><% } %>
+                    <% if (i.reminder_sent_at) { %><div class="sp-muted" style="font-size:11.5px">Diingatkan <%= fmt(i.reminder_sent_at) %></div><% } %></td>
+                <td class="sp-mono" style="font-size:12.5px"><%= i.status === 'paid' ? 'Lunas ' + fmt(i.paid_at) : fmt(i.created_at) %><% if (['pending', 'waiting_approval'].includes(i.status)) { %><div class="sp-muted">Tempo <%= fmt(i.due_at) %></div><% } %></td>
+                <td>
+                    <% if (i.proof_path) { %>
+                        <a href="/superadmin/invoices/<%= i.id %>/proof" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:6px">
+                            <% if (isImg) { %><img src="/superadmin/invoices/<%= i.id %>/proof" alt="Bukti transfer <%= i.invoice_number %>" loading="lazy" style="display:block;width:96px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--sp-border)"><% } %><span style="font-size:12px;font-weight:700"><i class="bi <%= isImg ? 'bi-zoom-in' : 'bi-file-earmark-pdf' %>"></i> Lihat bukti</span>
+                        </a>
+                    <% } %>
+                    <div class="sa-actions">
+                        <a class="sp-btn sp-btn-ghost sp-btn-sm" href="/superadmin/invoices/<%= i.id %>/pdf">PDF</a>
+                        <% if (i.status === 'waiting_approval' || i.status === 'pending') { %>
+                            <form method="post" action="/superadmin/invoices/<%= i.id %>/approve" data-confirm="Setujui pembayaran <%= i.invoice_number %> sebesar <%= rp(i.amount) %>? Langganan <%= i.tenant_name %> langsung diaktifkan."><button class="sp-btn sp-btn-primary sp-btn-sm" type="submit">Setujui</button></form>
+                            <form method="post" action="/superadmin/invoices/<%= i.id %>/remind" data-confirm="Kirim pengingat ke pemilik <%= i.tenant_name %> (email + WA platform)?"><button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit"><i class="bi bi-bell"></i> Ingatkan</button></form>
+                        <% } %>
+                        <% if (i.status === 'pending') { %>
+                            <form method="post" action="/superadmin/invoices/<%= i.id %>/cancel" data-confirm="Batalkan invoice <%= i.invoice_number %>?"><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit">Batalkan</button></form>
+                        <% } %>
+                        <% if (i.status === 'waiting_approval') { %>
+                            <form class="sa-inline-form" method="post" action="/superadmin/invoices/<%= i.id %>/reject"><input class="sp-input" style="height:34px;width:150px" name="reason" placeholder="Alasan tolak" aria-label="Alasan penolakan" required minlength="3"><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit">Tolak</button></form>
+                        <% } %>
+                    </div>
+                </td>
+            </tr>
+        <% }) %></tbody>
+    </table>
+    <% } %>
+</div>
+
+<section class="sa-panel" id="manual" style="margin-top:16px">
+    <div class="sa-panel-head"><h2>Buat invoice manual</h2><span class="sp-muted" style="font-size:12.5px">Paket privat diperbolehkan · kupon & PPN diterapkan otomatis</span></div>
+    <div class="sa-panel-body">
+        <form class="sa-inline-form" method="post" action="/superadmin/invoices/manual">
+            <div class="sp-field" style="min-width:220px"><label for="m-tenant">Workspace</label><select class="sp-select" id="m-tenant" name="tenantId" required><% tenants.filter(function (t) { return !t.is_default; }).forEach(function (t) { %><option value="<%= t.id %>"><%= t.name %> (<%= t.slug %>)</option><% }) %></select></div>
+            <div class="sp-field"><label for="m-plan">Paket</label><select class="sp-select" id="m-plan" name="planId" required><% plans.filter(function (p) { return p.is_active; }).forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %> · <%= rp(p.price_monthly) %>/bln</option><% }) %></select></div>
+            <div class="sp-field"><label for="m-cycle">Siklus</label><select class="sp-select" id="m-cycle" name="billingCycle"><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option></select></div>
+            <div class="sp-field"><label for="m-coupon">Kupon</label><input class="sp-input sp-mono" id="m-coupon" name="couponCode" maxlength="32" placeholder="opsional" style="text-transform:uppercase;width:140px"></div>
+            <div class="sp-field" style="flex:1;min-width:180px"><label for="m-notes">Catatan</label><input class="sp-input" id="m-notes" name="notes" maxlength="300"></div>
+            <button class="sp-btn sp-btn-primary" type="submit">Buat invoice</button>
+        </form>
+    </div>
+</section>
+<%- include('partials/bottom') %>

@@ -77,7 +77,44 @@ function maskSecretForDisplay(secret) {
     return `${MASK_PLACEHOLDER}${s.slice(-4)}`;
 }
 
+// ---- Mode tenant (DB_ENGINE=postgres + konteks tenant): seluruh konfigurasi gateway — termasuk secret yang
+// di mode file berada di .env global — disimpan di tenant_settings.payment_gateway.<provider>.<field>
+// (secret terenkripsi AES-256-GCM oleh tenantSettingsStore). Opsi path eksplisit (uji) tetap memakai file.
+function tenantActive(options = {}) {
+    if (options.envPath || options.settingsPath) return null;
+    return require('./tenantMode').activeTenantId();
+}
+
+function tenantEnvValues() {
+    const { getSetting } = require('./settingsManager');
+    const out = {};
+    for (const def of Object.values(GATEWAY_DEFINITIONS)) {
+        for (const field of def.fields) {
+            if (!field.envKey) continue;
+            const v = getSetting(`payment_gateway.${def.id}.${field.name}`, undefined);
+            if (v !== undefined && v !== null && v !== '') out[field.envKey] = String(v);
+        }
+    }
+    return out;
+}
+
+/** Padanan envFileService.updatePaymentEnvVars untuk tenant. */
+function updateTenantPaymentValues(providerId, envUpdates) {
+    const def = GATEWAY_DEFINITIONS[providerId];
+    const { updateSetting } = require('./settingsManager');
+    const updatedKeys = [];
+    for (const field of def.fields) {
+        if (!field.envKey || !Object.prototype.hasOwnProperty.call(envUpdates, field.envKey)) continue;
+        if (!updateSetting(`payment_gateway.${providerId}.${field.name}`, envUpdates[field.envKey])) {
+            throw new Error(`Gagal menyimpan ${field.label} untuk tenant`);
+        }
+        updatedKeys.push(field.envKey);
+    }
+    return { updatedKeys };
+}
+
 function readRawSettingsJson(settingsPath = SETTINGS_PATH) {
+    if (settingsPath === SETTINGS_PATH && tenantActive()) return require('./settingsManager').readRawSettings();
     try {
         if (!fs.existsSync(settingsPath)) return {};
         return JSON.parse(fs.readFileSync(settingsPath, 'utf8')) || {};
@@ -87,6 +124,21 @@ function readRawSettingsJson(settingsPath = SETTINGS_PATH) {
 }
 
 function writeRawSettingsJson(obj, settingsPath = SETTINGS_PATH) {
+    if (settingsPath === SETTINGS_PATH && tenantActive()) {
+        // Objek meta (enabled/production/base_url/last_test) dibangun ulang pemanggil: gabungkan dengan field
+        // tenant yang sudah ada (mode, merchant_code, secret) agar tidak hilang.
+        const sm = require('./settingsManager');
+        const cur = sm.readRawSettings();
+        if (obj && obj.payment_gateway && typeof obj.payment_gateway === 'object') {
+            for (const p of SUPPORTED_PROVIDERS) {
+                if (obj.payment_gateway[p] && typeof obj.payment_gateway[p] === 'object') {
+                    obj.payment_gateway[p] = { ...((cur.payment_gateway && cur.payment_gateway[p]) || {}), ...obj.payment_gateway[p] };
+                }
+            }
+        }
+        sm.writeRawSettings(obj);
+        return;
+    }
     // Strip all payment gateway secret keys before persisting settings.json
     if (obj && obj.payment_gateway && typeof obj.payment_gateway === 'object') {
         for (const p of SUPPORTED_PROVIDERS) {
@@ -112,6 +164,9 @@ function writeRawSettingsJson(obj, settingsPath = SETTINGS_PATH) {
  * so multi-worker / PM2 instances always see credentials newly saved from the web UI).
  */
 function readEnvValues(options = {}) {
+    if (tenantActive(options)) return tenantEnvValues();
+    // Mode SaaS tanpa tenant: kredensial gateway milik ISP tidak boleh diambil dari .env platform
+    if (!options.envPath && require('./secretManager').saasPlatformScope()) return {};
     let diskEnv = {};
     try {
         diskEnv = envFileService.readEnvFile(options.envPath);
@@ -137,6 +192,7 @@ function readEnvValues(options = {}) {
  * (useful for workers, schedulers, or after external updates).
  */
 function reloadEnvFromDisk(options = {}) {
+    if (tenantActive(options)) return tenantEnvValues(); // tenant tidak memakai .env
     const diskEnv = envFileService.readEnvFile(options.envPath);
     if (!options.envPath) {
         for (const key of envFileService.ALLOWED_PAYMENT_ENV_KEYS) {
@@ -295,7 +351,7 @@ function getAllProvidersPublicStatus(options = {}) {
             validationErrors: validation.errors,
             configStatus,
             lastTest: cfg.last_test || null,
-            webhookUrl: `${(cfg.base_url || appBase).replace(/\/+$/, '')}${def.webhookPath}`,
+            webhookUrl: `${(cfg.base_url || appBase).replace(/\/+$/, '')}${require('../services/saas/tenantWebhook').paymentWebhookPath(id)}`,
             fields
         };
     }
@@ -365,11 +421,13 @@ async function saveProviderConfig(providerId, input = {}, options = {}) {
         throw err;
     }
 
-    // 1. Write .env atomically FIRST (if this fails, nothing changes!)
-    const envResult = await envFileService.updatePaymentEnvVars(envUpdates, {
-        envPath: options.envPath,
-        backupDir: options.backupDir
-    });
+    // 1. Write .env atomically FIRST (if this fails, nothing changes!) — tenant: tenant_settings
+    const envResult = tenantActive(options)
+        ? updateTenantPaymentValues(id, envUpdates)
+        : await envFileService.updatePaymentEnvVars(envUpdates, {
+            envPath: options.envPath,
+            backupDir: options.backupDir
+        });
 
     // 2. Check completeness after save; if now incomplete, auto-disable to stay safe
     const validation = validateProviderConfig(id, nextCfg);

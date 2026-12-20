@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 const { getSetting } = require('./settingsManager');
 const logger = require('./logger');
 
@@ -328,11 +329,10 @@ class WhatsAppCommands {
             const technicianGroupId = getSetting('technician_group_id', '');
             
             // Get technician data from database
-            const sqlite3 = require('sqlite3').verbose();
             const path = require('path');
             
             const dbPath = path.join(__dirname, '../data/billing.db');
-            const db = new sqlite3.Database(dbPath);
+            const db = dbConnection.openDatabase(dbPath);
             
             const technicians = await new Promise((resolve, reject) => {
                 const query = `

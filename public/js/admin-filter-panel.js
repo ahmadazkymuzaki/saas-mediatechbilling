@@ -3,7 +3,7 @@
  * Tidak menyimpan/mengubah state filter: hanya membaca nilai kontrol di dalam panel,
  * menampilkan jumlah filter aktif + chip, dan membuka/menutup panel (hanya tampilan).
  *
- * Markup (lihat docs/ADMIN_FILTER_REDESIGN.md):
+ * Markup (lihat docs/ui-redesign/ADMIN_FILTER_REDESIGN.md):
  *   [data-adm-filter] > [data-adm-filter-toggle] (+ [data-adm-filter-label], [data-adm-filter-count])
  *                     > [data-adm-filter-chips]
  *                     > [data-adm-filter-panel] > kontrol (select/input) di dalam .adm-field

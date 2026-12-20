@@ -1,6 +1,7 @@
+const dbConnection = require('../services/dbConnection');
 const logger = require('./logger');
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { getCompanyHeader, getFooterInfo } = require('./message-templates');
@@ -42,7 +43,7 @@ class WhatsAppCollectorCommands {
     // Cek apakah nomor WA cocok dengan kolektor manapun
     async isCollectorNumber(phoneNumber) {
         return new Promise((resolve) => {
-            const db = new sqlite3.Database(this.dbPath);
+            const db = dbConnection.openDatabase(this.dbPath);
             // Toleransi pencarian nomor dengan atau tanpa awalan 62 atau 08
             let searchPhone = phoneNumber.startsWith('62') ? '0' + phoneNumber.slice(2) : phoneNumber;
             
@@ -91,7 +92,7 @@ class WhatsAppCollectorCommands {
 
         const isPhoneNumber = /^[\d\+\-]+$/.test(searchTerm);
         
-        const db = new sqlite3.Database(this.dbPath);
+        const db = dbConnection.openDatabase(this.dbPath);
         
         let query = `
             SELECT i.invoice_number, i.amount, 
@@ -165,7 +166,7 @@ class WhatsAppCollectorCommands {
             return;
         }
 
-        const db = new sqlite3.Database(this.dbPath);
+        const db = dbConnection.openDatabase(this.dbPath);
 
         // Validasi Tagihan
         db.get(`
@@ -200,7 +201,7 @@ class WhatsAppCollectorCommands {
                 );
 
                 const fileName = `setoran_${invoiceNumber}_${Date.now()}.jpg`;
-                const filePath = path.join(this.uploadDir, fileName);
+                const filePath = path.join(tenantStorage.ensureDir('public/uploads/payments'), fileName);
                 
                 fs.writeFileSync(filePath, buffer);
 

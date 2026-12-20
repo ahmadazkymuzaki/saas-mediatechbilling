@@ -1,6 +1,6 @@
 /**
  * Menyalin data perangkat dari ACS Lite ke cache lokal. Halaman Billing membaca cache, bukan ACS.
- * Berjalan di proses web, atau di proses sendiri lewat scripts/modem-sync-worker.js.
+ * Berjalan di proses web, atau di proses sendiri lewat scripts/runtime/modem-sync-worker.js.
  */
 const dbService = require('../dbService');
 const client = require('./client');

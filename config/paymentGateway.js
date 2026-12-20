@@ -5,11 +5,45 @@ const paymentGatewayConfig = require('./payment-gateways');
 class PaymentGatewayManager {
 
     constructor() {
-        this.gateways = {};
-        this.activeGateway = null;
-        this.configs = {};
+        // State gateway per sumber konfigurasi: '__file__' (settings.json/.env, perilaku lama) atau tenantId
+        // (DB_ENGINE=postgres). Properti gateways/configs/activeGateway di bawah adalah getter/setter ke state
+        // sumber aktif, sehingga seluruh method lama tetap apa adanya dan instance singleton aman dipakai
+        // lintas tenant (kredensial tenant A tidak pernah dipakai untuk tenant B).
+        this._states = new Map();
         this._initGateways();
     }
+
+    _stateKey() {
+        return require('./tenantMode').activeTenantId() || '__file__';
+    }
+
+    _state() {
+        const key = this._stateKey();
+        let st = this._states.get(key);
+        if (key !== '__file__') {
+            // Inisialisasi ulang otomatis bila settings tenant berubah (snapshot baru di cache)
+            const snap = require('../services/saas/tenantSettingsStore').getCached(key);
+            if (!st || st.snapRef !== snap) {
+                st = { gateways: {}, configs: {}, activeGateway: null, snapRef: snap, initializing: true };
+                this._states.set(key, st);
+                this._initGateways();
+                st.initializing = false;
+            }
+            return st;
+        }
+        if (!st) {
+            st = { gateways: {}, configs: {}, activeGateway: null };
+            this._states.set(key, st);
+        }
+        return st;
+    }
+
+    get gateways() { return this._state().gateways; }
+    set gateways(v) { this._state().gateways = v; }
+    get configs() { return this._state().configs; }
+    set configs(v) { this._state().configs = v; }
+    get activeGateway() { return this._state().activeGateway; }
+    set activeGateway(v) { this._state().activeGateway = v; }
 
     _initGateways() {
         this.gateways = {};
@@ -498,7 +532,9 @@ class TripayGateway {
                 price: parseInt(invoice.amount),
                 quantity: 1
             }],
-            callback_url: paymentType === 'voucher' ? `${appBaseUrl}/voucher/payment-webhook` : `${appBaseUrl}/payment/webhook/tripay`,
+            callback_url: paymentType === 'voucher'
+                ? `${appBaseUrl}${require('../services/saas/tenantWebhook').voucherWebhookPath()}`
+                : `${appBaseUrl}${require('../services/saas/tenantWebhook').paymentWebhookPath('tripay')}`,
             return_url: paymentType === 'voucher' ? `${appBaseUrl}/voucher/finish` : `${appBaseUrl}/payment/finish`
         };
 
@@ -707,4 +743,6 @@ class TripayGateway {
     }
 }
 
-module.exports = PaymentGatewayManager; 
+module.exports = PaymentGatewayManager;
+// Dipakai billing langganan SaaS (platform) dengan kredensial Midtrans milik platform, terpisah dari gateway ISP.
+module.exports.MidtransGateway = MidtransGateway; 

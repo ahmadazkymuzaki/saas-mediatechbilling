@@ -2248,7 +2248,7 @@ class AuthSecurityService {
                 [sinceWib]
             ),
             dbAll(
-                `SELECT ip_address, ip_scope, MAX(is_whitelisted) AS is_whitelisted,
+                `SELECT ip_address, MAX(ip_scope) AS ip_scope, MAX(is_whitelisted) AS is_whitelisted,
                         COUNT(*) AS total_attempts,
                         SUM(CASE WHEN event_type = 'LOGIN_FAILED' THEN 1 ELSE 0 END) AS failed_attempts,
                         MAX(timestamp_wib) AS last_seen

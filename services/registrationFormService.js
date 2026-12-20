@@ -15,6 +15,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const tenantStorage = require('./saas/tenantStorage');
 const crypto = require('crypto');
 const PDFDocument = require('pdfkit');
 const { signPdfBufferAsync } = require('./pdfSignService');
@@ -23,7 +24,7 @@ const QRCode = require('qrcode');
 const billingManager = require('../config/billing');
 const { parsePhone } = require('../utils/phone');
 
-const ARCHIVE_ROOT = path.join(__dirname, '..', 'private_uploads', 'registration-forms');
+const ARCHIVE_ROOT = () => tenantStorage.resolvePath('private_uploads/registration-forms');
 const LOGO_PATH = path.join(__dirname, '..', 'public', 'img', 'logo.png');
 
 const COLORS = {
@@ -799,7 +800,7 @@ async function createVersion(customerId, data, actor) {
     // Bila gagal, otomatis memakai PDF tanpa tanda tangan.
     const buffer = await signPdfBufferAsync(rendered, signOptions(company, { ...data, customerId }, actor));
 
-    const dir = path.join(ARCHIVE_ROOT, String(customerId));
+    const dir = path.join(ARCHIVE_ROOT(), String(customerId));
     fs.mkdirSync(dir, { recursive: true });
     const filename = buildFilename(data, version);
     const filePath = path.join(dir, filename);
@@ -833,7 +834,7 @@ function signOptions(company, data, actor = 'system') {
 
 async function readArchived(row, data) {
     const abs = path.resolve(path.join(__dirname, '..'), row.file_path);
-    if (!abs.startsWith(path.resolve(ARCHIVE_ROOT))) return null; // cegah path traversal
+    if (!abs.startsWith(path.resolve(ARCHIVE_ROOT()))) return null; // cegah path traversal
     if (!fs.existsSync(abs)) return null;
     // Arsip lama (belum bertanda tangan) ditandatangani saat diunduh; file arsip di disk tidak diubah.
     const raw = fs.readFileSync(abs);

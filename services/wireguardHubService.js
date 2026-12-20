@@ -351,6 +351,8 @@ function buildBranchScript({
  * 5. Return script copy-paste untuk MikroTik Cabang
  */
 async function provisionBranchRouter(input = {}) {
+    // Mode SaaS: cek kuota router SEBELUM konfigurasi WireGuard di router hub dibuat
+    await require('./quotaGuardService').assertCanAdd('routers');
     await ensureTable();
     const branchName = sanitizeRosStr(input.name || input.branch_name, 48);
     if (!branchName) throw new Error('Nama router cabang wajib diisi.');

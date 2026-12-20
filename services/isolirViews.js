@@ -18,7 +18,7 @@ async function record(customerId, now = Date.now()) {
     await ensureSchema();
     const at = new Date(now).toISOString();
     await dbRun(`INSERT INTO isolir_page_views (customer_id, total, first_at, last_at) VALUES (?, 1, ?, ?)
-        ON CONFLICT(customer_id) DO UPDATE SET total = total + 1, last_at = excluded.last_at WHERE last_at <= ?`,
+        ON CONFLICT(customer_id) DO UPDATE SET total = isolir_page_views.total + 1, last_at = excluded.last_at WHERE isolir_page_views.last_at <= ?`,
         [customerId, at, at, new Date(now - GAP_MS).toISOString()]);
 }
 

@@ -1,0 +1,4380 @@
+{
+ "generatedAt": "2026-12-19T14:17:28.135Z",
+ "counts": {
+  "public": 212,
+  "logs": 15,
+  "gis": 17
+ },
+ "tables": [
+  {
+   "table": "public.access_points",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "ip_address": "text",
+    "web_port": "bigint",
+    "username": "text",
+    "password": "text",
+    "brand": "text",
+    "model": "text",
+    "description": "text",
+    "created_at": "timestamptz",
+    "latitude": "double precision",
+    "longitude": "double precision",
+    "snmp_community": "text",
+    "snmp_port": "bigint",
+    "snmp_version": "text"
+   }
+  },
+  {
+   "table": "public.acs_audit_log",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "action": "text",
+    "device_id": "text",
+    "customer_id": "bigint",
+    "detail": "text",
+    "actor": "text",
+    "actor_role": "text",
+    "ip": "text",
+    "result": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_alert",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "down": "bigint",
+    "since": "text"
+   }
+  },
+  {
+   "table": "public.acsl_audit",
+   "tenant": true,
+   "columns": {
+    "key": "text",
+    "customer_id": "bigint",
+    "sn": "text",
+    "status": "text",
+    "billing_sn": "text",
+    "candidates": "text",
+    "reason": "text",
+    "changed_at": "timestamptz",
+    "checked_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_audit_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "sn_before": "text",
+    "sn_after": "text",
+    "status_before": "text",
+    "status_after": "text",
+    "source": "text",
+    "actor": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_audit_run",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "at": "text",
+    "state": "text",
+    "changed": "bigint",
+    "message": "text"
+   }
+  },
+  {
+   "table": "public.acsl_device",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "manufacturer": "text",
+    "product_class": "text",
+    "vendor": "text",
+    "model": "text",
+    "hardware": "text",
+    "software": "text",
+    "online": "bigint",
+    "seen": "bigint",
+    "last_inform": "text",
+    "ip": "text",
+    "wan_ip": "text",
+    "pppoe": "text",
+    "ssid": "text",
+    "clients": "bigint",
+    "rx": "double precision",
+    "temp": "double precision",
+    "problems": "text",
+    "missing": "bigint",
+    "synced_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_interval",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "seconds": "bigint"
+   }
+  },
+  {
+   "table": "public.acsl_link",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "customer_id": "bigint",
+    "source": "text",
+    "linked_by": "text",
+    "linked_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_link_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "sn": "text",
+    "action": "text",
+    "from_customer": "bigint",
+    "to_customer": "bigint",
+    "source": "text",
+    "actor": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_move",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "old_url": "text",
+    "new_url": "text",
+    "sent_at": "timestamptz",
+    "first_inform": "text",
+    "state": "text",
+    "actor": "text"
+   }
+  },
+  {
+   "table": "public.acsl_net",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "mac": "text",
+    "oui": "text",
+    "lan_ip": "text",
+    "gateway": "text",
+    "dns": "text",
+    "tx": "double precision",
+    "uptime": "text",
+    "cpu": "text",
+    "mem_total": "text",
+    "mem_free": "text",
+    "wan_status": "text",
+    "hosts": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_pending",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "band": "text",
+    "ssid": "text",
+    "old": "text",
+    "sent_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.acsl_sync_log",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "started_at": "timestamptz",
+    "finished_at": "timestamptz",
+    "ok": "bigint",
+    "devices": "bigint",
+    "changed": "bigint",
+    "message": "text"
+   }
+  },
+  {
+   "table": "public.acsl_url",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "url": "text"
+   }
+  },
+  {
+   "table": "public.acsl_wifi",
+   "tenant": true,
+   "columns": {
+    "sn": "text",
+    "band": "text",
+    "ssid": "text",
+    "enabled": "bigint",
+    "channel": "bigint",
+    "security": "text",
+    "clients": "bigint",
+    "password_enc": "text",
+    "password_customer": "bigint",
+    "password_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.admins",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "username": "text",
+    "password": "text",
+    "phone_number": "text",
+    "two_factor_secret": "text",
+    "is_two_factor_enabled": "smallint",
+    "wa_otp_code": "text",
+    "wa_otp_expires": "timestamptz",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "push_subscription": "text",
+    "fcm_token": "text",
+    "permissions": "text",
+    "name": "text",
+    "role": "text",
+    "is_active": "bigint",
+    "phone_country_code": "text",
+    "two_factor_recovery_hashes": "text",
+    "two_factor_updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.agent_balance_requests",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "agent_id": "bigint",
+    "amount": "numeric",
+    "status": "text",
+    "admin_notes": "text",
+    "requested_at": "timestamptz",
+    "processed_at": "timestamptz",
+    "processed_by": "bigint"
+   }
+  },
+  {
+   "table": "public.agent_balances",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "agent_id": "bigint",
+    "balance": "numeric",
+    "last_updated": "timestamptz"
+   }
+  },
+  {
+   "table": "public.agent_monthly_payments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "agent_id": "bigint",
+    "customer_id": "bigint",
+    "invoice_id": "bigint",
+    "payment_amount": "numeric",
+    "commission_amount": "numeric",
+    "payment_method": "text",
+    "notes": "text",
+    "status": "text",
+    "paid_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.agent_notifications",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "agent_id": "bigint",
+    "notification_type": "text",
+    "title": "text",
+    "message": "text",
+    "is_read": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.agent_payments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "agent_id": "bigint",
+    "customer_id": "bigint",
+    "invoice_id": "bigint",
+    "amount": "numeric",
+    "payment_method": "text",
+    "notes": "text",
+    "status": "text",
+    "paid_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.agent_transactions",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "agent_id": "bigint",
+    "transaction_type": "text",
+    "amount": "numeric",
+    "description": "text",
+    "reference_id": "text",
+    "status": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.agent_voucher_sales",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "agent_id": "bigint",
+    "voucher_code": "text",
+    "package_id": "text",
+    "package_name": "text",
+    "customer_phone": "text",
+    "customer_name": "text",
+    "price": "numeric",
+    "commission": "numeric",
+    "status": "text",
+    "sold_at": "timestamptz",
+    "used_at": "timestamptz",
+    "notes": "text",
+    "agent_price": "numeric",
+    "commission_amount": "numeric",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.agents",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "username": "text",
+    "name": "text",
+    "phone": "text",
+    "email": "text",
+    "password": "text",
+    "address": "text",
+    "status": "text",
+    "commission_rate": "numeric",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "push_subscription": "text",
+    "fcm_token": "text",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.ap_snmp_peaks",
+   "tenant": true,
+   "columns": {
+    "ap_id": "bigint",
+    "max_rx_mbps": "double precision",
+    "max_rx_at": "timestamptz",
+    "max_tx_mbps": "double precision",
+    "max_tx_at": "timestamptz",
+    "worst_signal_dbm": "double precision",
+    "worst_signal_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.apk_build_artifacts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "build_job_id": "bigint",
+    "build_id": "text",
+    "portal_type": "text",
+    "app_name": "text",
+    "file_name": "text",
+    "file_path": "text",
+    "file_size": "bigint",
+    "checksum": "text",
+    "package_name": "text",
+    "version_name": "text",
+    "version_code": "bigint",
+    "firebase_project_id": "text",
+    "signing_cert_sha256": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.apk_build_audit_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "text",
+    "actor_name": "text",
+    "action": "text",
+    "portal_type": "text",
+    "description": "text",
+    "ip_address": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.apk_build_configs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "portal_type": "text",
+    "app_name": "text",
+    "package_name": "text",
+    "portal_url": "text",
+    "app_description": "text",
+    "version_name": "text",
+    "version_code": "bigint",
+    "primary_color": "text",
+    "splash_bg_color": "text",
+    "icon_path": "text",
+    "logo_path": "text",
+    "splash_path": "text",
+    "min_sdk": "bigint",
+    "target_sdk": "bigint",
+    "notification_channel_id": "text",
+    "notification_channel_name": "text",
+    "permissions_json": "text",
+    "firebase_project_id": "text",
+    "firebase_project_number": "text",
+    "firebase_mobilesdk_app_id": "text",
+    "firebase_package_name": "text",
+    "firebase_config_path": "text",
+    "firebase_updated_at": "timestamptz",
+    "signing_mode": "text",
+    "signing_keystore_path": "text",
+    "signing_key_alias": "text",
+    "signing_store_pass_enc": "text",
+    "signing_key_pass_enc": "text",
+    "signing_cert_sha256": "text",
+    "signing_updated_at": "timestamptz",
+    "build_enabled": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.apk_build_jobs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "build_id": "text",
+    "portal_type": "text",
+    "app_name": "text",
+    "package_name": "text",
+    "version_name": "text",
+    "version_code": "bigint",
+    "build_status": "text",
+    "config_snapshot_json": "text",
+    "log_summary": "text",
+    "error_summary": "text",
+    "build_started_at": "timestamptz",
+    "build_completed_at": "timestamptz",
+    "duration": "bigint",
+    "created_by": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.apk_firebase_configs_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "portal_type": "text",
+    "firebase_project_id": "text",
+    "firebase_project_number": "text",
+    "package_name": "text",
+    "file_sha256": "text",
+    "uploaded_by": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.app_settings",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "key": "text",
+    "value": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.attendance_face_checks",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "attendance_id": "bigint",
+    "type": "text",
+    "distance": "double precision",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.attendances",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "bigint",
+    "date": "date",
+    "clock_in": "timestamptz",
+    "clock_out": "timestamptz",
+    "photo_in": "text",
+    "lat_in": "text",
+    "lng_in": "text",
+    "status": "text"
+   }
+  },
+  {
+   "table": "public.audit_logs_legacy",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "action": "text",
+    "table_name": "text",
+    "record_id": "bigint",
+    "changed_by": "bigint",
+    "old_value": "text",
+    "new_value": "text",
+    "timestamp": "timestamptz"
+   }
+  },
+  {
+   "table": "public.backup_audit_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "text",
+    "actor_name": "text",
+    "action": "text",
+    "backup_id": "text",
+    "recovery_id": "text",
+    "description": "text",
+    "ip_address": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.backup_drive_configs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "auth_mode": "text",
+    "drive_account": "text",
+    "drive_email": "text",
+    "root_folder_id": "text",
+    "root_folder_name": "text",
+    "folder_map_json": "text",
+    "encrypted_credentials": "text",
+    "connection_status": "text",
+    "quota_total": "bigint",
+    "quota_used": "bigint",
+    "last_verified_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.backup_file_records",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "backup_id": "text",
+    "category": "text",
+    "storage_scope": "text",
+    "original_path": "text",
+    "file_name": "text",
+    "customer_ref": "text",
+    "drive_file_id": "text",
+    "drive_folder_id": "text",
+    "file_size": "bigint",
+    "uploaded_size": "bigint",
+    "checksum": "text",
+    "encrypted_checksum": "text",
+    "is_encrypted": "bigint",
+    "last_modified": "text",
+    "change_type": "text",
+    "upload_status": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.backup_jobs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "backup_id": "text",
+    "backup_type": "text",
+    "backup_mode": "text",
+    "tier": "text",
+    "status": "text",
+    "started_at": "timestamptz",
+    "completed_at": "timestamptz",
+    "duration": "bigint",
+    "total_files": "bigint",
+    "uploaded_files": "bigint",
+    "skipped_files": "bigint",
+    "total_size": "bigint",
+    "db_snapshot_id": "text",
+    "db_drive_file_id": "text",
+    "manifest_drive_file_id": "text",
+    "is_pinned": "bigint",
+    "checkpoint_json": "text",
+    "error_message": "text",
+    "triggered_by": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.backup_manifests",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "backup_id": "text",
+    "manifest_path": "text",
+    "drive_file_id": "text",
+    "checksum": "text",
+    "backup_timestamp": "timestamptz",
+    "backup_type": "text",
+    "tier": "text",
+    "database_snapshot_id": "text",
+    "db_drive_file_id": "text",
+    "db_file_name": "text",
+    "db_checksum": "text",
+    "db_size": "bigint",
+    "encrypted": "bigint",
+    "total_files": "bigint",
+    "total_size": "bigint",
+    "schema_version": "text",
+    "app_version": "text",
+    "is_pinned": "bigint",
+    "manifest_status": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.bot_auto_replies",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "keyword": "text",
+    "response_text": "text",
+    "match_type": "text",
+    "is_active": "smallint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.cable_maintenance_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "cable_route_id": "bigint",
+    "network_segment_id": "bigint",
+    "maintenance_type": "text",
+    "description": "text",
+    "performed_by": "bigint",
+    "maintenance_date": "date",
+    "duration_hours": "numeric",
+    "cost": "numeric",
+    "notes": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.cable_routes",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "odp_id": "bigint",
+    "cable_length": "numeric",
+    "cable_type": "text",
+    "installation_date": "date",
+    "status": "text",
+    "port_number": "bigint",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "odp_attenuation": "numeric",
+    "house_attenuation": "numeric",
+    "connector_type": "text",
+    "ont_sn": "text"
+   }
+  },
+  {
+   "table": "public.cashiers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "username": "text",
+    "password": "text",
+    "phone": "text",
+    "email": "text",
+    "status": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.chatbot_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "phone": "text",
+    "sender": "text",
+    "message": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.collector_assignments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "collector_id": "bigint",
+    "customer_id": "bigint",
+    "assigned_date": "timestamptz",
+    "status": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.collector_coverage_areas",
+   "tenant": true,
+   "columns": {
+    "collector_id": "bigint",
+    "coverage_area_id": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.collector_monthly_summary",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "collector_id": "bigint",
+    "year": "bigint",
+    "month": "bigint",
+    "total_payments": "double precision",
+    "total_commission": "double precision",
+    "payment_count": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.collector_payment_requests",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "collector_id": "bigint",
+    "customer_id": "bigint",
+    "amount": "numeric",
+    "payment_method": "text",
+    "proof_image": "text",
+    "notes": "text",
+    "status": "text",
+    "admin_id": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "invoice_ids": "text",
+    "compensation": "numeric",
+    "admin_notes": "text"
+   }
+  },
+  {
+   "table": "public.collector_payments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "collector_id": "bigint",
+    "customer_id": "bigint",
+    "invoice_id": "bigint",
+    "payment_amount": "numeric",
+    "commission_amount": "numeric",
+    "payment_method": "text",
+    "payment_date": "timestamptz",
+    "notes": "text",
+    "status": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "collected_at": "timestamptz",
+    "admin_id": "text"
+   }
+  },
+  {
+   "table": "public.collector_remittances",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "collector_id": "bigint",
+    "admin_name": "text",
+    "amount": "double precision",
+    "payment_method": "text",
+    "notes": "text",
+    "received_at": "timestamptz",
+    "proof_image": "text",
+    "status": "text",
+    "expense_id": "bigint"
+   }
+  },
+  {
+   "table": "public.collectors",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "phone": "text",
+    "email": "text",
+    "address": "text",
+    "status": "text",
+    "commission_rate": "numeric",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "password": "text",
+    "push_subscription": "text",
+    "fcm_token": "text",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.coverage_areas",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "code": "text",
+    "description": "text",
+    "created_at": "timestamptz",
+    "longitude": "numeric",
+    "latitude": "numeric",
+    "radius_meters": "bigint"
+   }
+  },
+  {
+   "table": "public.customer_connections",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "label": "text",
+    "pppoe_username": "text",
+    "pppoe_profile": "text",
+    "router_id": "bigint",
+    "last_action": "text",
+    "last_ok": "bigint",
+    "last_error": "text",
+    "last_at": "timestamptz",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.customer_docs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "doc_type": "text",
+    "telegram_file_id": "text",
+    "file_path": "text",
+    "uploaded_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.customer_registration_drafts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "draft_token": "text",
+    "created_by": "bigint",
+    "created_by_user": "text",
+    "pending_customer_id": "bigint",
+    "current_step": "bigint",
+    "completed_steps": "text",
+    "form_data": "text",
+    "upload_references": "text",
+    "status": "text",
+    "idempotency_key": "text",
+    "submitted_customer_id": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "expires_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.customer_usage",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "year": "bigint",
+    "month": "bigint",
+    "download_mb": "double precision",
+    "upload_mb": "double precision",
+    "last_session_bytes_down": "bigint",
+    "last_session_bytes_up": "bigint",
+    "last_updated": "timestamptz"
+   }
+  },
+  {
+   "table": "public.customers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "username": "text",
+    "name": "text",
+    "phone": "text",
+    "password": "text",
+    "whatsapp_lid": "text",
+    "pppoe_username": "text",
+    "email": "text",
+    "address": "text",
+    "latitude": "numeric",
+    "longitude": "numeric",
+    "package_id": "bigint",
+    "pppoe_profile": "text",
+    "status": "text",
+    "join_date": "timestamptz",
+    "cable_type": "text",
+    "cable_length": "bigint",
+    "port_number": "bigint",
+    "cable_status": "text",
+    "cable_notes": "text",
+    "auto_suspension": "smallint",
+    "billing_day": "bigint",
+    "odp_id": "bigint",
+    "onu_id": "bigint",
+    "pon_id": "bigint",
+    "olt_id": "bigint",
+    "coverage_area_id": "bigint",
+    "static_ip": "text",
+    "assigned_ip": "text",
+    "mac_address": "text",
+    "otp_code": "text",
+    "otp_expires_at": "timestamptz",
+    "is_verified": "smallint",
+    "wallet_balance": "numeric",
+    "onu_index": "text",
+    "olt_shelf": "bigint",
+    "olt_slot": "bigint",
+    "olt_pon": "bigint",
+    "onu_sn": "text",
+    "olt_rack": "bigint",
+    "last_seen": "timestamptz",
+    "is_online": "smallint",
+    "bot_status": "smallint",
+    "ktp_filename": "text",
+    "google_id": "text",
+    "avatar_url": "text",
+    "push_subscription": "text",
+    "is_free": "bigint",
+    "router_id": "bigint",
+    "registration_source": "text",
+    "pppoe_password": "text",
+    "ktp_photo_path": "text",
+    "foto_rumah": "text",
+    "foto_modem": "text",
+    "created_by_technician_id": "bigint",
+    "nik": "text",
+    "onu_type": "text",
+    "approved_by_admin_id": "bigint",
+    "approval_date": "timestamptz",
+    "updated_at": "timestamptz",
+    "last_broadcast_at": "timestamptz",
+    "fcm_token": "text",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.device_metrics_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "onu_device_id": "bigint",
+    "rx_power": "text",
+    "uptime": "text",
+    "connected_devices": "bigint",
+    "timestamp": "timestamptz"
+   }
+  },
+  {
+   "table": "public.digital_signature_audit_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "action": "text",
+    "document_id": "bigint",
+    "certificate_id": "bigint",
+    "provider_code": "text",
+    "actor_id": "text",
+    "actor_username": "text",
+    "actor_role": "text",
+    "ip_address": "text",
+    "user_agent": "text",
+    "status": "text",
+    "summary": "text",
+    "metadata_json": "text",
+    "prev_hash": "text",
+    "entry_hash": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.digital_signature_certificates",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "provider_code": "text",
+    "cert_role": "text",
+    "label": "text",
+    "common_name": "text",
+    "signer_email": "text",
+    "signer_title": "text",
+    "organization": "text",
+    "organizational_unit": "text",
+    "country": "text",
+    "subject_dn": "text",
+    "issuer_dn": "text",
+    "serial_number": "text",
+    "fingerprint_sha256": "text",
+    "fingerprint_sha1": "text",
+    "key_algorithm": "text",
+    "key_size": "bigint",
+    "signature_algorithm": "text",
+    "not_before": "text",
+    "not_after": "text",
+    "is_self_signed": "bigint",
+    "is_trusted_ca": "bigint",
+    "is_psre_issued": "bigint",
+    "ocsp_url": "text",
+    "crl_url": "text",
+    "ca_issuers_url": "text",
+    "pem_cert": "text",
+    "chain_pem": "text",
+    "encrypted_keystore_path": "text",
+    "revocation_status": "text",
+    "revocation_checked_at": "timestamptz",
+    "revocation_reason": "text",
+    "is_active": "bigint",
+    "is_default": "bigint",
+    "created_by": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.digital_signature_documents",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "doc_uid": "text",
+    "verify_code": "text",
+    "doc_type": "text",
+    "doc_number": "text",
+    "doc_title": "text",
+    "customer_id": "bigint",
+    "invoice_id": "bigint",
+    "registration_archive_id": "bigint",
+    "original_filename": "text",
+    "original_path": "text",
+    "original_sha256": "text",
+    "signed_filename": "text",
+    "signed_path": "text",
+    "signed_sha256": "text",
+    "file_size": "bigint",
+    "page_count": "bigint",
+    "signature_count": "bigint",
+    "requested_pades_level": "text",
+    "actual_pades_level": "text",
+    "ltv_supported": "bigint",
+    "timestamp_status": "text",
+    "identity_status": "text",
+    "validation_status": "text",
+    "notes": "text",
+    "created_by_id": "bigint",
+    "created_by_username": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.digital_signature_providers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "provider_code": "text",
+    "provider_name": "text",
+    "provider_type": "text",
+    "is_enabled": "bigint",
+    "is_default": "bigint",
+    "api_base_url": "text",
+    "api_client_id": "text",
+    "auth_scheme": "text",
+    "tsa_url": "text",
+    "tsa_username": "text",
+    "ocsp_override_url": "text",
+    "crl_override_url": "text",
+    "default_pades_level": "text",
+    "ltv_enabled": "bigint",
+    "require_tsa": "bigint",
+    "max_pdf_size_mb": "bigint",
+    "retention_days": "bigint",
+    "default_reason": "text",
+    "default_location": "text",
+    "default_visual_config": "text",
+    "connection_status": "text",
+    "tsa_status": "text",
+    "last_checked_at": "timestamptz",
+    "last_error": "text",
+    "config_json": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.digital_signature_records",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "document_id": "bigint",
+    "signature_index": "bigint",
+    "field_name": "text",
+    "provider_code": "text",
+    "certificate_id": "bigint",
+    "cert_fingerprint_sha256": "text",
+    "cert_serial_number": "text",
+    "signer_name": "text",
+    "signer_email": "text",
+    "signer_title": "text",
+    "signer_org": "text",
+    "cert_subject_dn": "text",
+    "cert_issuer_dn": "text",
+    "reason": "text",
+    "location": "text",
+    "contact_info": "text",
+    "sub_filter": "text",
+    "signature_algorithm": "text",
+    "hash_algorithm": "text",
+    "byte_range_json": "text",
+    "visual_rect_json": "text",
+    "visual_page": "bigint",
+    "claimed_signing_time": "timestamptz",
+    "trusted_signing_time": "timestamptz",
+    "actual_pades_level": "text",
+    "chain_status": "text",
+    "revocation_status": "text",
+    "ltv_supported": "bigint",
+    "dss_embedded": "bigint",
+    "doc_timestamp_embedded": "bigint",
+    "consent_confirmed": "bigint",
+    "auth_method": "text",
+    "actor_admin_id": "bigint",
+    "actor_username": "text",
+    "ip_address": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.digital_signature_timestamps",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "document_id": "bigint",
+    "record_id": "bigint",
+    "ts_type": "text",
+    "tsa_url": "text",
+    "tsa_status": "text",
+    "gen_time": "timestamptz",
+    "tsa_subject": "text",
+    "tsa_issuer": "text",
+    "tsa_serial": "text",
+    "tsa_cert_fingerprint": "text",
+    "policy_oid": "text",
+    "hash_algorithm": "text",
+    "message_imprint_hex": "text",
+    "nonce_hex": "text",
+    "chain_trusted": "bigint",
+    "token_der_base64": "text",
+    "error_message": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.digital_signature_validations",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "document_id": "bigint",
+    "source_type": "text",
+    "filename": "text",
+    "file_sha256": "text",
+    "file_size": "bigint",
+    "signature_count": "bigint",
+    "document_authentic": "text",
+    "integrity_status": "text",
+    "signer_identity_status": "text",
+    "signing_time_status": "text",
+    "timestamp_status": "text",
+    "ltv_status": "text",
+    "pades_level": "text",
+    "chain_status": "text",
+    "overall_status": "text",
+    "report_json": "text",
+    "verified_by": "text",
+    "ip_address": "text",
+    "verified_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.downtime_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "username": "text",
+    "disconnect_time": "timestamptz",
+    "reconnect_time": "timestamptz",
+    "duration_minutes": "bigint",
+    "reason": "text",
+    "source": "text",
+    "duration_seconds": "bigint",
+    "router_reason": "text"
+   }
+  },
+  {
+   "table": "public.email_log",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "at": "text",
+    "type": "text",
+    "recipient": "text",
+    "ok": "bigint",
+    "error": "text"
+   }
+  },
+  {
+   "table": "public.email_otps",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "purpose": "text",
+    "role": "text",
+    "account_id": "text",
+    "target": "text",
+    "code_hash": "text",
+    "ip": "text",
+    "attempts": "bigint",
+    "status": "text",
+    "created_at": "bigint",
+    "expires_at": "bigint"
+   }
+  },
+  {
+   "table": "public.email_settings",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "data": "text"
+   }
+  },
+  {
+   "table": "public.employee_faces",
+   "tenant": true,
+   "columns": {
+    "technician_id": "bigint",
+    "descriptors": "text",
+    "enrolled_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.expenses",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "description": "text",
+    "amount": "double precision",
+    "category": "text",
+    "expense_date": "date",
+    "payment_method": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "purchase_source": "text",
+    "proof_of_purchase": "text"
+   }
+  },
+  {
+   "table": "public.fcm_audit_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "actor_id": "text",
+    "actor_name": "text",
+    "actor_role": "text",
+    "action_type": "text",
+    "target_device_id": "bigint",
+    "target_user_id": "bigint",
+    "target_role": "text",
+    "ip_address": "text",
+    "summary": "text",
+    "details_json": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fcm_devices",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "bigint",
+    "role": "text",
+    "installation_id": "text",
+    "device_name": "text",
+    "device_model": "text",
+    "manufacturer": "text",
+    "platform": "text",
+    "app_name": "text",
+    "package_name": "text",
+    "app_version": "text",
+    "fcm_token": "text",
+    "token_hash": "text",
+    "token_status": "text",
+    "notification_permission": "text",
+    "firebase_project_id": "text",
+    "last_error_code": "text",
+    "last_error_message": "text",
+    "last_registered_at": "timestamptz",
+    "last_token_refresh_at": "timestamptz",
+    "last_seen_at": "timestamptz",
+    "last_notification_at": "timestamptz",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fcm_notification_batches",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "batch_id": "text",
+    "notification_type": "text",
+    "target_role": "text",
+    "target_user_id": "bigint",
+    "title": "text",
+    "body_summary": "text",
+    "total_devices": "bigint",
+    "success_count": "bigint",
+    "failed_count": "bigint",
+    "invalid_token_count": "bigint",
+    "skipped_count": "bigint",
+    "status": "text",
+    "triggered_by": "text",
+    "started_at": "timestamptz",
+    "completed_at": "timestamptz",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fcm_notification_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "notification_id": "text",
+    "batch_id": "text",
+    "user_id": "bigint",
+    "device_id": "bigint",
+    "role": "text",
+    "notification_type": "text",
+    "title": "text",
+    "body": "text",
+    "delivery_status": "text",
+    "telemetry_status": "text",
+    "firebase_message_id": "text",
+    "error_code": "text",
+    "error_message": "text",
+    "retry_count": "bigint",
+    "sent_at": "timestamptz",
+    "delivered_at": "timestamptz",
+    "opened_at": "timestamptz",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.finance_account_snapshots",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "account_id": "bigint",
+    "balance": "numeric",
+    "notes": "text",
+    "admin_id": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.finance_accounts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "type": "text",
+    "account_number": "text",
+    "current_balance": "numeric",
+    "category": "text",
+    "is_active": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_cable_segments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "cable_id": "bigint",
+    "segment_order": "bigint",
+    "segment_name": "text",
+    "from_node_type": "text",
+    "from_node_id": "bigint",
+    "from_label": "text",
+    "to_node_type": "text",
+    "to_node_id": "bigint",
+    "to_label": "text",
+    "pole_ids_json": "text",
+    "coordinates_geojson": "text",
+    "length_m": "double precision",
+    "status": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_cables",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "cable_code": "text",
+    "name": "text",
+    "category": "text",
+    "cable_type": "text",
+    "fiber_count": "bigint",
+    "manufacturer": "text",
+    "installation_method": "text",
+    "start_node_type": "text",
+    "start_node_id": "bigint",
+    "start_label": "text",
+    "end_node_type": "text",
+    "end_node_id": "bigint",
+    "end_label": "text",
+    "total_length_m": "double precision",
+    "installation_date": "date",
+    "ownership": "text",
+    "status": "text",
+    "legacy_connection_id": "bigint",
+    "documentation_url": "text",
+    "notes": "text",
+    "created_by": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_closures",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "code": "text",
+    "name": "text",
+    "closure_type": "text",
+    "capacity_trays": "bigint",
+    "pole_id": "bigint",
+    "latitude": "double precision",
+    "longitude": "double precision",
+    "address": "text",
+    "status": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_cores",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "cable_id": "bigint",
+    "core_number": "bigint",
+    "tube_number": "bigint",
+    "tube_color": "text",
+    "core_color": "text",
+    "core_hex": "text",
+    "status": "text",
+    "assignment_type": "text",
+    "assignment_id": "bigint",
+    "assignment_label": "text",
+    "source_label": "text",
+    "dest_label": "text",
+    "connection_ref": "text",
+    "notes": "text",
+    "updated_by": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_customer_links",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "pop_metro_id": "bigint",
+    "olt_id": "bigint",
+    "pon_port": "text",
+    "odc_id": "bigint",
+    "odp_id": "bigint",
+    "splitter_id": "bigint",
+    "splitter_port_id": "bigint",
+    "dropcore_cable_id": "bigint",
+    "dropcore_core_id": "bigint",
+    "onu_sn": "text",
+    "installation_date": "date",
+    "notes": "text",
+    "updated_by": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_outage_impacts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "outage_id": "bigint",
+    "entity_type": "text",
+    "entity_id": "bigint",
+    "entity_label": "text",
+    "onu_status": "text",
+    "down_reason": "text"
+   }
+  },
+  {
+   "table": "public.fo_outages",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "outage_code": "text",
+    "title": "text",
+    "outage_type": "text",
+    "severity": "text",
+    "status": "text",
+    "cable_id": "bigint",
+    "segment_id": "bigint",
+    "affected_core_ids_json": "text",
+    "latitude": "double precision",
+    "longitude": "double precision",
+    "location_notes": "text",
+    "affected_customers_count": "bigint",
+    "affected_devices_count": "bigint",
+    "noc_incident_id": "bigint",
+    "photo_path": "text",
+    "repair_notes": "text",
+    "reported_by": "text",
+    "reported_at": "timestamptz",
+    "resolved_by": "text",
+    "resolved_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_splices",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "splice_code": "text",
+    "closure_id": "bigint",
+    "splice_type": "text",
+    "in_cable_id": "bigint",
+    "in_core_id": "bigint",
+    "out_cable_id": "bigint",
+    "out_core_id": "bigint",
+    "termination_target_type": "text",
+    "termination_target_id": "bigint",
+    "termination_target_label": "text",
+    "termination_port": "text",
+    "splice_loss_db": "double precision",
+    "technician_id": "bigint",
+    "technician_name": "text",
+    "photo_path": "text",
+    "notes": "text",
+    "spliced_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_splitter_ports",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "splitter_id": "bigint",
+    "port_number": "bigint",
+    "status": "text",
+    "customer_id": "bigint",
+    "dropcore_cable_id": "bigint",
+    "onu_sn": "text",
+    "notes": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.fo_splitters",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "code": "text",
+    "name": "text",
+    "parent_type": "text",
+    "parent_id": "bigint",
+    "ratio": "text",
+    "total_ports": "bigint",
+    "used_ports": "bigint",
+    "input_cable_id": "bigint",
+    "input_core_id": "bigint",
+    "latitude": "double precision",
+    "longitude": "double precision",
+    "status": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.gold_inventory",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "gold_type": "text",
+    "gold_brand": "text",
+    "weight_grams": "numeric",
+    "purchase_price_per_gram": "numeric",
+    "purchase_date": "timestamptz",
+    "photo_path": "text",
+    "cert_path": "text",
+    "is_sold": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.gold_prices",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "current_spot_price": "numeric",
+    "current_buyback_price": "numeric",
+    "last_updated": "timestamptz"
+   }
+  },
+  {
+   "table": "public.gold_prices_multi",
+   "tenant": true,
+   "columns": {
+    "brand": "text",
+    "current_sell_price": "numeric",
+    "current_buyback_price": "numeric",
+    "last_updated": "timestamptz"
+   }
+  },
+  {
+   "table": "public.hotspot_users_cache",
+   "tenant": true,
+   "columns": {
+    "name": "text",
+    "password": "text",
+    "profile": "text",
+    "comment": "text",
+    "active": "smallint",
+    "uptime": "text",
+    "bytes_in": "text",
+    "bytes_out": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.hris_settings",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "setting_key": "text",
+    "setting_value": "text",
+    "description": "text"
+   }
+  },
+  {
+   "table": "public.installation_job_status_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "job_id": "bigint",
+    "old_status": "text",
+    "new_status": "text",
+    "changed_by_type": "text",
+    "changed_by_id": "text",
+    "notes": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.installation_jobs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "job_number": "text",
+    "customer_name": "text",
+    "customer_phone": "text",
+    "customer_address": "text",
+    "package_id": "bigint",
+    "installation_date": "date",
+    "installation_time": "timestamptz",
+    "assigned_technician_id": "bigint",
+    "status": "text",
+    "priority": "text",
+    "notes": "text",
+    "equipment_needed": "text",
+    "estimated_duration": "bigint",
+    "customer_latitude": "double precision",
+    "customer_longitude": "double precision",
+    "created_by_admin_id": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.inventory_categories",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "type": "text",
+    "description": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.inventory_items",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "item_code": "text",
+    "name": "text",
+    "category": "text",
+    "unit": "text",
+    "stock": "bigint",
+    "min_stock": "bigint",
+    "purchase_price": "double precision",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "price": "numeric",
+    "category_id": "bigint",
+    "brand": "text",
+    "model": "text",
+    "stock_quantity": "numeric",
+    "serial_number": "text",
+    "mac_address": "text",
+    "status": "text",
+    "current_holder_type": "text",
+    "current_holder_id": "bigint",
+    "purchase_date": "date",
+    "warranty_expiry_date": "date",
+    "vendor": "text",
+    "notes": "text"
+   }
+  },
+  {
+   "table": "public.inventory_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "item_id": "bigint",
+    "transaction_type": "text",
+    "quantity": "bigint",
+    "reference_type": "text",
+    "reference_id": "text",
+    "notes": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.inventory_mutations",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "item_id": "bigint",
+    "mutation_type": "text",
+    "quantity_change": "numeric",
+    "previous_holder_type": "text",
+    "previous_holder_id": "bigint",
+    "new_holder_type": "text",
+    "new_holder_id": "bigint",
+    "notes": "text",
+    "performed_by": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.invoice_signatures",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "invoice_key": "text",
+    "verify_code": "text",
+    "created_at": "timestamptz",
+    "revoked": "bigint",
+    "content_hash": "text",
+    "revision": "bigint"
+   }
+  },
+  {
+   "table": "public.invoices",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "package_id": "bigint",
+    "invoice_number": "text",
+    "amount": "numeric",
+    "due_date": "date",
+    "status": "text",
+    "payment_date": "timestamptz",
+    "payment_method": "text",
+    "payment_gateway": "text",
+    "payment_token": "text",
+    "payment_url": "text",
+    "payment_status": "text",
+    "notes": "text",
+    "items": "text",
+    "invoice_type": "text",
+    "non_customer_name": "text",
+    "created_at": "timestamptz",
+    "package_name": "text",
+    "created_by": "bigint",
+    "description": "text",
+    "base_amount": "numeric",
+    "tax_rate": "numeric",
+    "unique_code": "bigint",
+    "payment_proof": "text",
+    "gateway_url": "text",
+    "amount_paid": "numeric",
+    "discount": "bigint",
+    "discount_note": "text",
+    "proof_of_payment": "text",
+    "collector_id": "bigint",
+    "updated_at": "timestamptz",
+    "arrears_amount": "numeric",
+    "last_broadcast_at": "timestamptz",
+    "confirmed_by": "bigint",
+    "cashier_id": "bigint"
+   }
+  },
+  {
+   "table": "public.isolir_page_views",
+   "tenant": true,
+   "columns": {
+    "customer_id": "bigint",
+    "total": "bigint",
+    "first_at": "timestamptz",
+    "last_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.isolir_stage",
+   "tenant": true,
+   "columns": {
+    "customer_id": "bigint",
+    "since": "text",
+    "blocked_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.live_chats",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "message": "text",
+    "sender": "text",
+    "is_read": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.megadata_migration_config",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "kode_mitra": "text",
+    "package_mappings_json": "text",
+    "connection_defaults_json": "text",
+    "service_type_defaults_json": "text",
+    "billing_group_defaults_json": "text",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.megadata_migration_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "exported_at": "timestamptz",
+    "admin_username": "text",
+    "selected_count": "bigint",
+    "valid_count": "bigint",
+    "exported_count": "bigint",
+    "skipped_count": "bigint",
+    "filename": "text",
+    "file_path": "text",
+    "customer_ids_json": "text",
+    "customer_summary_json": "text",
+    "config_snapshot_json": "text",
+    "status": "text",
+    "notes": "text"
+   }
+  },
+  {
+   "table": "public.metro_sources",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "provider": "text",
+    "capacity": "text",
+    "latitude": "double precision",
+    "longitude": "double precision",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.migrations",
+   "tenant": false,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "executed_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.mikrotik_interface_peaks",
+   "tenant": true,
+   "columns": {
+    "router_id": "bigint",
+    "interface_name": "text",
+    "category": "text",
+    "max_rx_mbps": "double precision",
+    "max_rx_at": "timestamptz",
+    "max_tx_mbps": "double precision",
+    "max_tx_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.mikrotik_provisioning_jobs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "job_type": "text",
+    "customer_id": "bigint",
+    "router_id": "bigint",
+    "pppoe_username": "text",
+    "payload_json": "text",
+    "status": "text",
+    "attempts": "bigint",
+    "max_attempts": "bigint",
+    "last_error": "text",
+    "triggered_by": "text",
+    "next_retry_at": "timestamptz",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "completed_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.mikrotik_users_cache",
+   "tenant": true,
+   "columns": {
+    "name": "text",
+    "password": "text",
+    "profile": "text",
+    "comment": "text",
+    "active": "smallint",
+    "uptime": "text",
+    "last_logged_out": "text",
+    "remote_address": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.monitoring_alert_rules",
+   "tenant": true,
+   "columns": {
+    "rule_key": "text",
+    "name": "text",
+    "description": "text",
+    "category": "text",
+    "severity": "text",
+    "enabled": "bigint",
+    "threshold_count": "bigint",
+    "window_minutes": "bigint",
+    "cooldown_minutes": "bigint",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.monitoring_alerts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "rule_key": "text",
+    "title": "text",
+    "severity": "text",
+    "cause_summary": "text",
+    "event_count": "bigint",
+    "window_minutes": "bigint",
+    "related_actor": "text",
+    "related_ip": "text",
+    "related_service": "text",
+    "status": "text",
+    "triggered_at": "timestamptz",
+    "last_seen_at": "timestamptz",
+    "acknowledged_by": "text",
+    "acknowledged_at": "timestamptz",
+    "resolved_by": "text",
+    "resolved_at": "timestamptz",
+    "metadata": "text"
+   }
+  },
+  {
+   "table": "public.monitoring_archives",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "table_name": "text",
+    "archived_count": "bigint",
+    "first_id": "bigint",
+    "last_id": "bigint",
+    "first_prev_hash": "text",
+    "last_entry_hash": "text",
+    "cutoff_timestamp": "timestamptz",
+    "archive_file": "text",
+    "archive_sha256": "text",
+    "created_by": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.monitoring_runtime_flags",
+   "tenant": true,
+   "columns": {
+    "flag_key": "text",
+    "flag_value": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.monitors",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "target": "text",
+    "type": "text",
+    "interval_minutes": "bigint",
+    "is_public": "smallint",
+    "current_status": "text",
+    "last_checked": "timestamptz",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.monthly_summary",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "year": "bigint",
+    "month": "bigint",
+    "total_customers": "bigint",
+    "active_customers": "bigint",
+    "monthly_invoices": "bigint",
+    "voucher_invoices": "bigint",
+    "paid_monthly_invoices": "bigint",
+    "paid_voucher_invoices": "bigint",
+    "unpaid_monthly_invoices": "bigint",
+    "unpaid_voucher_invoices": "bigint",
+    "monthly_revenue": "numeric",
+    "voucher_revenue": "numeric",
+    "monthly_unpaid": "numeric",
+    "voucher_unpaid": "numeric",
+    "total_revenue": "numeric",
+    "total_unpaid": "numeric",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.network_segments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "start_odp_id": "bigint",
+    "end_odp_id": "bigint",
+    "segment_type": "text",
+    "cable_length": "numeric",
+    "status": "text",
+    "installation_date": "date",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "core_count": "bigint",
+    "core_color": "text",
+    "tube_color": "text",
+    "coordinates": "text"
+   }
+  },
+  {
+   "table": "public.noc_account_permissions",
+   "tenant": true,
+   "columns": {
+    "noc_account_id": "bigint",
+    "permission_code": "text",
+    "allowed": "bigint",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_accounts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "username": "text",
+    "password": "text",
+    "name": "text",
+    "email": "text",
+    "phone_number": "text",
+    "phone_country_code": "text",
+    "role": "text",
+    "permission_group": "text",
+    "is_active": "bigint",
+    "is_two_factor_enabled": "bigint",
+    "two_factor_secret": "text",
+    "wa_otp_code": "text",
+    "wa_otp_expires": "timestamptz",
+    "last_login_at": "timestamptz",
+    "last_active_at": "timestamptz",
+    "last_ip": "text",
+    "created_by": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "two_factor_recovery_hashes": "text",
+    "two_factor_updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_admin_permissions",
+   "tenant": true,
+   "columns": {
+    "admin_id": "bigint",
+    "permission_code": "text",
+    "allowed": "bigint",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_alert_rules",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "category": "text",
+    "metric": "text",
+    "operator": "text",
+    "threshold": "double precision",
+    "time_window_sec": "bigint",
+    "cooldown_sec": "bigint",
+    "priority": "text",
+    "notify_whatsapp": "bigint",
+    "wa_recipients_json": "text",
+    "message_template": "text",
+    "is_active": "bigint",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_alerts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "dedup_key": "text",
+    "rule_id": "bigint",
+    "category": "text",
+    "priority": "text",
+    "device_id": "bigint",
+    "target_id": "bigint",
+    "area_id": "bigint",
+    "title": "text",
+    "trigger_condition": "text",
+    "status": "text",
+    "incident_id": "bigint",
+    "wa_notified_at": "timestamptz",
+    "triggered_at": "timestamptz",
+    "acknowledged_by": "text",
+    "acknowledged_at": "timestamptz",
+    "resolved_by": "text",
+    "resolved_at": "timestamptz",
+    "history_json": "text"
+   }
+  },
+  {
+   "table": "public.noc_audit_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "actor_username": "text",
+    "actor_role": "text",
+    "device_id": "bigint",
+    "device_label": "text",
+    "action_type": "text",
+    "safe_params_json": "text",
+    "reason": "text",
+    "result_status": "text",
+    "result_message": "text",
+    "source_ip": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_device_commands",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "device_id": "bigint",
+    "device_type": "text",
+    "target_ref": "text",
+    "command_key": "text",
+    "params_json": "text",
+    "risk_level": "text",
+    "requires_approval": "bigint",
+    "approval_status": "text",
+    "approved_by": "text",
+    "approved_at": "timestamptz",
+    "approval_note": "text",
+    "reason": "text",
+    "status": "text",
+    "requested_by": "text",
+    "requested_role": "text",
+    "result_summary": "text",
+    "result_json": "text",
+    "created_at": "timestamptz",
+    "executed_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_device_credentials",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "device_id": "bigint",
+    "username_enc": "text",
+    "password_enc": "text",
+    "community_enc": "text",
+    "token_enc": "text",
+    "key_version": "bigint",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_device_status",
+   "tenant": true,
+   "columns": {
+    "device_id": "bigint",
+    "status": "text",
+    "identity": "text",
+    "version": "text",
+    "uptime": "text",
+    "cpu_load": "double precision",
+    "memory_usage": "double precision",
+    "storage_usage": "double precision",
+    "temperature": "double precision",
+    "latency_ms": "double precision",
+    "packet_loss": "double precision",
+    "rx_bps": "double precision",
+    "tx_bps": "double precision",
+    "active_pppoe": "bigint",
+    "interfaces_down": "bigint",
+    "onu_total": "bigint",
+    "onu_online": "bigint",
+    "onu_offline": "bigint",
+    "details_json": "text",
+    "last_checked_at": "timestamptz",
+    "last_online_at": "timestamptz",
+    "last_error": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_devices",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "device_type": "text",
+    "host": "text",
+    "port": "bigint",
+    "protocol": "text",
+    "external_ref_table": "text",
+    "external_ref_id": "bigint",
+    "area_id": "bigint",
+    "location": "text",
+    "vendor": "text",
+    "model": "text",
+    "is_active": "bigint",
+    "polling_interval_sec": "bigint",
+    "metadata_json": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_incident_comments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "incident_id": "bigint",
+    "author_username": "text",
+    "author_role": "text",
+    "action_type": "text",
+    "body": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_incident_customers",
+   "tenant": true,
+   "columns": {
+    "incident_id": "bigint",
+    "customer_id": "bigint"
+   }
+  },
+  {
+   "table": "public.noc_incident_devices",
+   "tenant": true,
+   "columns": {
+    "incident_id": "bigint",
+    "device_id": "bigint"
+   }
+  },
+  {
+   "table": "public.noc_incidents",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "incident_number": "text",
+    "title": "text",
+    "category": "text",
+    "priority": "text",
+    "status": "text",
+    "area_id": "bigint",
+    "location": "text",
+    "affected_customers_count": "bigint",
+    "is_mass_outage": "bigint",
+    "mass_outage_key": "text",
+    "assigned_to": "text",
+    "assigned_technician_id": "bigint",
+    "created_by": "text",
+    "occurred_at": "timestamptz",
+    "acknowledged_at": "timestamptz",
+    "resolved_at": "timestamptz",
+    "closed_at": "timestamptz",
+    "chronology": "text",
+    "troubleshooting_steps": "text",
+    "inspection_result": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_interface_metrics",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "device_id": "bigint",
+    "interface_name": "text",
+    "interface_type": "text",
+    "running": "bigint",
+    "disabled": "bigint",
+    "rx_bps": "double precision",
+    "tx_bps": "double precision",
+    "mac_address": "text",
+    "comment": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_maintenances",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "title": "text",
+    "device_id": "bigint",
+    "area_id": "bigint",
+    "target_label": "text",
+    "scheduled_start": "timestamptz",
+    "scheduled_end": "timestamptz",
+    "description": "text",
+    "assigned_staff": "text",
+    "service_impact": "text",
+    "status": "text",
+    "created_by": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_network_targets",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "provider": "text",
+    "gateway_ip": "text",
+    "target_ips_json": "text",
+    "router_id": "bigint",
+    "interface_name": "text",
+    "bandwidth_mbps": "double precision",
+    "location": "text",
+    "status": "text",
+    "latency_ms": "double precision",
+    "packet_loss": "double precision",
+    "rx_bps": "double precision",
+    "tx_bps": "double precision",
+    "utilization_pct": "double precision",
+    "targets_reachable": "bigint",
+    "targets_total": "bigint",
+    "last_checked_at": "timestamptz",
+    "last_downtime_at": "timestamptz",
+    "last_error": "text",
+    "is_active": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_permissions",
+   "tenant": false,
+   "columns": {
+    "code": "text",
+    "category": "text",
+    "description": "text"
+   }
+  },
+  {
+   "table": "public.noc_role_permissions",
+   "tenant": true,
+   "columns": {
+    "role": "text",
+    "permission_code": "text",
+    "allowed": "bigint",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_shift_handovers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "outgoing_staff": "text",
+    "incoming_staff": "text",
+    "open_incidents_json": "text",
+    "ongoing_issues": "text",
+    "completed_activities": "text",
+    "pending_tasks": "text",
+    "handover_notes": "text",
+    "handover_at": "timestamptz",
+    "created_by": "text"
+   }
+  },
+  {
+   "table": "public.noc_topology_connections",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "parent_node_id": "bigint",
+    "child_node_id": "bigint",
+    "link_label": "text",
+    "link_type": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_topology_nodes",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "label": "text",
+    "node_type": "text",
+    "device_id": "bigint",
+    "external_ref_table": "text",
+    "external_ref_id": "bigint",
+    "area_id": "bigint",
+    "pos_x": "double precision",
+    "pos_y": "double precision",
+    "metadata_json": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.noc_worker_state",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "status": "text",
+    "started_at": "timestamptz",
+    "last_poll_started_at": "timestamptz",
+    "last_poll_completed_at": "timestamptz",
+    "last_duration_ms": "bigint",
+    "total_cycles": "bigint",
+    "polled_devices": "bigint",
+    "polled_targets": "bigint",
+    "last_error": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.oauth_login_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "text",
+    "username": "text",
+    "provider": "text",
+    "role": "text",
+    "action": "text",
+    "login_status": "text",
+    "failure_reason": "text",
+    "ip_address": "text",
+    "user_agent": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.odp_connections",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "from_type": "text",
+    "from_odp_id": "bigint",
+    "from_olt_id": "bigint",
+    "to_type": "text",
+    "to_odp_id": "bigint",
+    "to_olt_id": "bigint",
+    "connection_type": "text",
+    "cable_length": "numeric",
+    "cable_capacity": "text",
+    "status": "text",
+    "installation_date": "date",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "polyline_geojson": "text",
+    "coordinates": "text",
+    "tube_core_mapping": "text",
+    "from_router_id": "bigint",
+    "from_metro_id": "bigint",
+    "to_router_id": "bigint",
+    "to_metro_id": "bigint"
+   }
+  },
+  {
+   "table": "public.odp_splicing",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "odp_id": "bigint",
+    "core_number": "bigint",
+    "color": "text",
+    "status": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.odps",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "code": "text",
+    "latitude": "numeric",
+    "longitude": "numeric",
+    "address": "text",
+    "capacity": "bigint",
+    "used_ports": "bigint",
+    "status": "text",
+    "installation_date": "date",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "is_pole": "bigint",
+    "parent_odp_id": "bigint",
+    "type": "text",
+    "uplink_source": "text",
+    "core_in": "text",
+    "tube_in": "text",
+    "splitter_type": "text",
+    "splitter_ratio": "text",
+    "input_attenuation": "double precision",
+    "coverage_area_id": "bigint",
+    "host_customer_id": "bigint"
+   }
+  },
+  {
+   "table": "public.olt_alarm_events",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "alarm_key": "text",
+    "olt_id": "bigint",
+    "olt_name": "text",
+    "ip_address": "text",
+    "category": "text",
+    "alarm_type": "text",
+    "resource_key": "text",
+    "severity": "text",
+    "title": "text",
+    "description": "text",
+    "cause": "text",
+    "data_source": "text",
+    "status": "text",
+    "acknowledged_by": "text",
+    "acknowledged_at": "timestamptz",
+    "first_detected_at": "timestamptz",
+    "last_detected_at": "timestamptz",
+    "resolved_at": "timestamptz",
+    "wa_notified_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.olt_devices",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "host": "text",
+    "port": "bigint",
+    "username": "text",
+    "password": "text",
+    "brand": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.olt_onu_state",
+   "tenant": true,
+   "columns": {
+    "olt_id": "bigint",
+    "onu_index": "text",
+    "sn": "text",
+    "pon_port": "text",
+    "status": "text",
+    "first_seen_at": "timestamptz",
+    "status_since": "timestamptz",
+    "last_seen_at": "timestamptz",
+    "last_online_at": "timestamptz",
+    "last_disconnect_at": "timestamptz",
+    "down_since_exact": "bigint",
+    "last_downtime_seconds": "bigint",
+    "down_reason": "text",
+    "down_evidence": "text",
+    "last_valid_rx": "double precision",
+    "rx_before_disconnect": "double precision"
+   }
+  },
+  {
+   "table": "public.olt_onus",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "olt_id": "bigint",
+    "onu_index": "text",
+    "name": "text",
+    "sn": "text",
+    "tx_power": "text",
+    "rx_power": "text",
+    "status": "text",
+    "last_updated": "timestamptz",
+    "custom_name": "text",
+    "customer_id": "bigint",
+    "onu_id": "bigint",
+    "mac": "text",
+    "distance_m": "bigint",
+    "temperature": "text",
+    "voltage": "text",
+    "bias_current": "text",
+    "fw_version": "text",
+    "olt_last_online": "text",
+    "olt_last_offline": "text",
+    "olt_offline_reason": "text",
+    "offline_count": "bigint",
+    "stale_since": "timestamptz"
+   }
+  },
+  {
+   "table": "public.olt_poll_status",
+   "tenant": true,
+   "columns": {
+    "olt_id": "bigint",
+    "last_poll_at": "timestamptz",
+    "last_success_at": "timestamptz",
+    "last_error": "text",
+    "onu_count": "bigint"
+   }
+  },
+  {
+   "table": "public.olt_pon_events",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "olt_id": "bigint",
+    "pon_port": "text",
+    "event_type": "text",
+    "onus_affected": "bigint",
+    "onus_total": "bigint",
+    "started_at": "timestamptz",
+    "resolved_at": "timestamptz",
+    "evidence": "text"
+   }
+  },
+  {
+   "table": "public.olt_pon_traffic_peaks",
+   "tenant": true,
+   "columns": {
+    "olt_id": "bigint",
+    "port_name": "text",
+    "period_date": "text",
+    "max_up_mbps": "double precision",
+    "max_up_at": "timestamptz",
+    "max_down_mbps": "double precision",
+    "max_down_at": "timestamptz",
+    "sum_up_mbps": "double precision",
+    "sum_down_mbps": "double precision",
+    "samples": "bigint",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.olt_port_aliases",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "olt_id": "bigint",
+    "port_index": "text",
+    "alias": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.olts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "ip_address": "text",
+    "web_port": "bigint",
+    "username": "text",
+    "password": "text",
+    "brand": "text",
+    "description": "text",
+    "created_at": "timestamptz",
+    "snmp_community": "text",
+    "snmp_port": "bigint",
+    "latitude": "double precision",
+    "longitude": "double precision"
+   }
+  },
+  {
+   "table": "public.onu_devices",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "serial_number": "text",
+    "mac_address": "text",
+    "ip_address": "text",
+    "status": "text",
+    "latitude": "numeric",
+    "longitude": "numeric",
+    "customer_id": "bigint",
+    "odp_id": "bigint",
+    "ssid": "text",
+    "password": "text",
+    "model": "text",
+    "firmware_version": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "genieacs_id": "text",
+    "last_rx_power": "text",
+    "last_uptime": "text",
+    "last_software_version": "text",
+    "last_connected_devices": "bigint"
+   }
+  },
+  {
+   "table": "public.other_incomes",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "description": "text",
+    "amount": "double precision",
+    "category": "text",
+    "income_date": "date",
+    "payment_method": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.package_mutations",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "old_package_id": "bigint",
+    "new_package_id": "bigint",
+    "old_package_name": "text",
+    "new_package_name": "text",
+    "old_price": "numeric",
+    "new_price": "numeric",
+    "mutation_type": "text",
+    "reason": "text",
+    "effective_date": "date",
+    "created_by": "text",
+    "created_at": "timestamptz",
+    "mikrotik_updated": "bigint",
+    "notes": "text"
+   }
+  },
+  {
+   "table": "public.packages",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "speed": "text",
+    "price": "numeric",
+    "tax_rate": "numeric",
+    "description": "text",
+    "pppoe_profile": "text",
+    "is_active": "smallint",
+    "created_at": "timestamptz",
+    "image_filename": "text",
+    "is_public": "smallint",
+    "show_on_customer": "smallint",
+    "router_id": "bigint"
+   }
+  },
+  {
+   "table": "public.payment_confirmations",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "invoice_id": "bigint",
+    "customer_id": "bigint",
+    "payment_method": "text",
+    "collector_id": "bigint",
+    "amount_paid": "numeric",
+    "payment_date": "date",
+    "bank_name": "text",
+    "proof_image": "text",
+    "notes": "text",
+    "status": "text",
+    "admin_notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.payment_gateway_transactions",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "invoice_id": "bigint",
+    "gateway": "text",
+    "order_id": "text",
+    "payment_url": "text",
+    "token": "text",
+    "amount": "numeric",
+    "status": "text",
+    "payment_type": "text",
+    "fraud_status": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "payment_data": "text"
+   }
+  },
+  {
+   "table": "public.payments",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "invoice_id": "bigint",
+    "amount": "numeric",
+    "payment_date": "timestamptz",
+    "payment_method": "text",
+    "reference_number": "text",
+    "notes": "text",
+    "remittance_status": "text",
+    "remittance_date": "timestamptz",
+    "remittance_notes": "text",
+    "collector_id": "bigint",
+    "commission_amount": "numeric",
+    "payment_type": "text",
+    "updated_at": "timestamptz",
+    "proof_image": "text",
+    "cashier_id": "bigint"
+   }
+  },
+  {
+   "table": "public.payrolls",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "bigint",
+    "month": "bigint",
+    "year": "bigint",
+    "basic_salary": "numeric",
+    "allowance": "numeric",
+    "deduction": "numeric",
+    "net_salary": "numeric",
+    "status": "text"
+   }
+  },
+  {
+   "table": "public.poles",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "pole_code": "text",
+    "pole_type": "text",
+    "height": "numeric",
+    "status": "text",
+    "installation_date": "date",
+    "latitude": "numeric",
+    "longitude": "numeric",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.pppoe_downtime_meta",
+   "tenant": true,
+   "columns": {
+    "key": "text",
+    "value": "text"
+   }
+  },
+  {
+   "table": "public.pppoe_downtime_monthly",
+   "tenant": true,
+   "columns": {
+    "period": "text",
+    "username": "text",
+    "customer_id": "bigint",
+    "name": "text",
+    "phone": "text",
+    "outages": "bigint",
+    "down_seconds": "bigint",
+    "longest_seconds": "bigint",
+    "isolir_seconds": "bigint",
+    "uptime_pct": "double precision",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.pppoe_downtime_state",
+   "tenant": true,
+   "columns": {
+    "username": "text",
+    "online": "bigint",
+    "seen_at": "timestamptz",
+    "router": "text"
+   }
+  },
+  {
+   "table": "public.products",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "description": "text",
+    "price": "bigint",
+    "image_url": "text",
+    "category": "text",
+    "is_active": "smallint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.provisioning_tokens",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "token": "text",
+    "expires_at": "timestamptz",
+    "used": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.push_templates",
+   "tenant": true,
+   "columns": {
+    "id": "text",
+    "title": "text",
+    "body": "text",
+    "updated_at": "timestamptz",
+    "is_active": "bigint",
+    "target_role": "text"
+   }
+  },
+  {
+   "table": "public.recovery_jobs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "recovery_id": "text",
+    "backup_id": "text",
+    "manifest_drive_file_id": "text",
+    "recovery_type": "text",
+    "execution_mode": "text",
+    "target_database": "text",
+    "target_directory": "text",
+    "pre_restore_backup_path": "text",
+    "files_total": "bigint",
+    "files_restored": "bigint",
+    "files_verified": "bigint",
+    "status": "text",
+    "error_message": "text",
+    "summary_json": "text",
+    "started_at": "timestamptz",
+    "completed_at": "timestamptz",
+    "duration": "bigint",
+    "created_by": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.registration_form_archive",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "reg_number": "text",
+    "version": "bigint",
+    "file_path": "text",
+    "data_hash": "text",
+    "generated_by": "text",
+    "generated_at": "timestamptz",
+    "layout_version": "bigint",
+    "signature_code": "text"
+   }
+  },
+  {
+   "table": "public.registration_signatures",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "reg_number": "text",
+    "admin_id": "bigint",
+    "admin_name": "text",
+    "admin_role": "text",
+    "signed_at": "timestamptz",
+    "verify_code": "text",
+    "revoked": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.routers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "ip_address": "text",
+    "api_port": "bigint",
+    "username": "text",
+    "password": "text",
+    "description": "text",
+    "is_active": "smallint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "auth_mode": "text",
+    "latitude": "double precision",
+    "longitude": "double precision"
+   }
+  },
+  {
+   "table": "public.schedules",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "bigint",
+    "date": "date",
+    "shift": "text",
+    "assigned_area": "text"
+   }
+  },
+  {
+   "table": "public.security_auth_events",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "timestamp_wib": "timestamptz",
+    "event_type": "text",
+    "username": "text",
+    "role": "text",
+    "portal": "text",
+    "ip_address": "text",
+    "ip_scope": "text",
+    "is_whitelisted": "bigint",
+    "whitelist_category": "text",
+    "user_agent": "text",
+    "endpoint": "text",
+    "severity": "text",
+    "auth_status": "text",
+    "reason": "text",
+    "metadata_json": "text"
+   }
+  },
+  {
+   "table": "public.security_ip_whitelist",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "ip_or_cidr": "text",
+    "entry_type": "text",
+    "network_name": "text",
+    "description": "text",
+    "category": "text",
+    "is_active": "bigint",
+    "expires_at": "timestamptz",
+    "created_by": "text",
+    "updated_by": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.security_ip_whitelist_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "whitelist_id": "bigint",
+    "action": "text",
+    "ip_or_cidr": "text",
+    "category": "text",
+    "network_name": "text",
+    "actor_id": "text",
+    "actor_name": "text",
+    "ip_address": "text",
+    "before_json": "text",
+    "after_json": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.security_lockouts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "lock_key": "text",
+    "lock_type": "text",
+    "target_value": "text",
+    "portal": "text",
+    "reason": "text",
+    "failure_count": "bigint",
+    "is_active": "bigint",
+    "locked_at": "timestamptz",
+    "expires_at": "timestamptz",
+    "expires_at_ms": "bigint",
+    "created_by": "text",
+    "unlocked_by": "text",
+    "unlocked_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.security_rate_counters",
+   "tenant": false,
+   "columns": {
+    "counter_key": "text",
+    "bucket_type": "text",
+    "target_value": "text",
+    "portal": "text",
+    "count": "bigint",
+    "first_hit_ms": "bigint",
+    "last_hit_ms": "bigint",
+    "expires_ms": "bigint"
+   }
+  },
+  {
+   "table": "public.security_used_captcha_tokens",
+   "tenant": false,
+   "columns": {
+    "token_hash": "text",
+    "ip_address": "text",
+    "portal": "text",
+    "used_at_ms": "bigint",
+    "expires_at_ms": "bigint"
+   }
+  },
+  {
+   "table": "public.service_health_checks",
+   "tenant": true,
+   "columns": {
+    "service_key": "text",
+    "service_name": "text",
+    "category": "text",
+    "status": "text",
+    "configured": "bigint",
+    "latency_ms": "bigint",
+    "last_checked_at": "timestamptz",
+    "last_online_at": "timestamptz",
+    "downtime_started_at": "timestamptz",
+    "last_downtime_duration_sec": "bigint",
+    "consecutive_failures": "bigint",
+    "status_message": "text",
+    "details": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.service_requests",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "type": "text",
+    "old_package_id": "bigint",
+    "new_package_id": "bigint",
+    "status": "text",
+    "customer_notes": "text",
+    "admin_notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.subscriber_vouchers",
+   "tenant": true,
+   "columns": {
+    "customer_id": "bigint",
+    "router_id": "bigint",
+    "username": "text",
+    "password": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.technician_activities",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "technician_id": "bigint",
+    "activity_type": "text",
+    "description": "text",
+    "metadata": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.technician_coverage_areas",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "technician_id": "bigint",
+    "coverage_area_id": "bigint"
+   }
+  },
+  {
+   "table": "public.technician_psb_submissions",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "submission_number": "text",
+    "customer_id": "bigint",
+    "technician_id": "bigint",
+    "technician_name": "text",
+    "customer_name": "text",
+    "customer_phone": "text",
+    "customer_nik": "text",
+    "customer_username": "text",
+    "customer_email": "text",
+    "customer_address": "text",
+    "latitude": "text",
+    "longitude": "text",
+    "package_id": "bigint",
+    "package_name": "text",
+    "coverage_area_id": "bigint",
+    "area_name": "text",
+    "router_id": "bigint",
+    "odp_id": "bigint",
+    "odp_name": "text",
+    "port_number": "bigint",
+    "olt_id": "bigint",
+    "onu_sn": "text",
+    "onu_type": "text",
+    "pon_port": "text",
+    "onu_index": "bigint",
+    "cable_type": "text",
+    "cable_length": "bigint",
+    "billing_day": "bigint",
+    "pppoe_username": "text",
+    "static_ip": "text",
+    "ktp_filename": "text",
+    "foto_rumah": "text",
+    "foto_modem": "text",
+    "installation_notes": "text",
+    "status": "text",
+    "rejection_reason": "text",
+    "reviewed_by": "text",
+    "reviewed_at": "timestamptz",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.technician_sessions",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "session_id": "text",
+    "technician_id": "bigint",
+    "expires_at": "timestamptz",
+    "ip_address": "text",
+    "user_agent": "text",
+    "is_active": "bigint",
+    "created_at": "timestamptz",
+    "last_activity": "timestamptz"
+   }
+  },
+  {
+   "table": "public.technicians",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "phone": "text",
+    "role": "text",
+    "email": "text",
+    "notes": "text",
+    "is_active": "bigint",
+    "area_coverage": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "last_login": "timestamptz",
+    "join_date": "timestamptz",
+    "whatsapp_group_id": "text",
+    "push_subscription": "text",
+    "base_salary": "numeric",
+    "username": "text",
+    "password": "text",
+    "fcm_token": "text",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.telegram_sessions",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "telegram_user_id": "bigint",
+    "username": "text",
+    "role": "text",
+    "login_time": "timestamptz",
+    "last_activity": "timestamptz",
+    "expires_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.telegram_users",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "telegram_user_id": "text",
+    "username": "text",
+    "name": "text",
+    "linked_role": "text",
+    "linked_user_id": "bigint",
+    "linked_username": "text",
+    "status": "text",
+    "notes": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.transactions",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "invoice_id": "bigint",
+    "type": "text",
+    "category": "text",
+    "amount": "numeric",
+    "payment_method": "text",
+    "collector_id": "bigint",
+    "admin_id": "text",
+    "status": "text",
+    "timestamp": "timestamptz",
+    "expense_id": "bigint",
+    "income_id": "bigint",
+    "notes": "text",
+    "customer_id": "bigint",
+    "payment_id": "bigint",
+    "updated_at": "timestamptz",
+    "cashier_id": "bigint"
+   }
+  },
+  {
+   "table": "public.user_oauth_accounts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "text",
+    "role_type": "text",
+    "entity_id": "bigint",
+    "provider": "text",
+    "provider_user_id": "text",
+    "provider_email": "text",
+    "provider_email_verified": "bigint",
+    "provider_name": "text",
+    "provider_avatar": "text",
+    "linked_at": "timestamptz",
+    "last_login_at": "timestamptz",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.users",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "username": "text",
+    "password": "text",
+    "role": "text",
+    "name": "text",
+    "phone_number": "text",
+    "email": "text",
+    "push_subscription": "text",
+    "is_two_factor_enabled": "smallint",
+    "two_factor_secret": "text",
+    "is_active": "smallint",
+    "base_salary": "numeric",
+    "last_login": "timestamptz",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "fcm_token": "text",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.verified_emails",
+   "tenant": true,
+   "columns": {
+    "role": "text",
+    "account_id": "text",
+    "email": "text",
+    "phone": "text",
+    "verified_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.voucher_customers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "name": "text",
+    "whatsapp": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.voucher_delivery_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "purchase_id": "bigint",
+    "phone": "text",
+    "status": "text",
+    "error_message": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.voucher_generation_settings",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "setting_key": "text",
+    "setting_value": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.voucher_issued",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "transaction_id": "bigint",
+    "customer_id": "bigint",
+    "mikrotik_username": "text",
+    "mikrotik_password": "text",
+    "package_id": "text",
+    "package_name": "text",
+    "price": "bigint",
+    "profile": "text",
+    "validity_text": "text",
+    "activated_at": "timestamptz",
+    "expired_at": "timestamptz",
+    "usage_status": "text",
+    "router_state": "text",
+    "last_synced_at": "timestamptz",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.voucher_online_settings",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "package_id": "text",
+    "profile": "text",
+    "enabled": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "duration": "bigint",
+    "duration_type": "text",
+    "agent_price": "numeric",
+    "commission_amount": "numeric",
+    "is_active": "smallint",
+    "digits": "bigint",
+    "name": "text",
+    "price": "bigint"
+   }
+  },
+  {
+   "table": "public.voucher_pricing",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "package_name": "text",
+    "customer_price": "numeric",
+    "agent_price": "numeric",
+    "commission_amount": "numeric",
+    "duration": "bigint",
+    "description": "text",
+    "is_active": "smallint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "duration_type": "text",
+    "account_type": "text",
+    "voucher_digit_type": "text",
+    "voucher_length": "bigint",
+    "hotspot_profile": "text"
+   }
+  },
+  {
+   "table": "public.voucher_purchases",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_name": "text",
+    "customer_phone": "text",
+    "amount": "bigint",
+    "description": "text",
+    "type": "text",
+    "voucher_package": "text",
+    "voucher_quantity": "bigint",
+    "voucher_profile": "text",
+    "voucher_data": "text",
+    "status": "text",
+    "payment_gateway": "text",
+    "payment_transaction_id": "text",
+    "payment_url": "text",
+    "created_at": "timestamptz",
+    "completed_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "invoice_id": "text",
+    "phone_country_code": "text"
+   }
+  },
+  {
+   "table": "public.voucher_status_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "transaction_id": "bigint",
+    "status": "text",
+    "note": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.voucher_transactions",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "purchase_id": "bigint",
+    "customer_id": "bigint",
+    "transaction_code": "text",
+    "package_id": "text",
+    "package_name": "text",
+    "quantity": "bigint",
+    "amount": "bigint",
+    "admin_fee": "bigint",
+    "total_amount": "bigint",
+    "net_amount": "bigint",
+    "gateway": "text",
+    "payment_method": "text",
+    "payment_url": "text",
+    "payment_data": "text",
+    "expires_at": "timestamptz",
+    "payment_status": "text",
+    "issue_status": "text",
+    "created_at": "timestamptz",
+    "paid_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.wa_broadcast_batches",
+   "tenant": true,
+   "columns": {
+    "id": "text",
+    "name": "text",
+    "category": "text",
+    "created_by": "text",
+    "total": "bigint",
+    "rejected": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.wa_event_log",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "at": "bigint",
+    "level": "text",
+    "kind": "text",
+    "peer": "text",
+    "text": "text"
+   }
+  },
+  {
+   "table": "public.wa_outbound_attempts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "message_id": "text",
+    "attempt_no": "bigint",
+    "worker_id": "text",
+    "started_at": "timestamptz",
+    "finished_at": "timestamptz",
+    "duration_ms": "bigint",
+    "outcome": "text",
+    "error_class": "text",
+    "error": "text",
+    "wa_message_id": "text"
+   }
+  },
+  {
+   "table": "public.wa_outbound_messages",
+   "tenant": true,
+   "columns": {
+    "id": "text",
+    "session_id": "text",
+    "batch_id": "text",
+    "kind": "text",
+    "priority": "bigint",
+    "recipient_jid": "text",
+    "recipient_masked": "text",
+    "recipient_name": "text",
+    "payload_json": "text",
+    "payload_hash": "text",
+    "status": "text",
+    "attempts": "bigint",
+    "max_attempts": "bigint",
+    "next_attempt_at": "bigint",
+    "locked_by": "text",
+    "locked_at": "bigint",
+    "wa_message_id": "text",
+    "ack_level": "bigint",
+    "unknown_outcome": "bigint",
+    "last_error": "text",
+    "last_error_class": "text",
+    "meta_json": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "sent_at": "timestamptz",
+    "server_ack_at": "timestamptz",
+    "delivered_at": "timestamptz",
+    "read_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.wa_session_events",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "session_id": "text",
+    "event": "text",
+    "state": "text",
+    "status_code": "bigint",
+    "detail": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.wallet_ledger",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "customer_id": "bigint",
+    "type": "text",
+    "amount": "numeric",
+    "balance_before": "numeric",
+    "balance_after": "numeric",
+    "source": "text",
+    "reference_id": "bigint",
+    "reference_type": "text",
+    "notes": "text",
+    "admin_id": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.web_settings",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "active_theme": "text",
+    "hero_title": "text",
+    "hero_subtitle": "text",
+    "about_us": "text",
+    "contact_phone": "text",
+    "contact_email": "text",
+    "contact_address": "text",
+    "logo_url": "text",
+    "hero_banner_url": "text",
+    "contact_wa": "text",
+    "updated_at": "timestamptz",
+    "is_bot_active": "bigint",
+    "ai_sop_prompt": "text",
+    "push_on_new_invoice": "bigint",
+    "push_on_payment_success": "bigint",
+    "push_on_ticket_update": "bigint"
+   }
+  },
+  {
+   "table": "public.whatsapp_templates",
+   "tenant": true,
+   "columns": {
+    "id": "text",
+    "title": "text",
+    "template": "text",
+    "enabled": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "public.wireguard_peers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "router_id": "bigint",
+    "hub_router_id": "bigint",
+    "peer_type": "text",
+    "branch_name": "text",
+    "tunnel_ip": "text",
+    "client_public_key": "text",
+    "hub_peer_ros_id": "text",
+    "virtual_subnet": "text",
+    "remote_local_subnet": "text",
+    "api_port": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_access_tokens",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "token_hash": "text",
+    "token_prefix": "text",
+    "label": "text",
+    "purpose": "text",
+    "scope_json": "text",
+    "expires_at": "timestamptz",
+    "revoked_at": "timestamptz",
+    "created_by": "text",
+    "last_used_at": "timestamptz",
+    "use_count": "bigint",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_audit_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "actor": "text",
+    "action": "text",
+    "feature_uuid": "text",
+    "provider": "text",
+    "old_value_json": "text",
+    "new_value_json": "text",
+    "result": "text",
+    "details_json": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_export_batches",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "batch_uuid": "text",
+    "format": "text",
+    "layer_filter_json": "text",
+    "total_features": "bigint",
+    "file_path": "text",
+    "status": "text",
+    "exported_by": "text",
+    "created_at": "timestamptz",
+    "completed_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_external_mappings",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "feature_uuid": "text",
+    "provider": "text",
+    "external_id": "text",
+    "external_reference": "text",
+    "last_synced_revision": "bigint",
+    "last_synced_at": "timestamptz",
+    "sync_status": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_feature_relations",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "parent_uuid": "text",
+    "child_uuid": "text",
+    "relation_type": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_feature_rtree",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "min_lng": "double precision",
+    "max_lng": "double precision",
+    "min_lat": "double precision",
+    "max_lat": "double precision"
+   }
+  },
+  {
+   "table": "gis.gis_features",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "uuid": "text",
+    "source_type": "text",
+    "source_id": "text",
+    "layer_code": "text",
+    "feature_code": "text",
+    "name": "text",
+    "description": "text",
+    "status": "text",
+    "latitude": "double precision",
+    "longitude": "double precision",
+    "geometry_type": "text",
+    "properties_json": "text",
+    "source_hash": "text",
+    "revision": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz",
+    "deleted_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_geometries",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "feature_uuid": "text",
+    "geometry_type": "text",
+    "geometry_json": "text",
+    "srid": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_import_batches",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "batch_uuid": "text",
+    "filename": "text",
+    "format": "text",
+    "total_features": "bigint",
+    "new_features": "bigint",
+    "updated_features": "bigint",
+    "duplicate_features": "bigint",
+    "invalid_features": "bigint",
+    "status": "text",
+    "imported_by": "text",
+    "plan_json": "text",
+    "options_json": "text",
+    "created_at": "timestamptz",
+    "completed_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_layers",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "layer_code": "text",
+    "layer_name": "text",
+    "description": "text",
+    "icon": "text",
+    "color": "text",
+    "is_visible": "bigint",
+    "sort_order": "bigint",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_meta",
+   "tenant": false,
+   "columns": {
+    "key": "text",
+    "value": "text"
+   }
+  },
+  {
+   "table": "gis.gis_permission_overrides",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "subject": "text",
+    "permission": "text",
+    "allowed": "bigint",
+    "updated_by": "text",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_sync_conflicts",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "feature_uuid": "text",
+    "provider": "text",
+    "local_revision": "bigint",
+    "external_revision": "bigint",
+    "local_data_json": "text",
+    "external_data_json": "text",
+    "conflict_fields_json": "text",
+    "resolution_status": "text",
+    "resolved_by": "text",
+    "resolved_at": "timestamptz",
+    "batch_uuid": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_sync_connections",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "provider": "text",
+    "connection_name": "text",
+    "connection_config_json": "text",
+    "is_enabled": "bigint",
+    "last_success_at": "timestamptz",
+    "last_error": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_sync_jobs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "job_uuid": "text",
+    "provider": "text",
+    "direction": "text",
+    "operation": "text",
+    "feature_uuid": "text",
+    "payload_json": "text",
+    "status": "text",
+    "attempts": "bigint",
+    "max_attempts": "bigint",
+    "available_at": "timestamptz",
+    "locked_at": "timestamptz",
+    "completed_at": "timestamptz",
+    "error_message": "text",
+    "idempotency_key": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_sync_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "job_uuid": "text",
+    "provider": "text",
+    "direction": "text",
+    "operation": "text",
+    "status": "text",
+    "records_processed": "bigint",
+    "records_failed": "bigint",
+    "duration_ms": "bigint",
+    "details_json": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "gis.gis_tombstones",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "feature_uuid": "text",
+    "source_type": "text",
+    "source_id": "text",
+    "deleted_revision": "bigint",
+    "deleted_at": "timestamptz",
+    "propagated_providers_json": "text"
+   }
+  },
+  {
+   "table": "logs.activity_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "timestamp": "timestamptz",
+    "actor_type": "text",
+    "actor_id": "text",
+    "actor_name": "text",
+    "actor_role": "text",
+    "action": "text",
+    "module": "text",
+    "resource_type": "text",
+    "resource_id": "text",
+    "description": "text",
+    "ip_address": "text",
+    "user_agent": "text",
+    "request_id": "text",
+    "status": "text",
+    "severity": "text",
+    "is_security_event": "bigint",
+    "before_data": "text",
+    "after_data": "text",
+    "metadata": "text",
+    "prev_hash": "text",
+    "entry_hash": "text"
+   }
+  },
+  {
+   "table": "logs.admin_notifications",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "type": "text",
+    "title": "text",
+    "message": "text",
+    "agent_id": "bigint",
+    "status": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.ap_snmp_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "ap_id": "bigint",
+    "rx_mbps": "double precision",
+    "tx_mbps": "double precision",
+    "signal_dbm": "double precision",
+    "noise_dbm": "double precision",
+    "ccq_pct": "double precision",
+    "sta_count": "bigint",
+    "cpu_pct": "double precision",
+    "ram_pct": "double precision",
+    "latency_ms": "bigint",
+    "online": "bigint",
+    "recorded_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.audit_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "admin_id": "text",
+    "action": "text",
+    "module": "text",
+    "target_id": "text",
+    "details": "text",
+    "ip_address": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.login_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "text",
+    "user_type": "text",
+    "username": "text",
+    "ip_address": "text",
+    "user_agent": "text",
+    "status": "text",
+    "message": "text",
+    "created_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.mikrotik_traffic_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "router_id": "bigint",
+    "interface_name": "text",
+    "category": "text",
+    "rx_mbps": "double precision",
+    "tx_mbps": "double precision",
+    "cpu_percent": "double precision",
+    "ram_percent": "double precision",
+    "recorded_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.monitor_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "monitor_id": "bigint",
+    "status": "text",
+    "ping_ms": "bigint",
+    "timestamp": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.noc_monitoring_snapshots",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "device_id": "bigint",
+    "status": "text",
+    "cpu_load": "double precision",
+    "memory_usage": "double precision",
+    "latency_ms": "double precision",
+    "packet_loss": "double precision",
+    "rx_bps": "double precision",
+    "tx_bps": "double precision",
+    "active_pppoe": "bigint",
+    "onu_online": "bigint",
+    "onu_offline": "bigint",
+    "captured_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.olt_onu_events",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "olt_id": "bigint",
+    "onu_index": "text",
+    "sn": "text",
+    "pon_port": "text",
+    "customer_id": "bigint",
+    "event_type": "text",
+    "reason": "text",
+    "evidence": "text",
+    "duration_seconds": "bigint",
+    "occurred_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.olt_system_events",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "olt_id": "bigint",
+    "olt_name": "text",
+    "event_type": "text",
+    "severity": "text",
+    "resource_key": "text",
+    "description": "text",
+    "occurred_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.olt_traffic_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "olt_id": "bigint",
+    "up_mbps": "double precision",
+    "down_mbps": "double precision",
+    "cpu_percent": "double precision",
+    "ram_percent": "double precision",
+    "recorded_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.security_events",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "timestamp": "timestamptz",
+    "activity_log_id": "bigint",
+    "event_type": "text",
+    "severity": "text",
+    "risk_score": "bigint",
+    "actor_type": "text",
+    "actor_role": "text",
+    "actor_id": "text",
+    "actor_name": "text",
+    "ip_address": "text",
+    "user_agent": "text",
+    "request_id": "text",
+    "target_resource": "text",
+    "description": "text",
+    "details": "text",
+    "status": "text",
+    "prev_hash": "text",
+    "entry_hash": "text"
+   }
+  },
+  {
+   "table": "logs.service_health_history",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "service_key": "text",
+    "status": "text",
+    "latency_ms": "bigint",
+    "status_message": "text",
+    "checked_at": "timestamptz"
+   }
+  },
+  {
+   "table": "logs.system_logs",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "timestamp": "timestamptz",
+    "service": "text",
+    "category": "text",
+    "event": "text",
+    "severity": "text",
+    "error_code": "text",
+    "message": "text",
+    "request_id": "text",
+    "duration_ms": "bigint",
+    "status": "text",
+    "stack_trace": "text",
+    "metadata": "text",
+    "prev_hash": "text",
+    "entry_hash": "text"
+   }
+  },
+  {
+   "table": "logs.user_notifications",
+   "tenant": true,
+   "columns": {
+    "id": "bigint",
+    "user_id": "bigint",
+    "user_role": "text",
+    "title": "text",
+    "message": "text",
+    "status": "text",
+    "created_at": "timestamptz",
+    "updated_at": "timestamptz"
+   }
+  }
+ ]
+}

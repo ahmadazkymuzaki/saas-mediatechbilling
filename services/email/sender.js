@@ -4,7 +4,7 @@ const nodemailer = require('nodemailer');
 const { dbRun, dbAll } = require('../dbService');
 const settings = require('./settings');
 
-let factory = (options) => nodemailer.createTransport(options);
+let factory = (options) => (require('../saas/safeBoot').isSafeBoot() ? require('../saas/safeBoot').nullMailTransport('tenant') : nodemailer.createTransport(options));
 const setTransportFactory = (f) => { factory = f; }; // untuk pengujian
 
 let ready = null;

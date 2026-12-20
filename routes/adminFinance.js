@@ -1,4 +1,4 @@
-const { localDate } = require('../utils/billingPeriod');
+const { localDate, nowWibSql } = require('../utils/billingPeriod');
 const express = require('express');
 const router = express.Router();
 const logger = require('../config/logger');
@@ -23,13 +23,14 @@ const billingManager = require('../config/billing');
 const financeService = require('../services/financeService');
 const multer = require('multer');
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const whatsappNotificationManager = require('../config/whatsapp-notifications');
 
 // Configure multer for payment receipts
 const receiptStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../private_uploads/receipts');
+        const uploadPath = tenantStorage.resolvePath('private_uploads/receipts', req);
         if (!fs.existsSync(uploadPath)) {
             fs.mkdirSync(uploadPath, { recursive: true });
         }
@@ -57,7 +58,7 @@ const uploadReceipt = multer({
 // Configure multer for expense proofs
 const expenseStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../private_uploads/expenses');
+        const uploadPath = tenantStorage.resolvePath('private_uploads/expenses', req);
         if (!fs.existsSync(uploadPath)) {
             fs.mkdirSync(uploadPath, { recursive: true });
         }
@@ -767,7 +768,8 @@ router.delete('/api/invoices/:id', async (req, res) => {
         await financeService.deleteInvoice(req.params.id, adminId);
         res.json({ success: true, message: 'Invoice berhasil dihapus secara permanen' });
     } catch (err) {
-        res.json({ success: false, message: err.message });
+        // 404 untuk ID tidak ada / milik tenant lain; error lain tetap 200 + success:false seperti sebelumnya (kontrak UI lama)
+        res.status(err && err.status === 404 ? 404 : 200).json({ success: false, message: err.message });
     }
 });
 
@@ -939,7 +941,7 @@ router.post('/api/invoices/:id/pay-manual', uploadReceipt.single('receipt'), asy
             const newTotalPaid = currentPaid + amountPaid;
             const newStatus = newTotalPaid >= totalDue ? 'paid' : 'partially_paid';
             
-            const now = new Date().toISOString();
+            const now = nowWibSql(); // invoices.payment_date berkonvensi WIB-naif
             await dbService.dbRun(
                 `UPDATE invoices SET status = ?, amount_paid = ?, payment_date = ?, payment_method = 'Transfer Manual', proof_of_payment = ?, confirmed_by = ? WHERE id = ?`,
                 [newStatus, newTotalPaid, now, filename, adminId, id]
@@ -1119,7 +1121,7 @@ router.get('/collector-verifications', async (req, res) => {
                 FROM collector_payment_requests pr
                 JOIN collectors c ON pr.collector_id = c.id
                 JOIN customers cust ON pr.customer_id = cust.id
-                LEFT JOIN admins a ON pr.admin_id = a.id
+                LEFT JOIN admins a ON pr.admin_id = CAST(a.id AS TEXT)
                 WHERE ${historyWhere.join(" AND ")}
                 ORDER BY pr.updated_at DESC
                 LIMIT ? OFFSET ?
@@ -1546,7 +1548,7 @@ router.get('/api/accounts/:id/history', async (req, res) => {
 // --- GOLD & BRANKAS MEDIATECH MULTER ---
 const goldStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../private_uploads/gold_assets');
+        const uploadPath = tenantStorage.resolvePath('private_uploads/gold_assets', req);
         if (!fs.existsSync(uploadPath)) {
             fs.mkdirSync(uploadPath, { recursive: true });
         }

@@ -1,10 +1,10 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * FNMS Phase I — Google Earth KML/KMZ/GeoJSON Export & Infrastructure QR Code Routes.
  */
 const express = require('express');
 const router = express.Router();
 const path = require('path');
-const sqlite3 = require('sqlite3').verbose();
 const { adminAuth } = require('./adminAuth');
 const fnmsGisExport = require('../services/fnmsGisExportService');
 
@@ -12,7 +12,7 @@ const DB_PATH = path.join(__dirname, '../data/billing.db');
 
 function withReadOnlyDb(fn) {
     return new Promise((resolve, reject) => {
-        const db = new sqlite3.Database(DB_PATH, sqlite3.OPEN_READONLY, (err) => {
+        const db = dbConnection.openDatabase(DB_PATH, dbConnection.OPEN_READONLY, (err) => {
             if (err) return reject(err);
             Promise.resolve()
                 .then(() => fn(db))

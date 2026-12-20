@@ -1,3 +1,4 @@
+const dbConnection = require('./dbConnection');
 /**
  * MediaTech Billing — Automated Backup Process Engine
  *
@@ -16,7 +17,6 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { spawn } = require('child_process');
-const sqlite3 = require('sqlite3');
 const axios = require('axios');
 const db = require('./database');
 const googleDriveService = require('./googleDriveService');
@@ -45,6 +45,29 @@ const pkgJson = require('../package.json');
 /**
  * Canonical mapping of all local customer & operational file directories to Google Drive categories (Section 3 & 5).
  */
+/**
+ * Root file pelanggan yang di-backup: root project (mode SQLite, perilaku lama) atau storage tenant aktif (mode SaaS:
+ * <TENANT_STORAGE_ROOT>/<tenantId>/, layout relatif sama). Mode SaaS tanpa konteks tenant ditolak — root project di
+ * mode SaaS berisi file tenant default, bukan milik pemanggil.
+ */
+function customerFilesRoot() {
+    if (isSaasMode() && !require('./tenantContext').getCurrentTenantId()) {
+        throw new Error('Backup file pelanggan butuh konteks tenant (mode SaaS)');
+    }
+    return require('./saas/tenantStorage').storageRoot();
+}
+
+function isSaasMode() {
+    return require('../config/tenantMode').isPostgres();
+}
+
+/** Tenant aktif saat job diantrekan (mode SaaS), agar worker menjalankannya di konteks tenant yang sama. */
+function currentTenantForJob() {
+    if (!isSaasMode()) return null;
+    const t = require('./tenantContext').getCurrentTenant();
+    return t ? { id: t.id, slug: t.slug } : null;
+}
+
 const CUSTOMER_FILE_SOURCES = [
     { relDir: 'private_uploads/ktp', scope: 'private_uploads', category: 'KTP', driveFolderKey: 'customerKtp' },
     { relDir: 'private_uploads/customers', scope: 'private_uploads', category: 'Customer Photos', driveFolderKey: 'customerPhotos' },
@@ -187,7 +210,7 @@ class BackupDrEngine {
         manifestParams
     }) {
         const isoDb = await new Promise((resolve, reject) => {
-            const conn = new sqlite3.Database(RESOLVED_SQLITE_DB_PATH, (err) => {
+            const conn = dbConnection.openDatabase(RESOLVED_SQLITE_DB_PATH, (err) => {
                 if (err) reject(err);
                 else resolve(conn);
             });
@@ -316,7 +339,13 @@ class BackupDrEngine {
             monitoredSources: CUSTOMER_FILE_SOURCES.map((s) => ({
                 relDir: s.relDir,
                 category: s.category,
-                exists: fs.existsSync(path.join(PROJECT_ROOT, s.relDir))
+                exists: (() => {
+                    try {
+                        return fs.existsSync(path.join(customerFilesRoot(), s.relDir));
+                    } catch (_) {
+                        return false;
+                    }
+                })()
             }))
         };
     }
@@ -399,8 +428,8 @@ class BackupDrEngine {
 
         const cfg = this.getConfiguration();
         if (!cfg.notifyTelegram) return;
-        const botToken = getSetting('telegram_bot.bot_token') || process.env.TELEGRAM_BOT_TOKEN;
-        const chatId = getSetting('telegram_bot.backup_chat_id') || process.env.TELEGRAM_CHAT_ID;
+        const botToken = getSetting('telegram_bot.bot_token') || require('../utils/legacyEnv').legacyEnv('TELEGRAM_BOT_TOKEN');
+        const chatId = getSetting('telegram_bot.backup_chat_id') || require('../utils/legacyEnv').legacyEnv('TELEGRAM_CHAT_ID');
         if (!botToken || !chatId) return;
 
         try {
@@ -456,10 +485,17 @@ class BackupDrEngine {
             ipAddress
         });
 
-        this.jobQueue.push({ backupId });
+        this.jobQueue.push({ backupId, tenant: currentTenantForJob() });
         setImmediate(() => this._drainQueue());
 
         return this.getBackupJobById(backupId);
+    }
+
+    /** Progress job aktif hanya bila milik tenant pemanggil (mode SaaS); mode SQLite: apa adanya. */
+    progressForCurrentTenant() {
+        const p = this.activeJobProgress;
+        if (!p || !isSaasMode()) return p;
+        return p.tenantId && p.tenantId === require('./tenantContext').getCurrentTenantId() ? p : null;
     }
 
     async _drainQueue() {
@@ -467,8 +503,10 @@ class BackupDrEngine {
         this.isWorkerRunning = true;
         try {
             while (this.jobQueue.length > 0) {
-                const { backupId } = this.jobQueue.shift();
-                await this._executeBackupJob(backupId).catch((err) => {
+                const { backupId, tenant } = this.jobQueue.shift();
+                // Setiap job berjalan di konteks tenant yang mengantrekannya (bukan tenant yang memulai worker)
+                const run = () => this._executeBackupJob(backupId);
+                await (tenant ? require('./tenantContext').runWithTenant(tenant, run) : run()).catch((err) => {
                     logger.error(`[BACKUP-ENGINE] Worker unhandled error (${backupId}): ${err.message}`);
                 });
             }
@@ -516,6 +554,11 @@ class BackupDrEngine {
      * Non-blocking online database snapshot -> `.sql.gz` compression -> integrity verification -> optional AES-256-GCM encryption.
      */
     async _createVerifiedDatabaseSnapshot(jobWorkDir, stamp, cfg, passphrase) {
+        if (isSaasMode()) {
+            // Snapshot di bawah memakai mekanisme khusus SQLite. Database SaaS berisi semua ISP dan
+            // dicadangkan operator platform (pg_dump) — bukan dari workspace. Gagal jelas, tanpa menyentuh file lain.
+            throw new Error('Backup database dari workspace tidak tersedia di mode SaaS: database dicadangkan oleh operator platform. Gunakan backup tipe "file pelanggan".');
+        }
         const baseSqlGzName = `mediatech_db_${stamp.datePart}_${stamp.timePart}.sql.gz`;
         const sqlGzPath = path.join(jobWorkDir, baseSqlGzName);
 
@@ -558,7 +601,7 @@ class BackupDrEngine {
 
             // Open isolated snapshot read-only so production `data/billing.db` experiences ZERO lock contention!
             const roDb = await new Promise((resolve, reject) => {
-                const conn = new sqlite3.Database(hotSnapSqlite, sqlite3.OPEN_READONLY, (err) => {
+                const conn = dbConnection.openDatabase(hotSnapSqlite, dbConnection.OPEN_READONLY, (err) => {
                     if (err) reject(err);
                     else resolve(conn);
                 });
@@ -748,6 +791,7 @@ class BackupDrEngine {
 
         this.activeJobProgress = {
             backupId,
+            tenantId: require('./tenantContext').getCurrentTenantId() || null,
             backupType: jobRow.backup_type,
             status: 'Preparing',
             processedFiles: 0,
@@ -756,7 +800,10 @@ class BackupDrEngine {
 
         const cfg = this.getConfiguration();
         const passphrase = resolveBackupEncryptionPassphrase();
-        const includeDb = ['database', 'full', 'weekly_snapshot', 'monthly_snapshot'].includes(jobRow.backup_type);
+        // Mode SaaS: database dicadangkan platform → snapshot gabungan (full/mingguan/bulanan) hanya berisi file tenant;
+        // tipe 'database' tetap masuk ke _createVerifiedDatabaseSnapshot yang menolak dengan pesan jelas.
+        const includeDb = ['database', 'full', 'weekly_snapshot', 'monthly_snapshot'].includes(jobRow.backup_type)
+            && (!isSaasMode() || jobRow.backup_type === 'database');
         const includeFiles = ['customer_files', 'full', 'weekly_snapshot', 'monthly_snapshot'].includes(jobRow.backup_type);
 
         await this._setJobStatus(backupId, 'Preparing', { started_at: stamp.sqlTs });
@@ -897,12 +944,13 @@ class BackupDrEngine {
                 ]);
 
                 const discovered = [];
+                const filesRoot = customerFilesRoot();
                 for (const src of CUSTOMER_FILE_SOURCES) {
-                    const absBase = path.join(PROJECT_ROOT, src.relDir);
+                    const absBase = path.join(filesRoot, src.relDir);
                     if (!fs.existsSync(absBase)) continue;
                     const absFiles = walkFilesRecursive(absBase);
                     for (const absFile of absFiles) {
-                        const relFromRoot = path.relative(PROJECT_ROOT, absFile).replace(/\\/g, '/');
+                        const relFromRoot = path.relative(filesRoot, absFile).replace(/\\/g, '/');
                         const relInsideSource = path.relative(absBase, absFile).replace(/\\/g, '/');
                         discovered.push({
                             absFile,
@@ -1377,7 +1425,7 @@ class BackupDrEngine {
         return {
             drive: driveStatus,
             config: this.getConfiguration(),
-            activeWorker: this.activeJobProgress,
+            activeWorker: this.progressForCurrentTenant(),
             metrics: {
                 lastSuccessfulBackup: lastSuccess || null,
                 lastJobStatus: lastJob ? lastJob.status : 'Belum Pernah',

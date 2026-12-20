@@ -76,6 +76,7 @@ const publicApiRateLimit = createRateLimiter({
 
 const CSRF_EXEMPT_PREFIXES = [
     '/payment/webhook/',
+    '/saas/payment/webhook/',
     '/voucher/payment-webhook',
     '/webhook/',
     '/api/webhook/',

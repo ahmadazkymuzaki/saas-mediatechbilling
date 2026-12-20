@@ -1,4 +1,4 @@
-const sqlite3 = require('sqlite3').verbose();
+const dbConnection = require('../services/dbConnection');
 const path = require('path');
 const logger = require('./logger');
 const { getCompanyHeader, getContactInfoMessage } = require('./message-templates');
@@ -7,7 +7,7 @@ const { getSetting } = require('./settingsManager');
 class WhatsAppMessageHandler {
     constructor() {
         this.dbPath = path.join(__dirname, '../data/billing.db');
-        this.db = new sqlite3.Database(this.dbPath);
+        this.db = dbConnection.openDatabase(this.dbPath);
         
         // Define response patterns for technician messages
         this.responsePatterns = {

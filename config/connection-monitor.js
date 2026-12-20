@@ -16,6 +16,18 @@ function startWhatsAppMonitoring() {
     }
 
     whatsappMonitorInterval = setInterval(async () => {
+        if (require('./tenantMode').isPostgres()) {
+            // Mode SaaS: periksa sesi setiap tenant yang sudah memiliki salinan WhatsApp
+            await require('../services/saas/tenantModuleScope').forEachStartedTenant(async (tenant, wa) => {
+                const st = wa.getWhatsAppStatus();
+                if (!st.connected && !['qr_code', 'connecting', 'reconnecting', 'logged_out', 'session_deleted', 'logging_out'].includes(st.status)
+                    && require('../services/saas/tenantModuleScope').hasSession(tenant)) {
+                    logger.warn(`WhatsApp tenant ${tenant.slug || tenant.id} terputus, mencoba menyambung ulang...`);
+                    await wa.connectToWhatsApp().catch((err) => logger.error(`Reconnect WhatsApp tenant gagal: ${err.message}`));
+                }
+            }).catch((error) => logger.error('Error in WhatsApp monitoring (SaaS):', error));
+            return;
+        }
         try {
             const status = whatsapp.getWhatsAppStatus();
             

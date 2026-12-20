@@ -57,7 +57,7 @@ async function getSummaryStats() {
         `SELECT actor_username, action_type, created_at FROM noc_audit_logs WHERE actor_role = 'noc' ORDER BY id DESC LIMIT 1`
     );
     const lastLogin = await dbGet(
-        `SELECT username, login_time FROM login_history WHERE user_type = 'noc' AND status = 'success' ORDER BY id DESC LIMIT 1`
+        `SELECT username, created_at AS login_time FROM login_history WHERE user_type = 'noc' AND status = 'success' ORDER BY id DESC LIMIT 1`
     ).catch(() => null);
 
     return {

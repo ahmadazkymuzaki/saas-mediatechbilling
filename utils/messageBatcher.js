@@ -15,6 +15,8 @@ const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 async function collect(key, text, opts = {}) {
     const { quietMs = 8000, maxMs = 30000, maxMessages = 15, now = Date.now, sleep = realSleep } = opts;
+    // Mode SaaS: pesan pengirim yang sama ke dua ISP tidak boleh digabung
+    key = require('./tenantKey').tenantKey(key);
     const entry = pending.get(key);
     if (entry) {
         if (entry.texts.length < maxMessages) entry.texts.push(text);

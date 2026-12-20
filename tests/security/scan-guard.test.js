@@ -200,7 +200,7 @@ test('skrip darurat scan-guard-unblock: --list dan membuka hanya blokir SCAN_GUA
     await svc.manualBlockIp({ ipOrCidr: '203.0.113.100', reason: 'manual cli', durationMinutes: 10 });
     await wait(200);
     const env = { ...process.env, DATABASE_PATH: process.env.DB_PATH };
-    const script = path.join(__dirname, '../../scripts/scan-guard-unblock.js');
+    const script = path.join(__dirname, '../../scripts/tools/scan-guard-unblock.js');
     const list = execFileSync(process.execPath, [script, '--list'], { env, encoding: 'utf8' });
     assert.ok(list.includes('203.0.113.99') && !list.includes('203.0.113.100'));
     const done = execFileSync(process.execPath, [script, '203.0.113.99'], { env, encoding: 'utf8' });

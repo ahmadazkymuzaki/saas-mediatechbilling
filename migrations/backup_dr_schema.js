@@ -244,6 +244,8 @@ function runBackupDrMigration() {
                 }
 
                 // Migrate legacy Google Drive OAuth settings from settings.json into encrypted backup_drive_configs if present
+                // Mode SaaS: baris singleton milik tenant; tanpa konteks tenant dilewati (googleDriveService meng-upsert saat disimpan)
+                if (require('../services/saas/tenantSeeders').skipWithoutTenant()) return resolve(true);
                 db.get('SELECT id, encrypted_credentials FROM backup_drive_configs WHERE id = 1', [], (selErr, row) => {
                     if (selErr || row) return resolve(true);
 

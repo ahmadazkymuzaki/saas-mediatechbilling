@@ -1,6 +1,6 @@
 -- Pemisahan data pembeli voucher hotspot publik dari pelanggan bulanan.
 -- Hanya menambah tabel dan indeks. Tabel customers, invoices, dan voucher_purchases tidak diubah.
--- Aman dijalankan berulang kali. Rollback: scripts/rollback_voucher_separation.js
+-- Aman dijalankan berulang kali. Rollback: scripts/migrations/rollback_voucher_separation.js
 
 CREATE TABLE IF NOT EXISTS voucher_customers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

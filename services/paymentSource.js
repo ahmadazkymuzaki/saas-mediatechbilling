@@ -23,11 +23,12 @@ const PORTAL = { key: 'portal', label: 'Portal Pelanggan', icon: 'person-circle'
 function adoptProof(filename, { srcDir, destDir } = {}) {
     const fs = require('fs');
     const path = require('path');
+    const tenantStorage = require('./saas/tenantStorage');
     const crypto = require('crypto');
     const name = String(filename || '');
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/.test(name) || name.includes('..')) return null;
-    const from = path.join(srcDir || path.join(__dirname, '../private_uploads/payments'), name);
-    const dir = destDir || path.join(__dirname, '../private_uploads/payment-proofs');
+    const from = path.join(srcDir || tenantStorage.resolvePath('private_uploads/payments'), name);
+    const dir = destDir || tenantStorage.resolvePath('private_uploads/payment-proofs');
     try {
         if (!fs.statSync(from).isFile()) return null;
         fs.mkdirSync(dir, { recursive: true });

@@ -1,0 +1,75 @@
+<%- include('partials/top', { title: 'Pengumuman & Broadcast' }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const wibInput = (d) => { if (!d) return ''; const w = new Date(new Date(d).getTime() + 7 * 3600000); return w.toISOString().slice(0, 16); };
+   const typeMeta = { info: ['Info', 'info'], warning: ['Peringatan', 'warning'], maintenance: ['Pemeliharaan', 'danger'] };
+   const bStatus = { queued: ['Antre', 'neutral'], sending: ['Mengirim', 'info'], done: ['Selesai', 'success'], failed: ['Gagal', 'danger'], cancelled: ['Dihentikan', 'neutral'] };
+   const a = edit || { type: 'info', is_active: true }; %>
+<div class="sa-head">
+    <div><h1>Pengumuman & Broadcast</h1><p>Banner di dashboard /admin semua workspace, serta pesan langsung ke pemilik ISP lewat WA/email platform.</p></div>
+</div>
+<div class="sa-grid-2" style="grid-template-columns:1.3fr 1fr">
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2><i class="bi bi-megaphone"></i> Pengumuman banner</h2><span class="sa-count"><%= items.length %></span></div>
+        <% if (!items.length) { %><div class="sa-empty">Belum ada pengumuman.</div><% } else { %>
+        <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+            <thead><tr><th>Judul</th><th>Tipe</th><th>Jendela tayang</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <% items.forEach(function (x) { const t = typeMeta[x.type] || [x.type, 'neutral']; %>
+                <tr><td><b><%= x.title %></b><% if (x.body) { %><div class="sp-muted" style="font-size:12px;max-width:340px"><%= x.body %></div><% } %></td>
+                    <td><span class="sp-badge sp-badge-<%= t[1] %>"><%= t[0] %></span></td>
+                    <td style="font-size:12.5px"><%= fmt(x.starts_at) %><br>s.d. <%= x.ends_at ? fmt(x.ends_at) : 'tanpa batas' %></td>
+                    <td><span class="sp-badge <%= x.live ? 'sp-badge-success' : 'sp-badge-neutral' %>"><%= x.live ? 'Tayang' : x.is_active ? 'Terjadwal/selesai' : 'Nonaktif' %></span></td>
+                    <td><div class="sa-actions" style="flex-wrap:nowrap"><a class="sp-btn sp-btn-ghost sp-btn-sm" href="/superadmin/announcements?edit=<%= x.id %>">Ubah</a>
+                        <form method="post" action="/superadmin/announcements/<%= x.id %>/toggle"><input type="hidden" name="active" value="<%= x.is_active ? '0' : '1' %>"><button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit"><%= x.is_active ? 'Matikan' : 'Aktifkan' %></button></form></div></td></tr>
+            <% }) %>
+            </tbody>
+        </table></div>
+        <% } %>
+    </section>
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2><%= edit ? 'Ubah pengumuman' : 'Pengumuman baru' %></h2><% if (edit) { %><a href="/superadmin/announcements" style="font-size:12.5px;font-weight:700">Batal</a><% } %></div>
+        <div class="sa-panel-body">
+            <form method="post" action="/superadmin/announcements<%= edit ? '/' + edit.id : '' %>" class="sp-form">
+                <div class="sp-field"><label for="title">Judul</label><input class="sp-input" id="title" name="title" required maxlength="140" value="<%= a.title || '' %>"></div>
+                <div class="sp-field"><label for="body">Isi</label><textarea class="sp-textarea" id="body" name="body" maxlength="1000" rows="3"><%= a.body || '' %></textarea></div>
+                <div class="sp-field"><label for="type">Tipe</label><select class="sp-select" id="type" name="type"><% Object.keys(typeMeta).forEach(function (k) { %><option value="<%= k %>" <%= a.type === k ? 'selected' : '' %>><%= typeMeta[k][0] %></option><% }) %></select></div>
+                <div class="sp-form-row">
+                    <div class="sp-field"><label for="starts_at">Mulai (WIB)</label><input class="sp-input" id="starts_at" name="starts_at" type="datetime-local" value="<%= wibInput(a.starts_at) %>"></div>
+                    <div class="sp-field"><label for="ends_at">Selesai (WIB)</label><input class="sp-input" id="ends_at" name="ends_at" type="datetime-local" value="<%= wibInput(a.ends_at) %>"></div>
+                </div>
+                <label class="sp-check"><input type="checkbox" name="is_active" value="1" <%= a.is_active ? 'checked' : '' %>> Aktif</label>
+                <div><button class="sp-btn sp-btn-primary" type="submit">Simpan</button></div>
+            </form>
+        </div>
+    </section>
+</div>
+
+<section class="sa-panel" id="broadcast">
+    <div class="sa-panel-head"><h2><i class="bi bi-send"></i> Broadcast ke pemilik ISP</h2><span class="sp-muted" style="font-size:12.5px">Antrean berurutan, jeda <%= Math.round(delayMs / 1000) %> detik per penerima (anti-spam) · satu broadcast berjalan dalam satu waktu</span></div>
+    <div class="sa-panel-body">
+        <% if (!waReady || !mailReady) { %><div class="sp-alert sp-alert-warning" style="margin-bottom:12px"><i class="bi bi-exclamation-triangle"></i><span><%= !waReady ? 'Gateway WA platform belum diatur. ' : '' %><%= !mailReady ? 'SMTP platform belum diatur. ' : '' %><a href="/superadmin/settings?tab=notifications">Atur di Pengaturan → Notifikasi</a>.</span></div><% } %>
+        <form method="post" action="/superadmin/broadcasts" class="sp-form" data-confirm="Kirim broadcast ini ke pemilik ISP sesuai audiens?">
+            <div class="sp-form-row">
+                <div class="sp-field"><label for="channel">Kanal</label><select class="sp-select" id="channel" name="channel"><option value="whatsapp" <%= waReady ? '' : 'disabled' %>>WhatsApp (gateway platform)</option><option value="email" <%= mailReady ? '' : 'disabled' %>>Email</option></select></div>
+                <div class="sp-field"><label for="audience">Audiens</label><select class="sp-select" id="audience" name="audience"><option value="active">Workspace aktif</option><option value="trial">Workspace uji coba</option><option value="all">Semua (aktif, trial, berakhir)</option></select></div>
+            </div>
+            <div class="sp-field"><label for="subject">Subjek (email)</label><input class="sp-input" id="subject" name="subject" maxlength="140"></div>
+            <div class="sp-field"><label for="message">Pesan</label><textarea class="sp-textarea" id="message" name="message" maxlength="3000" rows="4" required></textarea></div>
+            <div><button class="sp-btn sp-btn-primary" type="submit" <%= waReady || mailReady ? '' : 'disabled' %>>Masukkan ke antrean</button></div>
+        </form>
+    </div>
+    <% if (broadcasts.length) { %>
+    <div class="sp-table-wrap" style="border:0;border-radius:0;border-top:1px solid var(--sp-border)"><table class="sp-table">
+        <thead><tr><th>#</th><th>Kanal · audiens</th><th>Pesan</th><th class="is-num">Terkirim / gagal / total</th><th>Status</th><th>Dibuat</th><th></th></tr></thead>
+        <tbody><% broadcasts.forEach(function (b) { const s = bStatus[b.status] || [b.status, 'neutral']; %>
+            <tr><td class="sa-num"><%= b.id %></td><td><%= b.channel === 'email' ? 'Email' : 'WhatsApp' %> · <%= b.audience %></td>
+                <td style="max-width:320px;font-size:12.5px"><%= b.subject ? b.subject + ' — ' : '' %><%= String(b.message).slice(0, 120) %><% if (b.last_error) { %><div style="color:var(--sp-danger)"><%= b.last_error %></div><% } %></td>
+                <td class="is-num"><%= b.sent %> / <%= b.failed %> / <%= b.total %></td>
+                <td><span class="sp-badge sp-badge-<%= s[1] %>"><%= s[0] %></span></td>
+                <td style="font-size:12.5px"><%= fmt(b.created_at) %><div class="sp-muted"><%= b.created_by_name || '' %></div></td>
+                <td><% if (['queued', 'sending'].includes(b.status)) { %><form method="post" action="/superadmin/broadcasts/<%= b.id %>/cancel" data-confirm="Hentikan broadcast #<%= b.id %>?"><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit">Hentikan</button></form><% } %></td></tr>
+        <% }) %></tbody>
+    </table></div>
+    <% } %>
+</section>
+<%- include('partials/bottom') %>

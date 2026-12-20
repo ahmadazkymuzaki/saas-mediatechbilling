@@ -85,7 +85,7 @@ class FinanceService {
     async updateInvoice(id, updateData, adminId) {
         // Fetch old for audit
         const oldInvoice = await dbService.dbGet('SELECT * FROM invoices WHERE id = ?', [id]);
-        if (!oldInvoice) throw new Error('Invoice not found');
+        if (!oldInvoice) throw require('../utils/httpError').httpError(404, 'Invoice not found');
 
         const { amount, due_date, notes, collector_id } = updateData;
         
@@ -150,16 +150,16 @@ class FinanceService {
         if (!validStatuses.includes(normalizedStatus)) throw new Error('Invalid status');
 
         const oldInvoice = await dbService.dbGet('SELECT * FROM invoices WHERE id = ?', [id]);
-        if (!oldInvoice) throw new Error('Invoice not found');
+        if (!oldInvoice) throw require('../utils/httpError').httpError(404, 'Invoice not found');
 
         let sql = `UPDATE invoices SET status = ? WHERE id = ?`;
         let params = [normalizedStatus, id];
 
         if (normalizedStatus === 'paid' && adminId !== null && adminId !== undefined) {
-            sql = `UPDATE invoices SET status = ?, payment_date = CURRENT_TIMESTAMP, confirmed_by = ? WHERE id = ?`;
+            sql = `UPDATE invoices SET status = ?, payment_date = datetime('now', '+7 hours'), confirmed_by = ? WHERE id = ?`;
             params = [normalizedStatus, adminId, id];
         } else if (normalizedStatus === 'paid') {
-             sql = `UPDATE invoices SET status = ?, payment_date = CURRENT_TIMESTAMP WHERE id = ?`;
+             sql = `UPDATE invoices SET status = ?, payment_date = datetime('now', '+7 hours') WHERE id = ?`;
              params = [normalizedStatus, id];
         }
 
@@ -198,7 +198,7 @@ class FinanceService {
 
     async deleteInvoice(id, adminId) {
         const oldInvoice = await dbService.dbGet('SELECT * FROM invoices WHERE id = ?', [id]);
-        if (!oldInvoice) throw new Error('Invoice not found');
+        if (!oldInvoice) throw require('../utils/httpError').httpError(404, 'Invoice not found'); // juga ID milik tenant lain
 
         await dbService.dbTransaction(async (db) => {
             // 1. Delete formal Foreign Key dependencies in order of depth
@@ -563,7 +563,7 @@ class FinanceService {
                     SUM(sub.t_amount) as total_amount,
                     SUM(sub.t_commission) as total_commission
                 FROM (
-                    SELECT t.amount as t_amount, COALESCE(cp.commission_amount, 0) as t_commission
+                    SELECT t.amount as t_amount, COALESCE(MAX(cp.commission_amount), 0) as t_commission
                     FROM transactions t
                     LEFT JOIN invoices i ON t.invoice_id = i.id
                     LEFT JOIN customers u ON i.customer_id = u.id
@@ -584,7 +584,7 @@ class FinanceService {
                     SELECT 
                         date(t.timestamp) as day,
                         t.amount as t_amount,
-                        COALESCE(cp.commission_amount, 0) as t_commission
+                        COALESCE(MAX(cp.commission_amount), 0) as t_commission
                     FROM transactions t
                     LEFT JOIN invoices i ON t.invoice_id = i.id
                     LEFT JOIN customers u ON i.customer_id = u.id
@@ -1761,9 +1761,9 @@ class FinanceService {
         
         // Define possible upload directories
         const uploadDirs = [
-            path.join(__dirname, '../private_uploads/receipts'),
-            path.join(__dirname, '../private_uploads/payments'),
-            path.join(__dirname, '../private_uploads/remittances')
+            require('./saas/tenantStorage').resolvePath('private_uploads/receipts'),
+            require('./saas/tenantStorage').resolvePath('private_uploads/payments'),
+            require('./saas/tenantStorage').resolvePath('private_uploads/remittances')
         ];
 
         invoices.forEach((inv, index) => {
@@ -1939,8 +1939,8 @@ class FinanceService {
             FROM invoices i
             JOIN customers c ON i.customer_id = c.id
             WHERE i.status != 'void'
-            GROUP BY i.customer_id, billing_month
-            HAVING duplicate_count > 1
+            GROUP BY i.customer_id, c.id, billing_month
+            HAVING COUNT(*) > 1
             ORDER BY billing_month DESC, customer_name ASC
         `;
         

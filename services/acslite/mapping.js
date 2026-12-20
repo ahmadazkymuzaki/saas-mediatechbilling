@@ -126,7 +126,7 @@ async function list({ q, filter, status, page = 1, pageSize = 25 } = {}) {
     const pg = Math.min(Math.max(Number(page) || 1, 1), pages);
     const items = await dbService.dbAll(`SELECT d.sn, d.vendor, d.model, d.pppoe, d.online, d.seen, d.last_inform, d.rx, d.ssid, d.missing, d.synced_at,
         c.id AS customer_id, c.name AS customer_name, l.source AS link_source ${from} ${w} ORDER BY d.sn LIMIT ? OFFSET ?`, [...args, size, (pg - 1) * size]);
-    const counts = await dbService.dbGet(`SELECT COALESCE(SUM(online = 1), 0) AS online, COALESCE(SUM(seen = 1 AND online = 0), 0) AS offline FROM acsl_device WHERE missing = 0`);
+    const counts = await dbService.dbGet(`SELECT COALESCE(SUM(CASE WHEN online = 1 THEN 1 ELSE 0 END), 0) AS online, COALESCE(SUM(CASE WHEN seen = 1 AND online = 0 THEN 1 ELSE 0 END), 0) AS offline FROM acsl_device WHERE missing = 0`);
     return { items, total, page: pg, pages, counts };
 }
 
@@ -169,8 +169,8 @@ async function summary() {
 /** Angka kartu ACS di Dashboard Utama, dari cache (tidak memanggil ACS). */
 async function dashboardCounts() {
     await ensureSchema();
-    return dbService.dbGet(`SELECT COUNT(*) AS total, COALESCE(SUM(online = 1), 0) AS online,
-        COALESCE(SUM(seen = 1 AND online = 0), 0) AS offline, COALESCE(SUM(seen = 0 AND online = 0), 0) AS unseen,
+    return dbService.dbGet(`SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN online = 1 THEN 1 ELSE 0 END), 0) AS online,
+        COALESCE(SUM(CASE WHEN seen = 1 AND online = 0 THEN 1 ELSE 0 END), 0) AS offline, COALESCE(SUM(CASE WHEN seen = 0 AND online = 0 THEN 1 ELSE 0 END), 0) AS unseen,
         MAX(synced_at) AS syncedAt FROM acsl_device WHERE missing = 0`);
 }
 

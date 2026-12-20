@@ -55,7 +55,8 @@ async function handle({ text, senderNumber, senderLid, remoteJid, now = Date.now
     const customer = await (deps.findCustomer || require('./customerSelfCommands').findCustomer)({ senderNumber, senderLid });
     if (customer) return null;
 
-    const key = senderNumber || senderLid || remoteJid;
+    // Mode SaaS: nomor yang sama di dua ISP punya status "sudah dibalas" sendiri-sendiri
+    const key = require('../utils/tenantKey').tenantKey(senderNumber || senderLid || remoteJid);
     const get = deps.getSetting || require('../config/settingsManager').getSetting;
     let entry = seen.get(key);
     if (entry && now - entry.start > WINDOW_MS) entry = null;

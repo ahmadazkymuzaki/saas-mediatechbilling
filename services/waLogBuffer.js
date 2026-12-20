@@ -38,4 +38,5 @@ const stream = { write(chunk) { try { fromPino(chunk); } catch (_) {} try { proc
 function recent(n = 100) { return lines.slice(-Math.max(1, Math.min(n, MAX))).reverse(); }
 function clear() { lines.length = 0; }
 
-module.exports = { push, recent, clear, stream, mask, setSink };
+// Mode SaaS: buffer log per tenant (lihat services/saas/tenantModuleScope.js)
+module.exports = require('./saas/tenantModuleScope').exportFor(module, { push, recent, clear, stream, mask, setSink });

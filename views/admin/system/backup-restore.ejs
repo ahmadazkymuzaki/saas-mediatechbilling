@@ -194,6 +194,19 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="border rounded-3 p-3 h-100 d-flex flex-column">
+                                <% if (typeof tenant !== 'undefined' && tenant) { %>
+                                <%# Mode SaaS: snapshot database bersama = operasi platform; ISP mengekspor datanya sendiri %>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="bi bi-box-arrow-down fs-4 text-primary"></i>
+                                    <h6 class="fw-bold mb-0">Export Data Workspace</h6>
+                                </div>
+                                <p class="small text-muted flex-grow-1">
+                                    Database dicadangkan otomatis oleh platform. Unduh salinan data workspace Anda sendiri (JSON/CSV per tabel, tanpa kolom rahasia).
+                                </p>
+                                <a href="/admin/settings?section=database" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
+                                    <i class="bi bi-download me-1"></i>Buka Export Data
+                                </a>
+                                <% } else { %>
                                 <div class="d-flex align-items-center gap-2 mb-2">
                                     <i class="bi bi-database-fill-check fs-4 text-primary"></i>
                                     <h6 class="fw-bold mb-0">Backup Database</h6>
@@ -204,6 +217,7 @@
                                 <button type="button" class="btn btn-outline-primary btn-sm w-100 fw-semibold" data-trigger-backup="database" data-mode="full">
                                     <i class="bi bi-database-up me-1"></i>Backup Database Sekarang
                                 </button>
+                                <% } %>
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -490,8 +504,10 @@
                             <div class="col-md-5">
                                 <label class="form-label small fw-semibold">2. Pilih Cakupan Pemulihan (Recovery Scope)</label>
                                 <select class="form-select form-select-sm mb-2" id="selRecoveryType">
+                                    <% if (!(typeof tenant !== 'undefined' && tenant)) { %>
                                     <option value="full_dr">Full Disaster Recovery (Database + File + Config Konsisten)</option>
                                     <option value="database_only">Database Saja</option>
+                                    <% } %>
                                     <option value="all_files">Seluruh File Pelanggan</option>
                                     <option value="category_files">Kategori File Tertentu (KTP / Bukti Bayar / dll)</option>
                                     <option value="selected_files">File Pelanggan Tertentu (Pilih dari Daftar)</option>

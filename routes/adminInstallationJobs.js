@@ -1,7 +1,7 @@
+const dbConnection = require('../services/dbConnection');
 const { localDate } = require('../utils/billingPeriod');
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const { adminAuth } = require('./adminAuth');
 const { getSetting } = require('../config/settingsManager');
@@ -10,7 +10,7 @@ const logger = require('../config/logger');
 
 // Database connection
 const dbPath = path.join(__dirname, '../data/billing.db');
-const db = new sqlite3.Database(dbPath);
+const db = dbConnection.openDatabase(dbPath);
 
 // Billing manager untuk akses data packages dan technicians
 const billingManager = require('../config/billing');

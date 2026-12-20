@@ -1,0 +1,115 @@
+<%- include('partials/top', { title: 'Backup & Update' }) %>
+<% const size = (b) => { if (b === null || b === undefined) return '—'; b = Number(b); const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i ? b.toFixed(1) : b) + ' ' + u[i]; };
+   const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const bTone = { running: 'info', done: 'success', failed: 'danger', deleted: 'neutral' };
+   const uTone = { running: 'info', success: 'success', failed: 'danger' };
+   const lastBackup = backups.find(function (b) { return b.status === 'done'; });
+   const freshBackup = lastBackup && (Date.now() - new Date(lastBackup.finished_at || lastBackup.started_at).getTime()) < 24 * 3600 * 1000; %>
+<div class="sa-head">
+    <div><h1>Backup & Update</h1><p>Backup PostgreSQL (pg_dump), mode pemeliharaan, dan pembaruan aplikasi dari repositori git.</p></div>
+</div>
+<nav class="sa-tabs" aria-label="Bagian"><a href="#backup">Backup database</a><a href="#mode">Mode pemeliharaan</a><a href="#update">Update aplikasi</a></nav>
+
+<section class="sa-panel" id="backup">
+    <div class="sa-panel-head"><h2><i class="bi bi-database-down"></i> Backup database</h2>
+        <form method="post" action="/superadmin/maintenance/backup" data-confirm="Jalankan pg_dump sekarang? Proses berjalan di latar."><button class="sp-btn sp-btn-primary sp-btn-sm" type="submit" <%= backupRunning ? 'disabled' : '' %>><i class="bi bi-play-fill"></i> <%= backupRunning ? 'Backup sedang berjalan…' : 'Backup sekarang' %></button></form></div>
+    <div class="sa-panel-body" style="border-bottom:1px solid var(--sp-border)">
+        <form class="sa-inline-form" method="post" action="/superadmin/maintenance/backup-policy">
+            <label class="sp-check" style="align-self:center"><input type="checkbox" name="enabled" value="1" <%= policy.enabled ? 'checked' : '' %>> Backup terjadwal harian</label>
+            <div class="sp-field"><label for="bp-hour">Jam (WIB)</label><input class="sp-input sa-num" id="bp-hour" name="hour" type="number" min="0" max="23" value="<%= policy.hour === undefined ? 2 : policy.hour %>" style="width:90px"></div>
+            <div class="sp-field"><label for="bp-ret">Simpan (file)</label><input class="sp-input sa-num" id="bp-ret" name="retention" type="number" min="1" max="90" value="<%= policy.retention || 7 %>" style="width:90px"></div>
+            <button class="sp-btn sp-btn-secondary" type="submit">Simpan jadwal</button>
+        </form>
+        <p class="sp-hint">Folder: <span class="sp-mono"><%= backupDir %></span> (di luar folder publik, tidak ikut git). Pemulihan sengaja hanya lewat CLI server.</p>
+    </div>
+    <% if (!backups.length) { %><div class="sa-empty">Belum ada backup.</div><% } else { %>
+    <div class="sp-table-wrap" style="border:0;border-radius:0"><table class="sp-table">
+        <thead><tr><th>File</th><th>Sumber</th><th class="is-num">Ukuran</th><th>Status</th><th>Waktu</th><th></th></tr></thead>
+        <tbody><% backups.forEach(function (b) { %>
+            <tr><td class="sp-mono" style="font-size:12.5px"><%= b.file_name %><% if (b.error) { %><div style="color:var(--sp-danger);font-family:var(--sp-font)"><%= b.error %></div><% } %></td>
+                <td><%= b.trigger_source === 'scheduled' ? 'Terjadwal' : 'Manual' %><div class="sp-muted" style="font-size:12px"><%= b.created_by_name || '' %></div></td>
+                <td class="is-num"><%= size(b.size_bytes) %></td>
+                <td><span class="sp-badge sp-badge-<%= bTone[b.status] || 'neutral' %>"><%= b.status %></span><% if (b.status === 'done' && !b.exists) { %> <span class="sp-badge sp-badge-warning">file hilang</span><% } %></td>
+                <td style="font-size:12.5px"><%= fmt(b.started_at) %></td>
+                <td><div class="sa-actions" style="flex-wrap:nowrap">
+                    <% if (b.exists) { %><a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/maintenance/backups/<%= b.id %>/download"><i class="bi bi-download"></i> Unduh</a><% } %>
+                    <% if (b.status !== 'running' && b.status !== 'deleted') { %><form method="post" action="/superadmin/maintenance/backups/<%= b.id %>/delete" data-confirm="Hapus file backup <%= b.file_name %>?"><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit">Hapus</button></form><% } %>
+                </div></td></tr>
+        <% }) %></tbody>
+    </table></div><% } %>
+    <% if (restoreCmd) { %>
+    <div class="sa-panel-body" style="border-top:1px solid var(--sp-border)">
+        <details class="sa-json"><summary>Cara memulihkan (CLI server)</summary>
+            <p class="sp-hint">Hentikan aplikasi dulu. Perintah ini menimpa isi database — jalankan hanya jika benar-benar perlu.</p>
+            <pre class="sa-pre"><%= restoreCmd %></pre></details>
+    </div><% } %>
+</section>
+
+<section class="sa-panel <%= maintenance.enabled ? 'sa-danger-zone' : '' %>" id="mode">
+    <div class="sa-panel-head"><h2><i class="bi bi-cone-striped"></i> Mode pemeliharaan</h2><span class="sp-badge <%= maintenance.enabled ? 'sp-badge-danger' : 'sp-badge-success' %>"><%= maintenance.enabled ? 'AKTIF' : 'Normal' %></span></div>
+    <div class="sa-panel-body">
+        <p style="margin-top:0;font-size:13.5px" class="sp-muted">Saat aktif, semua workspace (admin, pelanggan, teknisi) melihat halaman pemeliharaan 503. Panel superadmin dan sesi impersonasi tetap bisa diakses.</p>
+        <% if (maintenance.enabled) { %>
+            <form method="post" action="/superadmin/maintenance/mode"><input type="hidden" name="enabled" value="0"><button class="sp-btn sp-btn-primary" type="submit">Matikan mode pemeliharaan</button></form>
+        <% } else { %>
+            <form class="sp-form" method="post" action="/superadmin/maintenance/mode" data-confirm="Aktifkan mode pemeliharaan untuk SEMUA workspace?">
+                <input type="hidden" name="enabled" value="1">
+                <div class="sp-field"><label for="mm-msg">Pesan untuk pengguna</label><input class="sp-input" id="mm-msg" name="message" maxlength="300" value="<%= maintenance.message || '' %>" placeholder="Sistem sedang diperbarui, kembali sekitar 15 menit."></div>
+                <div class="sa-inline-form">
+                    <div class="sp-field"><label for="mm-confirm">Ketik MAINTENANCE</label><input class="sp-input sp-mono" id="mm-confirm" name="confirm" required pattern="MAINTENANCE" autocomplete="off" style="width:170px"></div>
+                    <button class="sp-btn sp-btn-danger" type="submit">Aktifkan</button>
+                </div>
+            </form>
+        <% } %>
+    </div>
+</section>
+
+<section class="sa-panel" id="update">
+    <div class="sa-panel-head"><h2><i class="bi bi-cloud-arrow-down"></i> Update aplikasi</h2>
+        <form method="post" action="/superadmin/maintenance/update/check"><button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit" <%= info.git ? '' : 'disabled' %>><i class="bi bi-arrow-repeat"></i> Cek pembaruan (git fetch)</button></form></div>
+    <div class="sa-panel-body">
+        <dl class="sa-dl">
+            <dt>Versi</dt><dd class="sp-mono"><%= info.name %>@<%= info.version %> · Node <%= info.node %></dd>
+            <% if (info.git) { %>
+                <dt>Branch · commit</dt><dd class="sp-mono"><%= info.branch %> · <%= info.commit %></dd>
+                <dt>Commit terakhir</dt><dd><%= info.lastCommit.subject %> <span class="sp-muted">(<%= fmt(info.lastCommit.date) %>)</span></dd>
+                <dt>Perubahan lokal</dt><dd><% if (info.dirtyFiles) { %><span class="sp-badge sp-badge-warning"><%= info.dirtyFiles %> file belum di-commit</span> <span class="sp-muted" style="font-size:12.5px">update dari web diblokir agar perubahan lokal tidak tertimpa</span><% } else { %><span class="sp-badge sp-badge-success">Bersih</span><% } %></dd>
+            <% } else { %>
+                <dt>Git</dt><dd><span class="sp-badge sp-badge-neutral">Tidak tersedia</span> <span class="sp-muted" style="font-size:12.5px"><%= info.gitError || '' %></span></dd>
+            <% } %>
+            <dt>Process manager</dt><dd><%= info.manager ? info.manager.toUpperCase() + ' — restart otomatis setelah update' : 'Tidak terdeteksi — restart manual setelah update' %></dd>
+        </dl>
+        <% if (remote) { %>
+            <div style="margin-top:14px">
+                <% if (!remote.behind) { %><div class="sp-alert sp-alert-success"><i class="bi bi-check-circle"></i><span>Sudah versi terbaru dari origin/<%= remote.branch %><%= remote.ahead ? ' (lokal lebih maju ' + remote.ahead + ' commit)' : '' %>.</span></div><% } else { %>
+                <div class="sp-alert sp-alert-info"><i class="bi bi-info-circle"></i><span><b><%= remote.behind %> commit baru</b> · <%= remote.changedFiles %> file berubah<%= remote.needsInstall ? ' · perlu npm install' : '' %><%= remote.newMigrations.length ? ' · ' + remote.newMigrations.length + ' migrasi baru' : '' %></span></div>
+                <ul class="sa-actlist" style="margin-top:10px">
+                    <% remote.commits.forEach(function (c) { %><li><div><b><%= c.subject %></b><small class="sp-mono"><%= c.hash %> · <%= c.author %> · <%= fmt(c.date) %></small></div></li><% }) %>
+                </ul>
+                <% if (remote.newMigrations.length) { %><p class="sp-hint">Migrasi: <span class="sp-mono"><%= remote.newMigrations.join(', ') %></span></p><% } %>
+                <% } %>
+            </div>
+        <% } %>
+    </div>
+    <% if (remote && remote.behind) { %>
+    <div class="sa-panel-body sa-danger-zone" style="border-top:1px solid var(--sp-border)">
+        <h3 style="font-size:14px;margin:0 0 6px">Jalankan update</h3>
+        <p class="sp-hint" style="margin-top:0">Urutan: <span class="sp-mono">git pull --ff-only</span> → <span class="sp-mono">npm install --omit=dev</span> (hanya jika package.json berubah) → migrasi PostgreSQL → restart. Gagal di langkah mana pun = berhenti, tanpa restart.</p>
+        <% if (!freshBackup) { %><div class="sp-alert sp-alert-warning" style="margin-bottom:10px"><i class="bi bi-exclamation-triangle"></i><span>Belum ada backup dalam 24 jam terakhir. Jalankan backup dulu.</span></div><% } %>
+        <form class="sp-form" method="post" action="/superadmin/maintenance/update/run" data-confirm="Jalankan update ke origin/<%= remote.branch %> sekarang?">
+            <label class="sp-check"><input type="checkbox" name="ack_backup" value="1" required> Saya sudah memiliki backup database terbaru<%= lastBackup ? ' (' + fmt(lastBackup.started_at) + ')' : '' %>.</label>
+            <label class="sp-check"><input type="checkbox" name="ack_restart" value="1" required> Saya paham aplikasi akan restart dan semua workspace terputus sebentar.</label>
+            <div class="sa-inline-form">
+                <div class="sp-field"><label for="up-confirm">Ketik <span class="sp-mono">UPDATE <%= remote.branch %></span></label><input class="sp-input sp-mono" id="up-confirm" name="confirm" required autocomplete="off" style="width:220px"></div>
+                <button class="sp-btn sp-btn-danger" type="submit" <%= updateRunning || info.dirtyFiles ? 'disabled' : '' %>><i class="bi bi-cloud-arrow-down"></i> Update sekarang</button>
+            </div>
+        </form>
+    </div>
+    <% } %>
+    <% if (runs.length) { %>
+    <div class="sp-table-wrap" style="border:0;border-radius:0;border-top:1px solid var(--sp-border)"><table class="sp-table">
+        <thead><tr><th>#</th><th>Commit</th><th>Status</th><th>Oleh</th><th>Mulai</th><th></th></tr></thead>
+        <tbody><% runs.forEach(function (u) { %><tr><td class="sa-num"><%= u.id %></td><td class="sp-mono" style="font-size:12.5px"><%= u.from_commit || '?' %> → <%= u.to_commit || '…' %></td><td><span class="sp-badge sp-badge-<%= uTone[u.status] || 'neutral' %>"><%= u.status %></span></td><td><%= u.started_by_name || '—' %></td><td style="font-size:12.5px"><%= fmt(u.started_at) %></td><td><a href="/superadmin/maintenance/update/<%= u.id %>">Log</a></td></tr><% }) %></tbody>
+    </table></div><% } %>
+</section>
+<%- include('partials/bottom') %>

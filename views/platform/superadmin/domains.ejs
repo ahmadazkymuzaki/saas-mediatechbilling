@@ -1,0 +1,53 @@
+<%- include('partials/top', { title: 'Custom Domain' }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const dnsTone = { ok: 'success', mismatch: 'warning', missing: 'danger' }; const sslTone = { valid: 'success', invalid: 'warning', unreachable: 'neutral' }; %>
+<div class="sa-head">
+    <div><h1>Custom Domain</h1><p>Verifikasi DNS nyata, status SSL, dan persetujuan setelah Nginx + sertifikat dipasang di server.</p></div>
+</div>
+<nav class="sa-tabs" aria-label="Filter domain">
+    <a href="/superadmin/domains" class="<%= !filter.status ? 'is-active' : '' %>">Semua</a>
+    <a href="/superadmin/domains?status=pending" class="<%= filter.status === 'pending' ? 'is-active' : '' %>">Menunggu</a>
+    <a href="/superadmin/domains?status=active" class="<%= filter.status === 'active' ? 'is-active' : '' %>">Aktif</a>
+</nav>
+<div class="sp-table-wrap">
+    <% if (!domains.length) { %><div class="sa-empty"><i class="bi bi-globe2" style="font-size:28px"></i><p>Belum ada custom domain yang didaftarkan workspace.</p></div><% } else { %>
+    <table class="sp-table">
+        <thead><tr><th>Domain</th><th>Workspace</th><th>TXT</th><th>DNS</th><th>SSL</th><th>Persetujuan</th><th></th></tr></thead>
+        <tbody>
+        <% domains.forEach(function (d) { const det = d.dns_detail || {}; %>
+            <tr>
+                <td><b class="sp-mono" style="font-size:13px"><%= d.domain %></b><div class="sp-muted" style="font-size:12px">Dicek <%= fmt(d.dns_checked_at) %></div></td>
+                <td><a href="/superadmin/tenants/<%= d.tenant_id %>"><%= d.tenant_name %></a><div class="sp-mono sp-muted" style="font-size:12px"><%= d.tenant_slug %></div></td>
+                <td><span class="sp-badge <%= d.verified_at ? 'sp-badge-success' : 'sp-badge-warning' %>"><%= d.verified_at ? 'Terverifikasi' : 'Belum' %></span></td>
+                <td><% if (d.dns_status) { %><span class="sp-badge sp-badge-<%= dnsTone[d.dns_status] || 'neutral' %>"><%= d.dns_status === 'ok' ? 'Mengarah ke platform' : d.dns_status === 'mismatch' ? 'Tujuan lain' : 'Tidak ditemukan' %></span>
+                    <div class="sp-mono sp-muted" style="font-size:11.5px"><%= det.cname ? 'CNAME ' + det.cname.join(', ') : det.a ? 'A ' + det.a.join(', ') : '' %></div><% } else { %><span class="sp-muted">—</span><% } %></td>
+                <td><% if (d.ssl_status) { %><span class="sp-badge sp-badge-<%= sslTone[d.ssl_status] || 'neutral' %>"><%= d.ssl_status %></span><% if (det.ssl && det.ssl.validTo) { %><div class="sp-muted" style="font-size:11.5px">s.d. <%= fmt(det.ssl.validTo) %></div><% } %><% } else { %><span class="sp-muted">—</span><% } %></td>
+                <td><%= d.approved_at ? 'Disetujui ' + fmt(d.approved_at) : 'Belum' %><% if (d.approved_by_name) { %><div class="sp-muted" style="font-size:12px">oleh <%= d.approved_by_name %></div><% } %></td>
+                <td>
+                    <div class="sa-actions" style="flex-wrap:nowrap">
+                        <form method="post" action="/superadmin/domains/<%= d.id %>/check"><button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit"><i class="bi bi-search"></i> Cek DNS & SSL</button></form>
+                        <% if (d.approved_at) { %>
+                            <form method="post" action="/superadmin/domains/<%= d.id %>/revoke" data-confirm="Cabut persetujuan <%= d.domain %>?"><button class="sp-btn sp-btn-ghost sp-btn-sm" type="submit">Cabut</button></form>
+                        <% } else { %>
+                            <form method="post" action="/superadmin/domains/<%= d.id %>/approve" data-confirm="Setujui <%= d.domain %>? Pastikan blok Nginx & sertifikat SSL sudah terpasang."><button class="sp-btn sp-btn-primary sp-btn-sm" type="submit" <%= d.verified_at ? '' : 'disabled title="Tunggu verifikasi TXT"' %>>Setujui</button></form>
+                        <% } %>
+                    </div>
+                    <details class="sa-json" style="margin-top:6px"><summary>Blok Nginx</summary><pre class="sa-pre"><%= d.nginx %></pre></details>
+                </td>
+            </tr>
+        <% }) %>
+        </tbody>
+    </table>
+    <% } %>
+</div>
+
+<section class="sa-panel" style="margin-top:16px">
+    <div class="sa-panel-head"><h2>Subdomain cadangan</h2><span class="sp-muted" style="font-size:12.5px">Tidak dapat dipakai saat pendaftaran workspace (selain daftar bawaan sistem)</span></div>
+    <div class="sa-panel-body">
+        <form method="post" action="/superadmin/domains/reserved" class="sp-form">
+            <div class="sp-field"><label for="reserved">Slug (pisahkan spasi/koma/baris)</label><textarea class="sp-textarea sp-mono" id="reserved" name="reserved" rows="3" placeholder="contoh: telkom indihome biznet"><%= reserved.join(' ') %></textarea></div>
+            <div><button class="sp-btn sp-btn-secondary" type="submit">Simpan</button></div>
+        </form>
+    </div>
+</section>
+<%- include('partials/bottom') %>

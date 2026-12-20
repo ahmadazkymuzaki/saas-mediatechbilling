@@ -1,10 +1,10 @@
+const dbConnection = require('../dbConnection');
 /**
  * Sumber data billing -> fitur GIS (HANYA MEMBACA billing.db, tidak pernah menulis ke billing).
  * Memakai ulang utils/mapLayers.loadLayer agar aturan koordinat/geometri sama dengan Peta Terpusat.
  * Data sensitif tidak dibawa: tidak ada telepon, alamat, PPPoE/ONU, kredensial, IP perangkat.
  */
 const path = require('path');
-const sqlite3 = require('sqlite3').verbose();
 const { loadLayer, validPoint, isDefaultPoint } = require('../../utils/mapLayers');
 const { lengthOf } = require('./geometry');
 
@@ -25,7 +25,7 @@ const ALL_LAYERS = Object.keys(LAYER_MAP);
 
 function openReadOnly(dbPath) {
     return new Promise((resolve, reject) => {
-        const db = new sqlite3.Database(dbPath || BILLING_DB, sqlite3.OPEN_READONLY, (err) => (err ? reject(err) : resolve(db)));
+        const db = dbConnection.openDatabase(dbPath || BILLING_DB, dbConnection.OPEN_READONLY, (err) => (err ? reject(err) : resolve(db)));
     });
 }
 const q = (db, sql, params = []) => new Promise((resolve, reject) => db.all(sql, params, (e, r) => (e ? reject(e) : resolve(r || []))));

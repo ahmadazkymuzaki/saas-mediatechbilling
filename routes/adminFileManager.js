@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const fs = require('fs').promises;
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const crypto = require('crypto');
 const multer = require('multer');
 const { adminAuth } = require('./adminAuth');
@@ -10,14 +11,15 @@ const { getSetting, getBooleanSetting, parseStrictBoolean, updateSetting, clearS
 const { safePathResolve } = require('../utils/securityConfig');
 
 // Configuration
-const UPLOADS_BASE_PATH = path.resolve(__dirname, '../public/uploads');
+// Root public/uploads milik tenant request (multer destination tidak membawa konteks ALS → selalu kirim req)
+const UPLOADS_BASE_PATH = (req) => tenantStorage.resolvePath('public/uploads', req);
 const ALLOWED_UPLOAD_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.pdf', '.txt', '.csv', '.xlsx', '.xls', '.zip', '.json']);
 
 // Setup Multer for file uploads
 const storage = multer.diskStorage({
     destination: async (req, file, cb) => {
         const relativePath = typeof req.query.path === 'string' ? req.query.path : '';
-        const targetPath = safePathResolve(UPLOADS_BASE_PATH, relativePath);
+        const targetPath = safePathResolve(UPLOADS_BASE_PATH(req), relativePath);
         
         // Security check using path boundary
         if (!targetPath) {
@@ -136,7 +138,7 @@ router.post('/backup-trigger', adminAuth, async (req, res) => {
 router.get('/', adminAuth, async (req, res) => {
     try {
         const requestedPath = typeof req.query.path === 'string' ? req.query.path : '';
-        const targetPath = safePathResolve(UPLOADS_BASE_PATH, requestedPath);
+        const targetPath = safePathResolve(UPLOADS_BASE_PATH(req), requestedPath);
 
         // Security: Prevent path traversal
         if (!targetPath) {
@@ -145,6 +147,9 @@ router.get('/', adminAuth, async (req, res) => {
                 error: {} 
             });
         }
+
+        // Folder dasar workspace baru belum ada: buat dulu (tanpa ini redirect ke diri sendiri tanpa henti)
+        if (!requestedPath) await fs.mkdir(targetPath, { recursive: true });
 
         // Ensure directory exists
         try {
@@ -171,7 +176,7 @@ router.get('/', adminAuth, async (req, res) => {
                 size: isDirectory ? '-' : formatSize(stats.size),
                 extension: isDirectory ? '' : path.extname(item).toLowerCase(),
                 createdAt: stats.birthtime,
-                relativePath: path.relative(UPLOADS_BASE_PATH, itemPath).replace(/\\/g, '/')
+                relativePath: path.relative(UPLOADS_BASE_PATH(req), itemPath).replace(/\\/g, '/')
             });
         }
 
@@ -214,8 +219,8 @@ router.get('/', adminAuth, async (req, res) => {
 router.post('/upload', adminAuth, upload.array('files'), async (req, res) => {
     try {
         const requestedPath = typeof req.query.path === 'string' ? req.query.path : '';
-        const resolved = safePathResolve(UPLOADS_BASE_PATH, requestedPath);
-        const safeRel = resolved ? path.relative(UPLOADS_BASE_PATH, resolved).replace(/\\/g, '/') : '';
+        const resolved = safePathResolve(UPLOADS_BASE_PATH(req), requestedPath);
+        const safeRel = resolved ? path.relative(UPLOADS_BASE_PATH(req), resolved).replace(/\\/g, '/') : '';
         res.redirect(`/admin/file-manager?path=${encodeURIComponent(safeRel)}`);
     } catch (error) {
         console.error('Upload Error:', error);
@@ -231,10 +236,10 @@ router.delete('/delete', adminAuth, async (req, res) => {
         const { itemPath } = req.body;
         if (!itemPath || typeof itemPath !== 'string') return res.status(400).json({ success: false, message: 'Path diperlukan' });
 
-        const targetPath = safePathResolve(UPLOADS_BASE_PATH, itemPath);
+        const targetPath = safePathResolve(UPLOADS_BASE_PATH(req), itemPath);
 
-        // Security check: reject outside UPLOADS_BASE_PATH or root dir itself
-        if (!targetPath || targetPath === UPLOADS_BASE_PATH) {
+        // Security check: reject outside UPLOADS_BASE_PATH(req) or root dir itself
+        if (!targetPath || targetPath === UPLOADS_BASE_PATH(req)) {
             return res.status(403).json({ success: false, message: 'Akses Ditolak' });
         }
 

@@ -1,0 +1,53 @@
+<%- include('partials/top', { title: ticket.ticket_number }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const s = TICKET_META[ticket.status] || { label: ticket.status, tone: 'neutral' }; const p = PRIORITY_META[ticket.priority] || { label: ticket.priority, tone: 'neutral' }; %>
+<div class="sa-head">
+    <div><h1><%= ticket.subject %></h1><p><span class="sp-mono"><%= ticket.ticket_number %></span> · <a href="/superadmin/tenants/<%= ticket.tenant_id %>"><%= ticket.tenant_name %></a> · <%= ticket.category %> · dibuka <%= fmt(ticket.created_at) %></p></div>
+    <div class="sa-actions"><span class="sp-badge sp-badge-<%= p.tone %>"><%= p.label %></span><span class="sp-badge sp-badge-<%= s.tone %>"><%= s.label %></span><a class="sp-btn sp-btn-ghost sp-btn-sm" href="/superadmin/tickets">Semua tiket</a></div>
+</div>
+<div class="sa-grid-2" style="grid-template-columns:1.6fr 1fr">
+    <section class="sa-panel">
+        <div class="sa-panel-head"><h2>Percakapan</h2></div>
+        <div class="sa-panel-body sa-thread">
+            <% messages.forEach(function (m) { %>
+                <div>
+                    <div class="sa-msg-meta" style="<%= m.author_type === 'platform' ? 'text-align:right' : '' %>"><%= m.author_type === 'platform' ? (m.author_name || 'Tim platform') : (m.author_name || 'Admin workspace') %> · <%= fmt(m.created_at) %></div>
+                    <div class="sa-msg <%= m.author_type === 'platform' ? 'is-platform' : '' %>"><%= m.body %></div>
+                    <% if (m.attachment_path) { %><a style="font-size:12.5px" href="/superadmin/tickets/<%= ticket.id %>/attachments/<%= m.id %>" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> Lampiran</a><% } %>
+                </div>
+            <% }) %>
+        </div>
+        <div class="sa-panel-body" style="border-top:1px solid var(--sp-border)">
+            <form method="post" action="/superadmin/tickets/<%= ticket.id %>/reply" class="sp-form">
+                <div class="sp-field"><label for="body">Balasan</label><textarea class="sp-textarea" id="body" name="body" rows="5" maxlength="5000" required></textarea></div>
+                <div class="sa-inline-form">
+                    <div class="sp-field"><label for="status">Status setelah dibalas</label><select class="sp-select" id="status" name="status"><option value="in_progress">In Progress</option><option value="resolved">Resolved</option><option value="closed">Tutup</option></select></div>
+                    <button class="sp-btn sp-btn-primary" type="submit"><i class="bi bi-send"></i> Kirim balasan</button>
+                </div>
+            </form>
+        </div>
+    </section>
+    <div>
+        <section class="sa-panel">
+            <div class="sa-panel-head"><h2>Kelola tiket</h2></div>
+            <div class="sa-panel-body">
+                <form method="post" action="/superadmin/tickets/<%= ticket.id %>/update" class="sp-form">
+                    <div class="sp-field"><label for="u-status">Status</label><select class="sp-select" id="u-status" name="status"><% Object.keys(TICKET_META).forEach(function (k) { %><option value="<%= k %>" <%= ticket.status === k ? 'selected' : '' %>><%= TICKET_META[k].label %></option><% }) %></select></div>
+                    <div class="sp-field"><label for="u-priority">Prioritas</label><select class="sp-select" id="u-priority" name="priority"><% Object.keys(PRIORITY_META).forEach(function (k) { %><option value="<%= k %>" <%= ticket.priority === k ? 'selected' : '' %>><%= PRIORITY_META[k].label %></option><% }) %></select></div>
+                    <div class="sp-field"><label for="u-assign">Ditangani oleh</label><select class="sp-select" id="u-assign" name="assignedTo"><option value="0">— belum —</option><% team.forEach(function (m) { %><option value="<%= m.id %>" <%= Number(ticket.assigned_to) === Number(m.id) ? 'selected' : '' %>><%= m.name %></option><% }) %></select></div>
+                    <div><button class="sp-btn sp-btn-secondary" type="submit">Simpan</button></div>
+                </form>
+            </div>
+        </section>
+        <section class="sa-panel">
+            <div class="sa-panel-head"><h2>Kontak workspace</h2></div>
+            <div class="sa-panel-body"><dl class="sa-dl" style="grid-template-columns:90px 1fr">
+                <dt>Pemilik</dt><dd><%= ticket.owner_name || '—' %></dd>
+                <dt>Email</dt><dd class="sp-mono" style="font-size:12.5px"><%= ticket.owner_email || '—' %></dd>
+                <dt>WA</dt><dd class="sp-mono" style="font-size:12.5px"><%= ticket.owner_phone || '—' %></dd>
+                <dt>Pembuat</dt><dd><%= ticket.created_by_name || '—' %></dd>
+            </dl></div>
+        </section>
+    </div>
+</div>
+<%- include('partials/bottom') %>

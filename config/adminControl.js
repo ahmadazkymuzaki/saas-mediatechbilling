@@ -22,7 +22,7 @@ function getSettings() {
 function setAdminEnabled(status) {
   const settings = getSettings();
   settings.admin_enabled = status;
-  fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+  require('./settingsManager').writeRawSettings(settings); // file atau tenant_settings (mode SaaS)
 }
 
 function isAdmin(number) {

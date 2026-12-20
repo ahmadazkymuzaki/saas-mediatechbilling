@@ -1,8 +1,7 @@
 const invoiceBalance = require('../services/invoiceBalance');
-const { localDate } = require('../utils/billingPeriod');
+const { localDate, nowWibSql } = require('../utils/billingPeriod');
 const path = require('path');
 const fs = require('fs');
-const sqlite3 = require('sqlite3').verbose();
 const PaymentGatewayManager = require('./paymentGateway');
 const logger = require('./logger'); // Added logger import
 const adminNotificationService = require('../services/adminNotificationService');
@@ -12,6 +11,7 @@ const { getCompanyHeader } = require('./message-templates');
 const { getSetting } = require('./settingsManager');
 const auditService = require('../services/auditService');
 const { parsePhone, toE164, generatePhoneVariants } = require('../utils/phone');
+const tenantMode = require('./tenantMode');
 
 class BillingManager {
     constructor() {
@@ -140,6 +140,10 @@ class BillingManager {
     }
 
     initDatabase() {
+        // Self-healing skema SQLite (ALTER/CREATE/trigger + perbaikan data global). Mode SaaS: skema dikelola
+        // migrations/postgres; DDL di sini dilewati shim dan UPDATE tanpa konteks tenant mengenai 0 baris (RLS) —
+        // menjalankannya hanya mencetak log "Added … column" yang menyesatkan.
+        if (tenantMode.isPostgres()) return;
         // Enable foreign keys explicitly for this connection instance
         this.db.run("PRAGMA foreign_keys = ON", (err) => {
             if (err) logger.error('[BILLING] Error enabling foreign keys:', err.message);
@@ -658,8 +662,10 @@ class BillingManager {
             )`
         ]; // Penutup array tables
 
-        // Initialize initial web settings if not exists
-        this.db.get("SELECT COUNT(*) as count FROM web_settings", (err, row) => {
+        // Initialize initial web settings if not exists.
+        // Mode PostgreSQL: baris web_settings dibuat per tenant oleh provisioning/impor; modul ini dimuat di luar
+        // konteks tenant sehingga INSERT di sini selalu ditolak RLS.
+        if (!tenantMode.isPostgres()) this.db.get("SELECT COUNT(*) as count FROM web_settings", (err, row) => {
             if (!err && row && row.count === 0) {
                 const initialSql = `INSERT INTO web_settings (hero_title, hero_subtitle, about_us) VALUES (?, ?, ?)`;
                 this.db.run(initialSql, ['MediaTech - Internet Cepat & Stabil', 'Solusi internet fiber optic stabil untuk streaming 4K, gaming, dan work from home.', 'Penyedia layanan internet (ISP) rumahan terbaik.']);
@@ -1524,7 +1530,7 @@ class BillingManager {
                 contact_phone = ?, contact_email = ?, contact_address = ?, contact_wa = ?,
                 logo_url = ?, hero_banner_url = ?, is_bot_active = ?, ai_sop_prompt = ?, 
                 updated_at = (datetime('now', '+7 hours'))
-                WHERE id = 1
+                WHERE id = (SELECT MIN(id) FROM web_settings)
             `;
             this.db.run(sql, [
                 active_theme, hero_title, hero_subtitle, about_us, 
@@ -1614,6 +1620,8 @@ class BillingManager {
 
     // Customer Management
     async createCustomer(customerData) {
+        // Mode SaaS: batas pelanggan paket langganan (mode lama: no-op)
+        await require('../services/quotaGuardService').assertCanAdd('customers');
         return new Promise(async (resolve, reject) => {
             // Pastikan database sudah siap
             if (!this.db) {
@@ -3496,7 +3504,7 @@ class BillingManager {
     async updateInvoiceStatus(id, status, paymentMethod = null, adminId = null) {
         return new Promise((resolve, reject) => {
             const normalizedStatus = status ? status.toLowerCase() : 'unpaid';
-            const paymentDate = normalizedStatus === 'paid' ? new Date().toISOString() : null;
+            const paymentDate = normalizedStatus === 'paid' ? nowWibSql() : null; // WIB-naif, sama dengan penulis payment_date lain
             
             // If status is paid, set confirmed_by and set amount_paid to total due
             let sql = `UPDATE invoices SET status = ?, payment_date = ?, payment_method = ? WHERE id = ?`;
@@ -3607,7 +3615,7 @@ class BillingManager {
                 }
 
                 const newAmountPaid = alreadyPaid + paymentForThisInvoice;
-                const paymentDate = newStatus === 'paid' ? new Date().toISOString() : null;
+                const paymentDate = newStatus === 'paid' ? nowWibSql() : null; // WIB-naif
 
                 // Update Invoice
                 if (collectorId) {
@@ -3760,7 +3768,7 @@ class BillingManager {
             const deduction = Math.min(debt, walletBalance);
             const newAmountPaid = alreadyPaid + deduction;
             const newStatus = newAmountPaid >= (totalAmount - discount) ? 'paid' : 'partial';
-            const paymentDate = newStatus === 'paid' ? new Date().toISOString() : null;
+            const paymentDate = newStatus === 'paid' ? nowWibSql() : null; // WIB-naif
 
             // 3. Use Centralized Transaction
             const result = await dbService.dbTransaction(async (db) => {
@@ -6414,9 +6422,9 @@ class BillingManager {
             const sql = `
                 SELECT 
                     d.username, 
-                    c.name, 
-                    c.phone,
-                    c.is_online,
+                    MAX(c.name) AS name, 
+                    MAX(c.phone) AS phone,
+                    MAX(c.is_online) AS is_online,
                     COUNT(d.id) as disconnect_count 
                 FROM downtime_logs d
                 LEFT JOIN customers c ON d.username = c.pppoe_username OR d.customer_id = c.id

@@ -117,6 +117,17 @@ router.post('/create', publicApiRateLimit, async (req, res) => {
 });
 
 // Payment webhook handlers
+// Mode SaaS: /payment/webhook/<slug|id tenant>/<gateway> → handler gateway yang sama di bawah, dijalankan dalam
+// konteks tenant tersebut (verifikasi signature memakai kredensial gateway milik tenant itu).
+const TENANT_WEBHOOK_GATEWAYS = new Set(['midtrans', 'xendit', 'tripay']);
+router.post('/webhook/:tenantRef/:gateway', (req, res, next) => {
+    if (!TENANT_WEBHOOK_GATEWAYS.has(req.params.gateway)) return res.status(404).json({ success: false, message: 'Not found' });
+    next();
+}, require('../services/saas/tenantWebhook').resolveTenantFromParam('tenantRef'), (req, res, next) => {
+    req.url = `/webhook/${req.params.gateway}`;
+    router.handle(req, res, next);
+});
+
 router.post('/webhook/midtrans', async (req, res) => {
     try {
         const result = await billingManager.handlePaymentWebhook({ body: req.body, headers: req.headers, rawBody: req.rawBody }, 'midtrans');

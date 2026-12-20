@@ -1,0 +1,176 @@
+<%- include('partials/top', { title: 'Pengaturan Platform' }) %>
+<% const sec = s.secrets_set || {};
+   const b = s.branding || {}; const mt = s.midtrans || {}; const tp = s.tripay || {}; const xe = s.xendit || {};
+   const sm = s.smtp || {}; const wa = s.wa_notifier || {}; const ev = wa.events || {}; const pol = s.billing_policy || {};
+   const banks = (s.bank_accounts || []).length ? s.bank_accounts : [{ bank: '', number: '', holder: '' }];
+   const tabs = { branding: 'Branding & Landing', payments: 'Pembayaran', notifications: 'Notifikasi', policy: 'Kebijakan Trial & Billing' }; %>
+<div class="sa-head">
+    <div><h1>Pengaturan Platform</h1><p>Semua kunci rahasia disimpan terenkripsi (AES-256-GCM) dan tidak pernah ditampilkan kembali. Kosongkan kolom rahasia untuk mempertahankan nilai lama.</p></div>
+</div>
+<nav class="sa-tabs" aria-label="Bagian pengaturan">
+    <% Object.keys(tabs).forEach(function (k) { %><a href="/superadmin/settings?tab=<%= k %>" class="<%= tab === k ? 'is-active' : '' %>" <%- tab === k ? 'aria-current="page"' : '' %>><%= tabs[k] %></a><% }) %>
+</nav>
+
+<% if (tab === 'branding') { %>
+<form method="post" action="/superadmin/settings/branding" class="sp-form" style="max-width:860px">
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Identitas platform</h2></div><div class="sa-panel-body" style="display:grid;gap:14px">
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="platform_name">Nama platform</label><input class="sp-input" id="platform_name" name="platform_name" maxlength="60" value="<%= b.platform_name || '' %>"></div>
+            <div class="sp-field"><label for="primary_color">Warna utama</label><div class="sp-input-group"><input class="sp-input sp-mono" id="primary_color" name="primary_color" pattern="#[0-9a-fA-F]{6}" value="<%= b.primary_color || '#4f46e5' %>"><span class="sp-input-addon" style="padding:0 6px"><input type="color" aria-label="Pilih warna" value="<%= b.primary_color || '#4f46e5' %>" data-sync="primary_color" style="width:28px;height:28px;border:0;background:none;padding:0"></span></div></div>
+        </div>
+        <div class="sp-field"><label for="tagline">Tagline</label><input class="sp-input" id="tagline" name="tagline" maxlength="160" value="<%= b.tagline || '' %>"></div>
+        <div class="sp-field"><label for="logo_url">URL logo</label><input class="sp-input sp-mono" id="logo_url" name="logo_url" maxlength="300" value="<%= b.logo_url || '' %>" placeholder="https://… atau /platform/img/logo.svg"></div>
+        <div class="sp-field"><label for="support_contact">Kontak bantuan</label><input class="sp-input" id="support_contact" name="support_contact" maxlength="160" value="<%= s.support_contact || '' %>" placeholder="WA 08xx / email support"><div class="sp-hint">Ditampilkan di halaman langganan, invoice, dan halaman pemeliharaan.</div></div>
+    </div></section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Landing page</h2></div><div class="sa-panel-body" style="display:grid;gap:14px">
+        <div class="sp-field"><label for="hero_title">Judul hero</label><input class="sp-input" id="hero_title" name="hero_title" maxlength="140" value="<%= b.hero_title || '' %>" placeholder="kosong = teks bawaan"></div>
+        <div class="sp-field"><label for="hero_subtitle">Subjudul hero</label><textarea class="sp-textarea" id="hero_subtitle" name="hero_subtitle" maxlength="300" rows="2"><%= b.hero_subtitle || '' %></textarea></div>
+        <div class="sp-field"><label for="footer_text">Teks footer</label><input class="sp-input" id="footer_text" name="footer_text" maxlength="200" value="<%= b.footer_text || '' %>"></div>
+    </div></section>
+    <div><button class="sp-btn sp-btn-primary" type="submit">Simpan branding</button></div>
+</form>
+<% } %>
+
+<% if (tab === 'payments') { %>
+<form method="post" action="/superadmin/settings/payments" class="sp-form" style="max-width:940px" autocomplete="off">
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-bank"></i> Rekening transfer manual</h2><button type="button" class="sp-btn sp-btn-secondary sp-btn-sm" id="bank-add"><i class="bi bi-plus-lg"></i> Tambah rekening</button></div>
+        <div class="sa-panel-body" id="bank-rows" style="display:grid;gap:10px">
+            <% banks.forEach(function (x) { %>
+            <div class="sa-inline-form" data-bank-row style="flex-wrap:nowrap">
+                <div class="sp-field" style="width:140px"><label>Bank</label><input class="sp-input" name="bank_name" maxlength="40" value="<%= x.bank %>" placeholder="BCA"></div>
+                <div class="sp-field" style="flex:1"><label>Nomor rekening</label><input class="sp-input sp-mono" name="bank_number" maxlength="40" value="<%= x.number %>" inputmode="numeric"></div>
+                <div class="sp-field" style="flex:1.3"><label>Atas nama</label><input class="sp-input" name="bank_holder" maxlength="80" value="<%= x.holder %>"></div>
+                <button type="button" class="sp-icon-btn" data-bank-remove aria-label="Hapus rekening"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <% }) %>
+        </div>
+    </section>
+
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Midtrans</h2><span class="sp-badge <%= mt.enabled && sec.midtrans_server_key ? 'sp-badge-success' : 'sp-badge-neutral' %>"><%= mt.enabled && sec.midtrans_server_key ? 'Aktif' : 'Belum aktif' %></span></div><div class="sa-panel-body" style="display:grid;gap:12px">
+        <div class="sp-field"><label>URL notifikasi (webhook)</label><div class="sp-input-group"><input class="sp-input sp-mono" readonly value="<%= webhooks.midtrans %>" aria-label="URL webhook Midtrans"><button type="button" class="sp-input-addon" data-copy="<%= webhooks.midtrans %>" style="cursor:pointer">Salin</button></div></div>
+        <label class="sp-check"><input type="checkbox" name="midtrans_enabled" value="1" <%= mt.enabled ? 'checked' : '' %>> Aktifkan pembayaran online Midtrans</label>
+        <label class="sp-check"><input type="checkbox" name="midtrans_production" value="1" <%= mt.production ? 'checked' : '' %>> Mode production (kosongkan untuk sandbox)</label>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="midtrans_client_key">Client key</label><input class="sp-input sp-mono" id="midtrans_client_key" name="midtrans_client_key" value="<%= mt.client_key || '' %>"></div>
+            <div class="sp-field"><label for="midtrans_server_key">Server key</label><input class="sp-input sp-mono" id="midtrans_server_key" name="midtrans_server_key" type="password" autocomplete="new-password" placeholder="<%= sec.midtrans_server_key ? '•••••• tersimpan' : 'Belum diisi' %>"></div>
+        </div>
+    </div></section>
+
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Tripay</h2><span class="sp-badge sp-badge-warning">Kredensial & uji koneksi saja</span></div><div class="sa-panel-body" style="display:grid;gap:12px">
+        <p class="sp-hint" style="margin:0">Checkout dan webhook Tripay untuk invoice langganan belum diaktifkan; saat ini hanya penyimpanan kredensial dan uji koneksi.</p>
+        <label class="sp-check"><input type="checkbox" name="tripay_enabled" value="1" <%= tp.enabled ? 'checked' : '' %>> Tandai aktif</label>
+        <label class="sp-check"><input type="checkbox" name="tripay_production" value="1" <%= tp.production ? 'checked' : '' %>> Mode production</label>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="tripay_merchant_code">Kode merchant</label><input class="sp-input sp-mono" id="tripay_merchant_code" name="tripay_merchant_code" maxlength="40" value="<%= tp.merchant_code || '' %>"></div>
+            <div class="sp-field"><label for="tripay_api_key">API key</label><input class="sp-input sp-mono" id="tripay_api_key" name="tripay_api_key" type="password" autocomplete="new-password" placeholder="<%= sec.tripay_api_key ? '•••••• tersimpan' : 'Belum diisi' %>"></div>
+        </div>
+        <div class="sp-field"><label for="tripay_private_key">Private key</label><input class="sp-input sp-mono" id="tripay_private_key" name="tripay_private_key" type="password" autocomplete="new-password" placeholder="<%= sec.tripay_private_key ? '•••••• tersimpan' : 'Belum diisi' %>"></div>
+    </div></section>
+
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Xendit</h2><span class="sp-badge sp-badge-warning">Kredensial & uji koneksi saja</span></div><div class="sa-panel-body" style="display:grid;gap:12px">
+        <p class="sp-hint" style="margin:0">Checkout dan webhook Xendit untuk invoice langganan belum diaktifkan.</p>
+        <label class="sp-check"><input type="checkbox" name="xendit_enabled" value="1" <%= xe.enabled ? 'checked' : '' %>> Tandai aktif</label>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="xendit_secret_key">Secret key</label><input class="sp-input sp-mono" id="xendit_secret_key" name="xendit_secret_key" type="password" autocomplete="new-password" placeholder="<%= sec.xendit_secret_key ? '•••••• tersimpan' : 'Belum diisi' %>"></div>
+            <div class="sp-field"><label for="xendit_callback_token">Callback verification token</label><input class="sp-input sp-mono" id="xendit_callback_token" name="xendit_callback_token" type="password" autocomplete="new-password" placeholder="<%= sec.xendit_callback_token ? '•••••• tersimpan' : 'Belum diisi' %>"></div>
+        </div>
+    </div></section>
+    <div><button class="sp-btn sp-btn-primary" type="submit">Simpan pembayaran</button></div>
+</form>
+<section class="sa-panel" style="max-width:940px;margin-top:16px"><div class="sa-panel-head"><h2>Uji koneksi gateway</h2><span class="sp-muted" style="font-size:12.5px">Memakai kredensial yang sudah tersimpan</span></div><div class="sa-panel-body sa-actions">
+    <% ['midtrans', 'tripay', 'xendit'].forEach(function (g) { %>
+        <form method="post" action="/superadmin/settings/payments/test"><input type="hidden" name="gateway" value="<%= g %>"><button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit"><i class="bi bi-plug"></i> Uji <%= g.charAt(0).toUpperCase() + g.slice(1) %></button></form>
+    <% }) %>
+</div></section>
+<template id="bank-tpl"><div class="sa-inline-form" data-bank-row style="flex-wrap:nowrap">
+    <div class="sp-field" style="width:140px"><label>Bank</label><input class="sp-input" name="bank_name" maxlength="40" placeholder="BCA"></div>
+    <div class="sp-field" style="flex:1"><label>Nomor rekening</label><input class="sp-input sp-mono" name="bank_number" maxlength="40" inputmode="numeric"></div>
+    <div class="sp-field" style="flex:1.3"><label>Atas nama</label><input class="sp-input" name="bank_holder" maxlength="80"></div>
+    <button type="button" class="sp-icon-btn" data-bank-remove aria-label="Hapus rekening"><i class="bi bi-x-lg"></i></button>
+</div></template>
+<script>
+(function () {
+    var rows = document.getElementById('bank-rows'), tpl = document.getElementById('bank-tpl');
+    document.getElementById('bank-add').addEventListener('click', function () {
+        if (rows.querySelectorAll('[data-bank-row]').length >= 10) return;
+        rows.appendChild(tpl.content.cloneNode(true));
+    });
+    rows.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-bank-remove]'); if (!btn) return;
+        var row = btn.closest('[data-bank-row]');
+        if (rows.querySelectorAll('[data-bank-row]').length > 1) row.remove();
+        else row.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+    });
+})();
+</script>
+<% } %>
+
+<% if (tab === 'notifications') { %>
+<form method="post" action="/superadmin/settings/notifications" class="sp-form" style="max-width:900px" autocomplete="off">
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-envelope"></i> SMTP platform</h2>
+        <% if (!sm.host && mailEnvFallback) { %><span class="sp-badge sp-badge-info">Memakai SAAS_SMTP_* dari .env</span><% } %></div>
+        <div class="sa-panel-body" style="display:grid;gap:12px">
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="smtp_host">Host</label><input class="sp-input sp-mono" id="smtp_host" name="smtp_host" maxlength="120" value="<%= sm.host || '' %>" placeholder="smtp.gmail.com"></div>
+            <div class="sp-field"><label for="smtp_port">Port</label><input class="sp-input sa-num" id="smtp_port" name="smtp_port" type="number" min="1" max="65535" value="<%= sm.port || 587 %>"></div>
+        </div>
+        <label class="sp-check"><input type="checkbox" name="smtp_secure" value="1" <%= sm.secure ? 'checked' : '' %>> SSL/TLS langsung (port 465)</label>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="smtp_user">Username</label><input class="sp-input sp-mono" id="smtp_user" name="smtp_user" maxlength="120" value="<%= sm.user || '' %>"></div>
+            <div class="sp-field"><label for="smtp_pass">Password</label><input class="sp-input sp-mono" id="smtp_pass" name="smtp_pass" type="password" autocomplete="new-password" placeholder="<%= sec.smtp_pass ? '•••••• tersimpan' : 'Belum diisi' %>"></div>
+        </div>
+        <div class="sp-field"><label for="smtp_from">Pengirim (From)</label><input class="sp-input" id="smtp_from" name="smtp_from" maxlength="160" value="<%= sm.from || '' %>" placeholder="MediaTech Billing &lt;no-reply@domain&gt;"></div>
+    </div></section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2><i class="bi bi-whatsapp"></i> WhatsApp notifier platform</h2><span class="sp-muted" style="font-size:12.5px">Gateway HTTP terpisah dari sesi WhatsApp tiap ISP</span></div><div class="sa-panel-body" style="display:grid;gap:12px">
+        <label class="sp-check"><input type="checkbox" name="wa_enabled" value="1" <%= wa.enabled ? 'checked' : '' %>> Aktifkan notifikasi WA ke pemilik ISP</label>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="wa_provider">Provider</label><select class="sp-select" id="wa_provider" name="wa_provider"><% Object.keys(providers).forEach(function (k) { %><option value="<%= k %>" <%= wa.provider === k ? 'selected' : '' %>><%= providers[k].label %></option><% }) %></select></div>
+            <div class="sp-field"><label for="wa_base_url">Base URL</label><input class="sp-input sp-mono" id="wa_base_url" name="wa_base_url" maxlength="300" value="<%= wa.base_url || '' %>" placeholder="kosong = bawaan provider (Fonnte)"></div>
+        </div>
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="wa_token">Token / API key</label><input class="sp-input sp-mono" id="wa_token" name="wa_token" type="password" autocomplete="new-password" placeholder="<%= sec.wa_notifier_token ? '•••••• tersimpan' : 'Belum diisi' %>"></div>
+            <div class="sp-field"><label for="wa_sender">Sesi / nomor pengirim</label><input class="sp-input sp-mono" id="wa_sender" name="wa_sender" maxlength="60" value="<%= wa.sender || '' %>" placeholder="WAHA: nama sesi (default)"></div>
+        </div>
+        <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px"><legend style="font-size:13px;font-weight:700;color:var(--sp-ink-2);margin-bottom:6px">Kirim otomatis saat</legend>
+            <label class="sp-check"><input type="checkbox" name="ev_welcome" value="1" <%= ev.welcome ? 'checked' : '' %>> Workspace baru terdaftar (selamat datang)</label>
+            <label class="sp-check"><input type="checkbox" name="ev_trial_reminder" value="1" <%= ev.trial_reminder ? 'checked' : '' %>> Trial hampir berakhir</label>
+            <label class="sp-check"><input type="checkbox" name="ev_invoice_issued" value="1" <%= ev.invoice_issued ? 'checked' : '' %>> Invoice terbit / pengingat invoice</label>
+            <label class="sp-check"><input type="checkbox" name="ev_invoice_paid" value="1" <%= ev.invoice_paid ? 'checked' : '' %>> Pembayaran dikonfirmasi</label>
+        </fieldset>
+    </div></section>
+    <div><button class="sp-btn sp-btn-primary" type="submit">Simpan notifikasi</button></div>
+</form>
+<section class="sa-panel" style="max-width:900px;margin-top:16px"><div class="sa-panel-head"><h2>Kirim pesan uji</h2><span class="sp-muted" style="font-size:12.5px">Simpan dulu sebelum menguji</span></div><div class="sa-panel-body" style="display:grid;gap:12px">
+    <form class="sa-inline-form" method="post" action="/superadmin/settings/notifications/test"><input type="hidden" name="kind" value="email">
+        <div class="sp-field" style="flex:1"><label for="test-email">Email tujuan</label><input class="sp-input" id="test-email" name="target" type="email" required maxlength="160"></div>
+        <button class="sp-btn sp-btn-secondary" type="submit"><i class="bi bi-envelope"></i> Uji email</button></form>
+    <form class="sa-inline-form" method="post" action="/superadmin/settings/notifications/test"><input type="hidden" name="kind" value="wa">
+        <div class="sp-field" style="flex:1"><label for="test-wa">Nomor WA tujuan</label><input class="sp-input sp-mono" id="test-wa" name="target" required maxlength="20" inputmode="tel" placeholder="08xxxxxxxxxx"></div>
+        <button class="sp-btn sp-btn-secondary" type="submit"><i class="bi bi-whatsapp"></i> Uji WA</button></form>
+</div></section>
+<% } %>
+
+<% if (tab === 'policy') { %>
+<form method="post" action="/superadmin/settings/policy" class="sp-form" style="max-width:720px">
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Trial & masa tenggang</h2></div><div class="sa-panel-body" style="display:grid;gap:12px">
+        <div class="sp-form-row">
+            <div class="sp-field"><label for="trial_days">Durasi trial (hari)</label><input class="sp-input sa-num" id="trial_days" name="trial_days" type="number" min="0" max="90" value="<%= pol.trial_days %>"><div class="sp-hint">Berlaku untuk pendaftaran baru.</div></div>
+            <div class="sp-field"><label for="grace_days">Masa tenggang (hari)</label><input class="sp-input sa-num" id="grace_days" name="grace_days" type="number" min="0" max="60" value="<%= pol.grace_days %>"><div class="sp-hint">Setelah periode berakhir, workspace tetap aktif selama ini sebelum dibatasi.</div></div>
+        </div>
+        <div class="sp-field"><label for="invoice_due_days">Jatuh tempo invoice langganan (hari)</label><input class="sp-input sa-num" id="invoice_due_days" name="invoice_due_days" type="number" min="1" max="60" value="<%= s.invoice_due_days %>" style="max-width:200px"></div>
+    </div></section>
+    <section class="sa-panel"><div class="sa-panel-head"><h2>Pajak (PPN)</h2></div><div class="sa-panel-body" style="display:grid;gap:12px">
+        <label class="sp-check"><input type="checkbox" name="ppn_enabled" value="1" <%= pol.ppn_enabled ? 'checked' : '' %>> Tambahkan PPN ke invoice langganan baru</label>
+        <div class="sp-field"><label for="ppn_percent">Tarif PPN (%)</label><input class="sp-input sa-num" id="ppn_percent" name="ppn_percent" type="number" min="0" max="30" step="0.01" value="<%= pol.ppn_percent %>" style="max-width:200px"><div class="sp-hint">Dihitung dari subtotal setelah diskon kupon. Invoice lama tidak berubah.</div></div>
+    </div></section>
+    <div><button class="sp-btn sp-btn-primary" type="submit">Simpan kebijakan</button></div>
+</form>
+<% } %>
+<script>
+document.querySelectorAll('input[type=color][data-sync]').forEach(function (c) {
+    var t = document.getElementById(c.getAttribute('data-sync'));
+    c.addEventListener('input', function () { t.value = c.value; });
+    t.addEventListener('input', function () { if (/^#[0-9a-fA-F]{6}$/.test(t.value)) c.value = t.value; });
+});
+</script>
+<%- include('partials/bottom') %>

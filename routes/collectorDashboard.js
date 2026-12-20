@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * Collector Dashboard Routes
  * Routes untuk dashboard dan pembayaran tukang tagih
@@ -5,8 +6,8 @@
 
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const fs = require('fs');
 const multer = require('multer');
 const bcrypt = require('bcrypt');
@@ -23,7 +24,7 @@ const auditService = require('../services/auditService');
 // Configure Multer for Proof Images
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        const uploadDir = path.join(__dirname, '../private_uploads/proofs');
+        const uploadDir = tenantStorage.resolvePath('private_uploads/proofs', req);
         if (!fs.existsSync(uploadDir)) {
             fs.mkdirSync(uploadDir, { recursive: true });
         }
@@ -63,7 +64,7 @@ router.get('/dashboard', collectorAuth, async (req, res) => {
     try {
         const collectorId = req.collector.id;
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get collector info
         const collector = await new Promise((resolve, reject) => {
@@ -289,7 +290,7 @@ router.get('/dashboard', collectorAuth, async (req, res) => {
 router.get('/payment', collectorAuth, async (req, res) => {
     try {
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get active customers filtered by collector's assigned coverage areas
         const collectorId = req.collector.id;
@@ -356,7 +357,7 @@ router.get('/api/customer-invoices/:customerId', collectorAuth, async (req, res)
         const collectorId = req.collector.id;
         const { customerId } = req.params;
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         const inScope = await verifyCollectorCustomerScope(db, collectorId, customerId);
         if (!inScope) {
@@ -488,7 +489,7 @@ router.get('/api/customers', collectorAuth, async (req, res) => {
         const sortFilter = (req.query.sort || '').toString().trim().toLowerCase();
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get customers filtered by assigned coverage area
         const filteredCustomerIds = await new Promise((resolve, reject) => {
@@ -657,7 +658,7 @@ router.get('/profile', collectorAuth, async (req, res) => {
     try {
         const collectorId = req.collector.id;
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get collector info
         const collector = await new Promise((resolve, reject) => {
@@ -739,7 +740,7 @@ router.get('/profile/edit', collectorAuth, async (req, res) => {
     try {
         const collectorId = req.collector.id;
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get collector info
         const collector = await new Promise((resolve, reject) => {
@@ -782,7 +783,7 @@ router.post('/api/profile/update', collectorAuth, async (req, res) => {
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         let finalPhone = null;
         if (phone && String(phone).trim()) {
@@ -843,7 +844,7 @@ router.post('/api/profile/update-password', collectorAuth, async (req, res) => {
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get current collector data
         const collector = await new Promise((resolve, reject) => {
@@ -952,7 +953,7 @@ router.post('/api/payment', collectorAuth, upload.single('proof_image'), async (
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         const inScope = await verifyCollectorCustomerScope(db, collectorId, customer_id);
         if (!inScope) {
@@ -1112,7 +1113,7 @@ router.get('/invoices/print/thermal/:id', collectorAuth, async (req, res) => {
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         const inScope = await verifyCollectorCustomerScope(db, collectorId, invoice.customer_id);
         const collectedBySelf = inScope || await new Promise((resolve, reject) => {
             db.get(
@@ -1228,7 +1229,7 @@ router.get('/remittance', collectorAuth, async (req, res) => {
     try {
         const collectorId = req.collector.id;
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         // Get statistics untuk hitung wajib setor
         const stats = await new Promise((resolve, reject) => {
@@ -1324,7 +1325,7 @@ router.post('/api/remittance', collectorAuth, upload.single('proof_image'), asyn
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
 
         const proofImagePath = proofFile ? `/uploads/proofs/${proofFile.filename}` : null;
 

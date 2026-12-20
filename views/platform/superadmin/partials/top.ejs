@@ -1,0 +1,73 @@
+<%# Kerangka panel superadmin. Props: title, active. Menu disaring per peran (res.locals.can dari RBAC). %>
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <%- include('../../portal/partials/head', { title: (typeof title !== 'undefined' ? title : 'Superadmin') + ' · Superadmin', description: null }) %>
+    <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+<div class="sa-shell">
+    <aside class="sa-side" aria-label="Navigasi superadmin">
+        <a href="/superadmin" class="sp-brand"><span class="sp-brand-mark" aria-hidden="true">M</span><span>Platform Admin</span></a>
+        <nav class="sa-nav">
+            <% const _can = typeof can === 'function' ? can : function () { return true; };
+               const _act = typeof active !== 'undefined' ? active : '';
+               const _groups = [
+                   ['Ringkasan & Tenant', [
+                       ['overview', '/superadmin', 'bi-speedometer2', 'Ringkasan', 'overview', []],
+                       ['tenants', '/superadmin/tenants', 'bi-buildings', 'Workspace ISP', 'tenants.read', ['tenant-detail', 'tenant-new']],
+                       ['domains', '/superadmin/domains', 'bi-globe2', 'Custom Domain', 'domains', []],
+                   ]],
+                   ['Bisnis & Monetisasi', [
+                       ['plans', '/superadmin/plans', 'bi-box-seam', 'Paket & Add-on', 'plans', ['plan-form']],
+                       ['coupons', '/superadmin/coupons', 'bi-ticket-perforated', 'Kupon Promo', 'coupons', []],
+                       ['invoices', '/superadmin/invoices', 'bi-receipt', 'Invoice & Pendapatan', 'invoices', []],
+                   ]],
+                   ['Dukungan & Komunikasi', [
+                       ['announcements', '/superadmin/announcements', 'bi-megaphone', 'Pengumuman & Broadcast', 'announcements', []],
+                       ['tickets', '/superadmin/tickets', 'bi-life-preserver', 'Tiket Bantuan ISP', 'tickets', ['ticket-detail']],
+                   ]],
+                   ['Sistem & Keamanan', [
+                       ['system-health', '/superadmin/system-health', 'bi-activity', 'Kesehatan Server & Worker', 'health', []],
+                       ['maintenance', '/superadmin/maintenance', 'bi-cloud-arrow-down', 'Backup & Update', 'maintenance', ['update-run']],
+                       ['team', '/superadmin/team', 'bi-shield-lock', 'Tim & Audit Log', 'team', ['audit-logs']],
+                       ['settings', '/superadmin/settings', 'bi-sliders', 'Pengaturan Platform', 'settings', []],
+                   ]],
+               ];
+               _groups.forEach(function (g) {
+                   const items = g[1].filter(function (n) { return _can(n[4]); });
+                   if (!items.length) return; %>
+                <div class="sa-nav-group"><%= g[0] %></div>
+                <% items.forEach(function (n) { const on = _act === n[0] || n[5].indexOf(_act) !== -1; %>
+                    <a href="<%= n[1] %>" class="<%= on ? 'is-active' : '' %>" <%- on ? 'aria-current="page"' : '' %>><i class="bi <%= n[2] %>"></i><span><%= n[3] %></span></a>
+                <% }) %>
+            <% }) %>
+        </nav>
+        <div class="sa-side-foot">
+            <% if (typeof superadmin !== 'undefined' && superadmin) { %>
+                <div style="font-weight:700;color:var(--sp-ink)"><%= superadmin.name %></div>
+                <div class="sp-mono" style="font-size:11.5px;word-break:break-all"><%= superadmin.email %></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                    <span class="sp-badge sp-badge-primary"><%= superadmin.roleLabel || 'Super Owner' %></span>
+                    <a href="/superadmin/account" class="sp-badge <%= superadmin.totpEnabled ? 'sp-badge-success' : 'sp-badge-warning' %>" title="Keamanan akun"><i class="bi <%= superadmin.totpEnabled ? 'bi-shield-check' : 'bi-shield-exclamation' %>"></i><%= superadmin.totpEnabled ? '2FA aktif' : 'Aktifkan 2FA' %></a>
+                </div>
+            <% } %>
+            <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+                <button type="button" class="sp-icon-btn" data-theme-toggle aria-label="Ganti tema"><i class="bi bi-moon-stars"></i></button>
+                <form method="post" action="/superadmin/logout"><button type="submit" class="sp-btn sp-btn-secondary sp-btn-sm">Keluar</button></form>
+            </div>
+        </div>
+    </aside>
+    <main class="sa-main" id="konten">
+        <% if (typeof flash !== 'undefined' && flash) { const _ft = ['danger', 'warning', 'info'].includes(flash.type) ? flash.type : 'success'; %>
+            <div class="sp-alert sp-alert-<%= _ft %>" role="<%= _ft === 'danger' ? 'alert' : 'status' %>" style="margin-bottom:16px">
+                <i class="bi <%= _ft === 'danger' ? 'bi-exclamation-circle' : _ft === 'warning' ? 'bi-exclamation-triangle' : 'bi-check-circle' %>"></i>
+                <div style="min-width:0">
+                    <div><%= flash.message %></div>
+                    <% if (flash.link) { %>
+                        <div class="sp-mono" style="font-size:12px;word-break:break-all;margin-top:6px"><%= flash.link %></div>
+                        <button type="button" class="sp-btn sp-btn-secondary sp-btn-sm" style="margin-top:8px" data-copy="<%= flash.link %>">Salin tautan</button>
+                    <% } %>
+                </div>
+            </div>
+        <% } %>

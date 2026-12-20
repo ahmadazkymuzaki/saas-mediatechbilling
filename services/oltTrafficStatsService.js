@@ -242,7 +242,7 @@ async function getTrafficHistory({ oltId = 'all', range = '24h' } = {}) {
     } else {
         // Gabungkan semua OLT per bucket 5 menit
         seriesRows = await dbService.dbAll(`
-            SELECT substr(recorded_at, 1, 16) || ':00.000Z' AS recorded_at,
+            SELECT MIN(substr(recorded_at, 1, 16)) || ':00.000Z' AS recorded_at,
                    ROUND(SUM(up_mbps), 2) AS up_mbps,
                    ROUND(SUM(down_mbps), 2) AS down_mbps,
                    ROUND(AVG(cpu_percent), 1) AS cpu_percent,

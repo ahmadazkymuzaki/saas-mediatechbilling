@@ -27,7 +27,7 @@ function isTransientAiError(error) {
 
 const keyOf = {
     claude: () => getSetting('bot_ai.claude_key') || process.env.ANTHROPIC_API_KEY || '',
-    gemini: () => getSetting('bot_ai.gemini_key') || process.env.GEMINI_API_KEY || '',
+    gemini: () => getSetting('bot_ai.gemini_key') || require('../utils/legacyEnv').legacyEnv('GEMINI_API_KEY') || '',
     openai: () => getSetting('bot_ai.openai_key') || process.env.OPENAI_API_KEY || ''
 };
 

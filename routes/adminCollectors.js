@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * Admin Collectors Management Routes
  * Routes untuk admin mengelola tukang tagih
@@ -5,7 +6,6 @@
 
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const bcrypt = require('bcrypt');
 const { getSetting } = require('../config/settingsManager');
@@ -46,7 +46,7 @@ router.get('/', adminAuth, async (req, res) => {
 router.get('/reminders', adminAuth, async (req, res) => {
     try {
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         // Dapatkan data jatuh tempo HARI INI & LEWAT JATUH TEMPO (Agregat)
         const query = `
@@ -97,7 +97,7 @@ router.get('/reminders/:collector_id', adminAuth, async (req, res) => {
     try {
         const { collector_id } = req.params;
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         const collectorQuery = `SELECT * FROM collectors WHERE id = ?`;
         const collector = await new Promise((resolve, reject) => {
@@ -163,7 +163,7 @@ router.post('/reminders/send', adminAuth, async (req, res) => {
         }
 
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         const query = `
             SELECT i.amount as invoice_amount, i.due_date, 
@@ -260,7 +260,7 @@ router.post('/', adminAuth, async (req, res) => {
         }
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         // Check if phone already exists
         const variants = generatePhoneVariants(normalizedPhone);
@@ -343,7 +343,7 @@ router.put('/:id', adminAuth, async (req, res) => {
         }
         
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         // Check if phone already exists (excluding current collector)
         const variants = generatePhoneVariants(normalizedPhone);
@@ -420,7 +420,7 @@ router.delete('/:id', adminAuth, async (req, res) => {
     try {
         const { id } = req.params;
         const dbPath = path.join(__dirname, '../data/billing.db');
-        const db = new sqlite3.Database(dbPath);
+        const db = dbConnection.openDatabase(dbPath);
         
         // Check if collector has payments
         const paymentCount = await new Promise((resolve, reject) => {

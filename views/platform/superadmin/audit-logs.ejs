@@ -1,0 +1,36 @@
+<%- include('partials/top', { title: 'Audit Log' }) %>
+<% const fmt = (d) => d ? new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '—';
+   const qs = new URLSearchParams({ from: filter.from || '', to: filter.to || '', actor_type: filter.actorType || '', action: filter.action || '', tenant: filter.tenant || '', ip: filter.ip || '' }).toString();
+   const actorTone = { superadmin: 'primary', tenant_admin: 'info', system: 'neutral', public: 'warning' }; %>
+<div class="sa-head">
+    <div><h1>Tim & Audit Log</h1><p>Catatan tindakan sensitif platform (impersonasi, perubahan paket, invoice, backup, update, pengaturan). Menampilkan 300 baris terbaru sesuai filter.</p></div>
+    <a class="sp-btn sp-btn-secondary sp-btn-sm" href="/superadmin/audit-logs/export.csv?<%= qs %>"><i class="bi bi-filetype-csv"></i> Ekspor CSV</a>
+</div>
+<nav class="sa-tabs" aria-label="Tim & audit"><a href="/superadmin/team">Tim</a><a href="/superadmin/audit-logs" class="is-active">Audit log</a></nav>
+<form class="sa-filters" method="get" action="/superadmin/audit-logs" role="search">
+    <input class="sp-input" type="date" name="from" value="<%= filter.from || '' %>" aria-label="Dari tanggal" style="min-width:150px">
+    <input class="sp-input" type="date" name="to" value="<%= filter.to || '' %>" aria-label="Sampai tanggal" style="min-width:150px">
+    <select class="sp-select" name="actor_type" aria-label="Jenis aktor"><option value="">Semua aktor</option><% ['superadmin', 'tenant_admin', 'system', 'public'].forEach(function (k) { %><option value="<%= k %>" <%= filter.actorType === k ? 'selected' : '' %>><%= k %></option><% }) %></select>
+    <input class="sp-input" name="action" value="<%= filter.action %>" placeholder="Aksi, mis. impersonat" aria-label="Aksi">
+    <input class="sp-input" name="tenant" value="<%= filter.tenant %>" placeholder="Workspace" aria-label="Workspace">
+    <input class="sp-input sp-mono" name="ip" value="<%= filter.ip %>" placeholder="IP" aria-label="Alamat IP" style="min-width:130px">
+    <button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit">Terapkan</button>
+</form>
+<div class="sp-table-wrap">
+    <% if (!logs.length) { %><div class="sa-empty">Tidak ada catatan untuk filter ini.</div><% } else { %>
+    <table class="sp-table">
+        <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Workspace / target</th><th>IP</th></tr></thead>
+        <tbody><% logs.forEach(function (a) { const hasDetail = a.detail && Object.keys(a.detail).length; %>
+            <tr>
+                <td class="sp-mono" style="font-size:12px;white-space:nowrap"><%= fmt(a.created_at) %></td>
+                <td><span class="sp-badge sp-badge-<%= actorTone[a.actor_type] || 'neutral' %>"><%= a.actor_type %></span><div style="font-size:12px"><%= a.superadmin_name || a.actor_id || '' %></div></td>
+                <td><b class="sp-mono" style="font-size:12.5px"><%= a.action %></b>
+                    <% if (hasDetail) { %><details class="sa-json"><summary>Detail</summary><pre class="sa-pre"><%= JSON.stringify(a.detail, null, 2) %></pre></details><% } %></td>
+                <td style="font-size:12.5px"><%= a.tenant_name || '' %><div class="sp-mono sp-muted"><%= a.target || '' %></div></td>
+                <td class="sp-mono" style="font-size:12px" title="<%= a.user_agent || '' %>"><%= a.ip_address || '—' %></td>
+            </tr>
+        <% }) %></tbody>
+    </table>
+    <% } %>
+</div>
+<%- include('partials/bottom') %>

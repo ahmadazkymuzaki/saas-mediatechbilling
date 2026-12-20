@@ -13,6 +13,12 @@ class InvoiceScheduler {
     }
 
     initScheduler() {
+        if (require('./tenantMode').isPostgres()) {
+            // Mode SaaS: jadwal dievaluasi per tenant oleh orkestrator (settings jam/tanggal milik tiap tenant)
+            this.staticJobs = {};
+            this.initTenantJobs();
+            return;
+        }
         logger.info('Initializing Invoice Scheduler...');
         
         // Initialize static jobs references
@@ -497,13 +503,54 @@ class InvoiceScheduler {
     }
 
     reloadDynamicSchedules() {
+        if (require('./tenantMode').isPostgres()) return; // orkestrator membaca settings tenant setiap menit
         logger.info('Reloading dynamic schedules...');
         this.initDynamicJobs();
     }
 
     reloadStaticSchedules() {
+        if (require('./tenantMode').isPostgres()) return;
         logger.info('Reloading static schedules...');
         this.initStaticJobs();
+    }
+
+    /**
+     * Mode SaaS: daftarkan job yang sama dengan initStaticJobs/initDynamicJobs ke orkestrator. Ekspresi cron &
+     * flag enable dihitung dari settings TENANT yang sedang dievaluasi; badan job memakai method yang sama.
+     * (voucherCleanupReq tidak didaftarkan: endpoint POST /voucher/cleanup-expired tidak ada di router /voucher,
+     * sehingga di mode lama pun request tersebut berakhir 404.)
+     */
+    initTenantJobs() {
+        const orchestrator = require('../services/saas/saasWorkerOrchestrator');
+        const day = (s) => parseInt(s.get('billing_generation_day', 1), 10) || 1;
+        const autoGen = (s) => s.bool('billing_auto_generate_enabled', true);
+        const atTime = (timeStr) => {
+            const [hour, minute] = String(timeStr || '').split(':');
+            const h = parseInt(hour, 10);
+            const m = parseInt(minute, 10);
+            return Number.isInteger(h) && Number.isInteger(m) ? `0 ${m} ${h} * * *` : null;
+        };
+        const jobs = [
+            { name: 'monthly_invoice_generation', cron: (s) => `0 8 ${day(s)} * *`, enabled: autoGen,
+                run: () => this.runScheduledTask('monthly_invoice_generation', () => this.generateMonthlyInvoices()) },
+            { name: 'voucher_cleanup', cron: () => '0 */6 * * *', run: () => this.cleanupExpiredVoucherInvoices() },
+            { name: 'monthly_summary', cron: (s) => `59 23 ${day(s)} * *`, enabled: autoGen, run: () => this.generateMonthlySummary() },
+            { name: 'monthly_reset', cron: (s) => `1 0 ${day(s)} * *`, enabled: autoGen, run: () => this.performMonthlyReset() },
+            { name: 'service_suspension', cron: (s) => atTime(s.get('auto_suspension_time', '10:00')),
+                enabled: (s) => s.bool('auto_suspension_enabled', true),
+                run: () => this.runScheduledTask('service_suspension', () => require('./serviceSuspension').checkAndSuspendOverdueCustomers()) },
+            { name: 'service_restoration', cron: (s) => atTime(s.get('auto_restoration_time', '11:00')),
+                enabled: (s) => s.bool('auto_restoration_enabled', true),
+                run: () => this.runScheduledTask('service_restoration', () => require('./serviceSuspension').checkAndRestorePaidCustomers()) },
+            { name: 'payment_reminders', cron: (s) => atTime(s.get('billing_reminders_time', '09:00')),
+                enabled: (s) => s.bool('billing_reminders_enabled', true),
+                run: () => this.runScheduledTask('payment_reminders', () => this.sendDueDateReminders()) },
+            { name: 'broadcast_granular', cron: () => '0 * * * *', enabled: (s) => s.bool('broadcast_auto_enabled', false),
+                run: () => this.checkAndRunGranularBroadcasts() },
+        ];
+        for (const job of jobs) orchestrator.registerJob(job);
+        orchestrator.start();
+        logger.info(`Invoice Scheduler (SaaS): ${jobs.length} job per tenant terdaftar di orkestrator`);
     }
 
     async sendDueDateReminders() {

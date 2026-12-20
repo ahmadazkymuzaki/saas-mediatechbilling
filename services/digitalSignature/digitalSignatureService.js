@@ -11,6 +11,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const tenantStorage = require('../saas/tenantStorage');
 const crypto = require('crypto');
 const billingManager = require('../../config/billing');
 const secretManager = require('../../config/secretManager');
@@ -42,9 +43,10 @@ const {
     getSecretOrEnv
 } = require('./psreProviderRegistry');
 
-const STORAGE_ROOT = path.join(__dirname, '..', '..', 'private_uploads', 'digital-signatures');
-const ORIGINALS_DIR = path.join(STORAGE_ROOT, 'originals');
-const SIGNED_DIR = path.join(STORAGE_ROOT, 'signed');
+// Folder per tenant (mode SaaS) atau private_uploads lama (lihat services/saas/tenantStorage)
+const STORAGE_ROOT = () => tenantStorage.resolvePath('private_uploads/digital-signatures');
+const ORIGINALS_DIR = () => path.join(STORAGE_ROOT(), 'originals');
+const SIGNED_DIR = () => path.join(STORAGE_ROOT(), 'signed');
 
 const dbGet = (sql, params = []) => new Promise((resolve, reject) => {
     billingManager.db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row || null)));
@@ -59,7 +61,10 @@ const dbRun = (sql, params = []) => new Promise((resolve, reject) => {
     });
 });
 
-let initPromise = null;
+// Mode SaaS: inisialisasi (seed penyedia, sertifikat penanda tangan bootstrap) per tenant → memo per tenant.
+// Mode SQLite: satu kunci '_' (identik dengan memo tunggal sebelumnya).
+const initPromises = new Map();
+const initKey = () => (require('../../config/tenantMode').isPostgres() && require('../tenantContext').getCurrentTenantId()) || '_';
 
 function generateVerifyCode16() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -70,20 +75,26 @@ function generateVerifyCode16() {
 }
 
 async function ensureReady() {
-    if (!initPromise) {
-        initPromise = (async () => {
-            fs.mkdirSync(ORIGINALS_DIR, { recursive: true });
-            fs.mkdirSync(SIGNED_DIR, { recursive: true });
+    if (require('../saas/tenantSeeders').skipWithoutTenant()) {
+        // Mode SaaS tanpa tenant (startup): hanya folder; data & sertifikat bootstrap disiapkan di konteks tenant
+        fs.mkdirSync(CERT_STORAGE_DIR, { recursive: true });
+        return;
+    }
+    const key = initKey();
+    if (!initPromises.has(key)) {
+        initPromises.set(key, (async () => {
+            fs.mkdirSync(ORIGINALS_DIR(), { recursive: true });
+            fs.mkdirSync(SIGNED_DIR(), { recursive: true });
             fs.mkdirSync(CERT_STORAGE_DIR, { recursive: true });
             await runDigitalSignatureMigration();
             await ensureBootstrapSignerCertificate();
             localPki.startCrlAutoRefreshScheduler(getRevokedLocalCertificateSerials);
         })().catch((err) => {
-            initPromise = null;
+            initPromises.delete(key);
             throw err;
-        });
+        }));
     }
-    return initPromise;
+    return initPromises.get(key);
 }
 
 /**
@@ -883,8 +894,8 @@ async function signPdfDocument(pdfBuffer, {
     const signedFilename = `${safeBase}_SIGNED_${verifyCode.slice(0, 8)}.pdf`;
 
     if (persistFiles) {
-        const origAbs = path.join(ORIGINALS_DIR, `${docUid}_orig.pdf`);
-        const signedAbs = path.join(SIGNED_DIR, `${docUid}_${signedFilename}`);
+        const origAbs = path.join(ORIGINALS_DIR(), `${docUid}_orig.pdf`);
+        const signedAbs = path.join(SIGNED_DIR(), `${docUid}_${signedFilename}`);
         fs.writeFileSync(origAbs, pdfBuffer, { flag: 'wx', mode: 0o600 });
         fs.writeFileSync(signedAbs, workingSignedBuffer, { flag: 'wx', mode: 0o600 });
         origRelPath = path.relative(path.join(__dirname, '..', '..'), origAbs).replace(/\\/g, '/');
@@ -1273,7 +1284,7 @@ async function getDocumentDetail(docIdOrUid) {
 function getSignedFileAbsolutePath(docRow) {
     if (!docRow || !docRow.signed_path) return null;
     const abs = path.resolve(path.join(__dirname, '..', '..'), docRow.signed_path);
-    if (!abs.startsWith(path.resolve(SIGNED_DIR))) return null;
+    if (!abs.startsWith(path.resolve(SIGNED_DIR()))) return null;
     return fs.existsSync(abs) ? abs : null;
 }
 
@@ -1393,9 +1404,15 @@ async function regenerateLocalSelfSignedSigner(opts = {}) {
 }
 
 module.exports = {
-    STORAGE_ROOT,
-    ORIGINALS_DIR,
-    SIGNED_DIR,
+    get STORAGE_ROOT() {
+        return STORAGE_ROOT();
+    },
+    get ORIGINALS_DIR() {
+        return ORIGINALS_DIR();
+    },
+    get SIGNED_DIR() {
+        return SIGNED_DIR();
+    },
     ensureReady,
     appendAuditLog,
     getTrustedCaPems,

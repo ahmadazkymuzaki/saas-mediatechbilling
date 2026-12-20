@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const router = express.Router();
 const path = require('path');
+const tenantStorage = require('../services/saas/tenantStorage');
 const multer = require('multer');
 const billingManager = require('../config/billing');
 const PaymentGatewayManager = require('../config/paymentGateway');
@@ -22,7 +23,7 @@ if (!fs.existsSync(paymentProofDir)) {
 // Konfigurasi Multer untuk Upload Bukti Transfer (disimpan di folder non-public yang dilindungi uploadAuth)
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        cb(null, paymentProofDir);
+        cb(null, tenantStorage.ensureDir('private_uploads/payments', req));
     },
     filename: function (req, file, cb) {
         const safeExt = path.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, '') || '.jpg';

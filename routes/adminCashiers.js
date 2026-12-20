@@ -1,3 +1,4 @@
+const dbConnection = require('../services/dbConnection');
 /**
  * Admin Cashiers Management Routes
  * CRUD untuk data kasir (petugas kasir kantor)
@@ -5,13 +6,12 @@
 
 const express = require('express');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const bcrypt = require('bcrypt');
 const { adminAuth } = require('./adminAuth');
 
 function openDb() {
-    return new sqlite3.Database(process.env.DB_PATH || path.join(__dirname, '../data/billing.db'));
+    return dbConnection.openDatabase(process.env.DB_PATH || path.join(__dirname, '../data/billing.db'));
 }
 function dbGet(db, sql, params = []) {
     return new Promise((resolve, reject) => db.get(sql, params, (e, r) => e ? reject(e) : resolve(r)));
