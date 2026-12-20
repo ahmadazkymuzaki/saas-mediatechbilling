@@ -1,22 +1,28 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
-    <%- include('../portal/partials/head', { title: 'Verifikasi 2FA Superadmin', description: null }) %>
+    <%- include('../portal/partials/head-auth', { title: 'Verifikasi 2FA Superadmin' }) %>
     <meta name="robots" content="noindex, nofollow">
 </head>
-<body>
-    <main class="sp-auth" style="min-height:100vh">
-        <div class="sp-card sp-narrow">
-            <a href="/" class="sp-brand" style="margin-bottom:18px"><span class="sp-brand-mark" aria-hidden="true">M</span><span>Platform Admin</span></a>
-            <h1>Verifikasi dua langkah</h1>
-            <p class="sp-muted" style="margin-bottom:20px">Masukkan 6 digit kode dari aplikasi autentikator Anda.</p>
-            <% if (error) { %><div class="sp-alert sp-alert-danger" role="alert" style="margin-bottom:16px"><i class="bi bi-exclamation-circle"></i><span><%= error %></span></div><% } %>
-            <form class="sp-form" method="post" action="/superadmin/login/2fa" novalidate>
-                <div class="sp-field"><label for="code">Kode autentikator</label><input class="sp-input sp-mono" id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" required autocomplete="one-time-code" autofocus style="letter-spacing:.3em;font-size:18px"></div>
-                <button type="submit" class="sp-btn sp-btn-primary sp-btn-lg sp-btn-block" data-loading-text="Memeriksa…">Verifikasi</button>
-            </form>
-            <p class="sp-muted" style="margin-top:16px;font-size:12.5px"><a href="/superadmin/login">Kembali ke halaman masuk</a></p>
-        </div>
-    </main>
+<body class="pa-body">
+    <div class="pa-shell">
+        <%- include('../portal/partials/auth-aside', { variant: 'superadmin', kicker: 'PLATFORM CONTROL PLANE', headline: 'Satu langkah lagi untuk masuk.', description: 'Akun superadmin ini dilindungi verifikasi dua langkah. Buka aplikasi autentikator Anda.' }) %>
+        <main class="pa-main">
+            <div class="pa-panel">
+                <span class="pa-badge">VERIFIKASI DUA LANGKAH</span>
+                <h1 class="pa-title">Masukkan kode autentikator</h1>
+                <p class="pa-sub">Masukkan 6 digit kode dari aplikasi autentikator Anda.</p>
+                <% if (error) { %><div class="pa-alert pa-alert-danger" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span><%= error %></span></div><% } %>
+                <form class="pa-form" method="post" action="/superadmin/login/2fa" novalidate>
+                    <div class="pa-field">
+                        <label for="code">Kode autentikator</label>
+                        <input class="pa-input is-mono" id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" required autocomplete="one-time-code" autofocus style="letter-spacing:.3em;font-size:18px">
+                    </div>
+                    <button type="submit" class="pa-btn" data-loading-text="Memeriksa…">Verifikasi <span aria-hidden="true">&rarr;</span></button>
+                </form>
+                <p class="pa-foot"><a href="/superadmin/login">&larr; Kembali ke halaman masuk</a></p>
+            </div>
+        </main>
+    </div>
 </body>
 </html>

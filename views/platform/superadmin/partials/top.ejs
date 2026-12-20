@@ -7,8 +7,12 @@
 </head>
 <body>
 <div class="sa-shell">
-    <aside class="sa-side" aria-label="Navigasi superadmin">
-        <a href="/superadmin" class="sp-brand"><span class="sp-brand-mark" aria-hidden="true">M</span><span>Platform Admin</span></a>
+    <aside class="sa-side" id="sa-side" aria-label="Navigasi superadmin">
+        <div class="sa-side-head">
+            <a href="/superadmin" class="sp-brand" title="Platform Admin"><span class="sp-brand-mark" aria-hidden="true">M</span><span class="sa-label">Platform Admin</span></a>
+            <button type="button" class="sp-icon-btn sa-collapse-btn" data-sa-collapse aria-controls="sa-side" aria-expanded="true" aria-label="Ciutkan sidebar" title="Ciutkan sidebar"><i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i></button>
+            <button type="button" class="sp-icon-btn sa-drawer-btn" data-sa-drawer-close aria-label="Tutup menu navigasi"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
         <nav class="sa-nav">
             <% const _can = typeof can === 'function' ? can : function () { return true; };
                const _act = typeof active !== 'undefined' ? active : '';
@@ -37,28 +41,31 @@
                _groups.forEach(function (g) {
                    const items = g[1].filter(function (n) { return _can(n[4]); });
                    if (!items.length) return; %>
-                <div class="sa-nav-group"><%= g[0] %></div>
+                <div class="sa-nav-group"><span class="sa-label"><%= g[0] %></span></div>
                 <% items.forEach(function (n) { const on = _act === n[0] || n[5].indexOf(_act) !== -1; %>
-                    <a href="<%= n[1] %>" class="<%= on ? 'is-active' : '' %>" <%- on ? 'aria-current="page"' : '' %>><i class="bi <%= n[2] %>"></i><span><%= n[3] %></span></a>
+                    <a href="<%= n[1] %>" class="<%= on ? 'is-active' : '' %>" title="<%= n[3] %>" <%- on ? 'aria-current="page"' : '' %>><i class="bi <%= n[2] %>" aria-hidden="true"></i><span class="sa-label"><%= n[3] %></span></a>
                 <% }) %>
             <% }) %>
         </nav>
         <div class="sa-side-foot">
             <% if (typeof superadmin !== 'undefined' && superadmin) { %>
-                <div style="font-weight:700;color:var(--sp-ink)"><%= superadmin.name %></div>
-                <div class="sp-mono" style="font-size:11.5px;word-break:break-all"><%= superadmin.email %></div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-                    <span class="sp-badge sp-badge-primary"><%= superadmin.roleLabel || 'Super Owner' %></span>
-                    <a href="/superadmin/account" class="sp-badge <%= superadmin.totpEnabled ? 'sp-badge-success' : 'sp-badge-warning' %>" title="Keamanan akun"><i class="bi <%= superadmin.totpEnabled ? 'bi-shield-check' : 'bi-shield-exclamation' %>"></i><%= superadmin.totpEnabled ? '2FA aktif' : 'Aktifkan 2FA' %></a>
-                </div>
+                <div class="sa-foot-id" title="<%= superadmin.name %>"><%= superadmin.name %></div>
             <% } %>
-            <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-                <button type="button" class="sp-icon-btn" data-theme-toggle aria-label="Ganti tema"><i class="bi bi-moon-stars"></i></button>
-                <form method="post" action="/superadmin/logout"><button type="submit" class="sp-btn sp-btn-secondary sp-btn-sm">Keluar</button></form>
-            </div>
+            <form method="post" action="/superadmin/logout" class="sa-foot-logout"><button type="submit" class="sp-btn sp-btn-sm sa-logout" title="Keluar"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="sa-label">Keluar</span></button></form>
         </div>
     </aside>
+    <div class="sa-backdrop" data-sa-drawer-close aria-hidden="true"></div>
     <main class="sa-main" id="konten">
+        <header class="sa-topbar">
+            <button type="button" class="sp-icon-btn sa-menu-fab" data-menu-toggle aria-controls="sa-side" aria-expanded="false" aria-label="Buka menu navigasi"><i class="bi bi-list" aria-hidden="true"></i></button>
+            <div class="sa-topbar-title"><span class="sp-muted">Superadmin</span><i class="bi bi-chevron-right" aria-hidden="true"></i><b><%= typeof title !== 'undefined' ? title : 'Ringkasan' %></b></div>
+            <div class="sa-topbar-actions">
+                <button type="button" class="sp-icon-btn" data-theme-toggle aria-label="Ganti tema" title="Ganti tema"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+                <% if (typeof superadmin !== 'undefined' && superadmin) { const _ini = String(superadmin.name || superadmin.email || '?').trim().charAt(0).toUpperCase(); %>
+                    <a href="/superadmin/account" class="sa-avatar<%= superadmin.totpEnabled ? '' : ' is-warn' %>" title="<%= superadmin.totpEnabled ? 'Akun & keamanan' : 'Akun & keamanan — 2FA belum aktif' %>" aria-label="<%= superadmin.totpEnabled ? 'Akun dan keamanan' : 'Akun dan keamanan, 2FA belum aktif' %>"><%= _ini %></a>
+                <% } %>
+            </div>
+        </header>
         <% if (typeof flash !== 'undefined' && flash) { const _ft = ['danger', 'warning', 'info'].includes(flash.type) ? flash.type : 'success'; %>
             <div class="sp-alert sp-alert-<%= _ft %>" role="<%= _ft === 'danger' ? 'alert' : 'status' %>" style="margin-bottom:16px">
                 <i class="bi <%= _ft === 'danger' ? 'bi-exclamation-circle' : _ft === 'warning' ? 'bi-exclamation-triangle' : 'bi-check-circle' %>"></i>

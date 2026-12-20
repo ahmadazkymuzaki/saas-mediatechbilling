@@ -1,189 +1,321 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
-    <%- include('partials/head', { title: 'Software Billing & NOC untuk ISP Indonesia', description: null }) %>
+    <%- include('partials/head-public', { title: 'Platform ERP & NOC Multi-ISP', description: null }) %>
 </head>
-<body>
-    <a href="#konten" class="sp-visually-hidden">Lewati ke konten</a>
-    <%- include('partials/nav') %>
+<% const _brand = typeof brand !== 'undefined' && brand ? brand : { name: 'MediaTech Billing' }; %>
+<body class="px-body">
+    <a href="#konten" class="px-visually-hidden px-skip">Lewati ke konten</a>
+    <%- include('partials/nav', { page: 'landing', brand: _brand }) %>
 
     <main id="konten">
-        <section class="sp-hero">
-            <div class="sp-container sp-hero-grid">
+        <!-- ===== Hero ===== -->
+        <section class="px-hero px-scene" id="beranda" data-parallax-scene>
+            <div class="px-ambient" aria-hidden="true"></div>
+            <div class="px-gridlines" aria-hidden="true"></div>
+
+            <div class="px-layer px-prism" data-parallax-speed="-0.18" aria-hidden="true">
+                <svg viewBox="0 0 360 360" fill="none">
+                    <defs>
+                        <linearGradient id="pxPrismA" x1="60" y1="40" x2="300" y2="320" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#11C8F0"/><stop offset=".55" stop-color="#2563EB"/><stop offset="1" stop-color="#1A1642"/>
+                        </linearGradient>
+                        <linearGradient id="pxPrismB" x1="180" y1="30" x2="330" y2="300" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#8CE9D6" stop-opacity=".9"/><stop offset="1" stop-color="#2563EB" stop-opacity=".15"/>
+                        </linearGradient>
+                    </defs>
+                    <polygon points="180,28 334,300 26,300" fill="url(#pxPrismA)" opacity=".92"/>
+                    <polygon points="180,28 334,300 214,300" fill="url(#pxPrismB)" opacity=".7"/>
+                    <polygon points="180,28 334,300 26,300" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
+                    <line x1="180" y1="28" x2="214" y2="300" stroke="rgba(255,255,255,.35)"/>
+                </svg>
+            </div>
+            <div class="px-layer px-orb" data-parallax-speed="-0.32" aria-hidden="true"></div>
+            <div class="px-layer px-sphere" data-parallax-speed="0.15" aria-hidden="true">
+                <svg viewBox="0 0 420 420" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1">
+                    <circle cx="210" cy="210" r="200"/>
+                    <ellipse cx="210" cy="210" rx="200" ry="70"/><ellipse cx="210" cy="210" rx="200" ry="140"/>
+                    <ellipse cx="210" cy="210" rx="70" ry="200"/><ellipse cx="210" cy="210" rx="140" ry="200"/>
+                    <line x1="10" y1="210" x2="410" y2="210"/><line x1="210" y1="10" x2="210" y2="410"/>
+                </svg>
+            </div>
+
+            <div class="px-container">
+                <div class="px-hero-copy">
+                    <span class="px-badge"><b>SAAS</b> Platform ERP &amp; NOC Multi-ISP Berbasis PostgreSQL</span>
+                    <h1>Satu kendali dari <em>NOC JARINGAN</em> hingga <strong>BILLING OTOMATIS</strong></h1>
+                    <p class="px-hero-sub">Tagihan, isolir PPPoE, OLT, MikroTik, dan WhatsApp bot dalam satu workspace.</p>
+                    <p class="px-hero-desc">Pantau redaman ONU HiOSO, ZTE C300, dan HSGQ, trafik SNMP 64-bit MikroTik, serta pembayaran Tripay, Midtrans, dan Xendit — tanpa menggabungkan lima aplikasi berbeda.</p>
+                    <div class="px-hero-cta">
+                        <a href="/register" class="px-btn px-btn-primary px-btn-lg">Mulai Trial 14 Hari <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        <a href="#harga" class="px-btn px-btn-ghost px-btn-lg">Lihat Paket &amp; Kuota</a>
+                    </div>
+                </div>
+
+                <dl class="px-kpis">
+                    <div class="px-kpi"><dt class="px-visually-hidden">Interval sampler</dt><dd style="margin:0"><b>60 dtk</b><span>Sampler SNMP router &amp; AP</span></dd></div>
+                    <div class="px-kpi"><dt class="px-visually-hidden">Vendor OLT</dt><dd style="margin:0"><b>3 Vendor</b><span>OLT HiOSO · ZTE · HSGQ</span></dd></div>
+                    <div class="px-kpi"><dt class="px-visually-hidden">Isolasi data</dt><dd style="margin:0"><b>RLS</b><span>Isolasi data per workspace</span></dd></div>
+                    <div class="px-kpi"><dt class="px-visually-hidden">Portal</dt><dd style="margin:0"><b>7 Portal</b><span>Admin, NOC, teknisi s/d pelanggan</span></dd></div>
+                </dl>
+
+                <hr class="px-dotted">
+                <p class="px-stack-label">Terintegrasi dengan perangkat &amp; layanan yang sudah Anda pakai</p>
+                <div class="px-stack" aria-label="Perangkat dan layanan yang didukung">
+                    <span>MikroTik RouterOS</span><span>HiOSO EPON</span><span>ZTE C300</span><span>HSGQ GPON</span>
+                    <span>Ubiquiti airOS</span><span>GenieACS TR-069</span><span>WireGuard</span><span>PostgreSQL</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 4 Pilar ===== -->
+        <section class="px-section" id="modul" aria-labelledby="modul-title">
+            <div class="px-container">
+                <div class="px-head">
+                    <span class="px-kicker">Modul inti</span>
+                    <h2 id="modul-title">Empat pilar operasional ISP, satu basis data</h2>
+                    <p>Setiap modul saling terhubung: pelanggan yang menunggak diisolir di MikroTik, ONU-nya terpantau di NOC, dan lokasinya terlihat di peta ODP.</p>
+                </div>
+                <div class="px-pillars">
+                    <article class="px-pillar is-billing">
+                        <svg class="px-watermark" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M28 12h64v96l-11-8-11 8-10-8-10 8-11-8-11 8z"/><path d="M44 40h32M44 58h32M44 76h18"/></svg>
+                        <span class="px-pill-tag">Modul inti</span>
+                        <h3>Billing &amp; Payment</h3>
+                        <p>Invoice terbit otomatis tiap periode dan lunas tercatat tanpa input manual.</p>
+                        <ul>
+                            <li>Isolir &amp; buka isolir PPPoE otomatis</li>
+                            <li>QRIS, VA &amp; e-wallet via Tripay, Midtrans, Xendit</li>
+                            <li>Pengingat jatuh tempo lewat WhatsApp</li>
+                            <li>Portal kolektor, kasir &amp; agen voucher</li>
+                        </ul>
+                        <a href="/register" class="px-btn px-btn-black">Coba modul billing <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    </article>
+                    <article class="px-pillar is-olt">
+                        <svg class="px-watermark" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" aria-hidden="true"><circle cx="60" cy="20" r="9"/><path d="M60 29v22M60 51L24 78M60 51v27M60 51l36 27"/><circle cx="24" cy="90" r="9"/><circle cx="60" cy="90" r="9"/><circle cx="96" cy="90" r="9"/></svg>
+                        <span class="px-pill-tag">Modul inti</span>
+                        <h3>OLT &amp; PON NOC</h3>
+                        <p>Pantau ONU multi-vendor lewat SNMP/Telnet sebelum pelanggan komplain.</p>
+                        <ul>
+                            <li>HiOSO EPON, ZTE C300, HSGQ GPON</li>
+                            <li>Redaman RX ONU &amp; status per port PON</li>
+                            <li>Bedakan LOS (kabel putus) vs power down</li>
+                            <li>SFP DDM: tegangan, suhu, bias laser</li>
+                        </ul>
+                        <a href="#bento" class="px-btn px-btn-black">Lihat NOC OLT <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    </article>
+                    <article class="px-pillar is-mikrotik">
+                        <svg class="px-watermark" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="62" width="96" height="34" rx="8"/><path d="M30 79h.01M46 79h.01M84 79h12M40 62l-8-26M80 62l8-26M44 36a22 22 0 0 1 32 0"/></svg>
+                        <span class="px-pill-tag">Modul inti</span>
+                        <h3>MikroTik SNMP &amp; WireGuard</h3>
+                        <p>RouterOS API untuk PPPoE, Hotspot, dan IP statis dengan grafik trafik real.</p>
+                        <ul>
+                            <li>Counter SNMP 64-bit per interface</li>
+                            <li>Deteksi failover &amp; puncak trafik</li>
+                            <li>Auto WireGuard hub tanpa IP publik</li>
+                            <li>Sinyal &amp; CCQ radio PTP / AP</li>
+                        </ul>
+                        <a href="#arsitektur" class="px-btn px-btn-black">Lihat arsitektur <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    </article>
+                    <article class="px-pillar is-gis">
+                        <svg class="px-watermark" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 108s32-30 32-58a32 32 0 0 0-64 0c0 28 32 58 32 58z"/><circle cx="60" cy="50" r="11"/></svg>
+                        <span class="px-pill-tag">Modul inti</span>
+                        <h3>GIS / ACS / WA Bot</h3>
+                        <p>Infrastruktur lapangan dan layanan pelanggan dalam satu peta.</p>
+                        <ul>
+                            <li>Peta ODC, ODP, closure &amp; fiber trace</li>
+                            <li>GenieACS TR-069: SSID &amp; reboot ONT</li>
+                            <li>WhatsApp bot per workspace (Baileys)</li>
+                            <li>Notifikasi push FCM untuk teknisi</li>
+                        </ul>
+                        <a href="#bento" class="px-btn px-btn-black">Lihat modul lapangan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Bento mockup ===== -->
+        <section class="px-section px-section-alt" id="bento" data-spy-for="modul" aria-labelledby="bento-title">
+            <div class="px-container">
+                <div class="px-head">
+                    <span class="px-kicker">Tampilan modul</span>
+                    <h2 id="bento-title">MODUL OPERASIONAL NYATA</h2>
+                    <p>Cuplikan layar kerja harian NOC dan tim billing. Angka di bawah adalah data contoh.</p>
+                </div>
+                <div class="px-bento">
+                    <article class="px-tile is-xl">
+                        <div class="px-tile-head"><h3>Kesehatan PON — OLT-PUSAT</h3><span class="px-tag is-warn"><i></i>2 alarm aktif</span></div>
+                        <p>HiOSO EPON · polling SNMP · port 0/1–0/8</p>
+                        <div class="px-screen">
+                            <div class="px-metrics">
+                                <div class="px-metric"><small>SFP DDM</small><b>3.26 V</b></div>
+                                <div class="px-metric"><small>Suhu modul</small><b>51.8 °C</b></div>
+                                <div class="px-metric"><small>RX rata-rata</small><b>-18.4 dBm</b></div>
+                            </div>
+                            <div class="px-row" style="margin-top:8px"><span>PON 0/3 · ONU 0/3:07</span><span class="px-tag is-bad"><i></i>LOS · kabel putus</span></div>
+                            <div class="px-row"><span>PON 0/5 · ONU 0/5:12</span><span class="px-tag is-warn"><i></i>Power down · listrik padam</span></div>
+                            <div class="px-row"><span>PON 0/1 · 58 ONU online</span><span class="px-tag is-ok"><i></i>Normal</span></div>
+                        </div>
+                    </article>
+                    <article class="px-tile">
+                        <div class="px-tile-head"><h3>MikroTik SNMP</h3><span class="px-tag is-ok"><i></i>Online</span></div>
+                        <p>CCR-CORE · ether1-METRO</p>
+                        <div class="px-screen">
+                            <div class="px-row"><span>Metro</span><b>662.4 Mbps</b></div>
+                            <svg class="px-spark" viewBox="0 0 240 86" preserveAspectRatio="none" aria-hidden="true">
+                                <defs><linearGradient id="pxSpark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12C2E9" stop-opacity=".35"/><stop offset="1" stop-color="#12C2E9" stop-opacity="0"/></linearGradient></defs>
+                                <path d="M0 70 L20 64 L40 66 L60 52 L80 56 L100 40 L120 44 L140 30 L160 36 L180 18 L200 26 L220 14 L240 20 L240 86 L0 86Z" fill="url(#pxSpark)"/>
+                                <path d="M0 70 L20 64 L40 66 L60 52 L80 56 L100 40 L120 44 L140 30 L160 36 L180 18 L200 26 L220 14 L240 20" stroke="#12C2E9" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+                            </svg>
+                            <div class="px-row"><span>Puncak 20:41</span><b>812.6 Mbps</b></div>
+                            <div class="px-row"><span>Failover ISP-2</span><span class="px-tag"><i></i>Standby</span></div>
+                        </div>
+                    </article>
+                    <article class="px-tile is-wide">
+                        <div class="px-tile-head"><h3>Auto WireGuard Hub</h3><span class="px-tag is-ok"><i></i>Handshake 14 dtk</span></div>
+                        <p>Router cabang tanpa IP publik tetap terjangkau API &amp; SNMP.</p>
+                        <div class="px-screen">
+                            <div class="px-qr-wrap">
+                                <div class="px-qr" role="img" aria-label="Ilustrasi kode QR konfigurasi peer"></div>
+                                <div style="flex:1;min-width:0">
+                                    <div class="px-row"><span>Peer</span><b>RB-CABANG-02</b></div>
+                                    <div class="px-row"><span>Alamat</span><b>10.66.0.12/32</b></div>
+                                    <div class="px-row"><span>Endpoint</span><b>hub:51820</b></div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="px-tile is-wide">
+                        <div class="px-tile-head"><h3>Radio PTP / AP</h3><span class="px-tag is-ok"><i></i>Link stabil</span></div>
+                        <p>Ubiquiti &amp; MikroTik wireless via SNMP.</p>
+                        <div class="px-screen">
+                            <div class="px-metrics">
+                                <div class="px-metric"><small>Sinyal</small><b>-68 dBm</b></div>
+                                <div class="px-metric"><small>CCQ</small><b>98%</b></div>
+                                <div class="px-metric"><small>Klien</small><b>23</b></div>
+                            </div>
+                            <div class="px-row" style="margin-top:8px"><span>PTP-TOWER-B → POP-DESA</span><b>5.8 GHz</b></div>
+                            <div class="px-meter" aria-hidden="true"><span style="transform:scaleX(.98)"></span></div>
+                        </div>
+                    </article>
+                    <article class="px-tile is-full">
+                        <div class="px-tile-head"><h3>Auto-billing, isolir &amp; multi-gateway</h3><span class="px-tag"><i></i>Isolir terjadwal 00:05</span></div>
+                        <p>Tagihan terbit, pembayaran masuk lewat gateway, isolir dibuka otomatis setelah lunas.</p>
+                        <div class="px-screen">
+                            <div class="px-row"><span>INV-2412-0931 · Paket 20 Mbps</span><span class="px-tag is-ok"><i></i>Lunas · QRIS Tripay</span></div>
+                            <div class="px-row"><span>INV-2412-0932 · Paket 50 Mbps</span><span class="px-tag is-ok"><i></i>Lunas · VA Midtrans</span></div>
+                            <div class="px-row"><span>INV-2412-0933 · Paket 10 Mbps</span><span class="px-tag is-warn"><i></i>Jatuh tempo 3 hari</span></div>
+                            <div class="px-row"><span>PPPoE pel-0418 · profil ISOLIR</span><span class="px-tag is-bad"><i></i>Diisolir otomatis</span></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Arsitektur ===== -->
+        <section class="px-section" id="arsitektur" aria-labelledby="arsitektur-title">
+            <div class="px-container px-arch">
+                <div class="px-arch-card">
+                    <div class="px-layer px-orb" aria-hidden="true" style="z-index:-1"></div>
+                    <span class="px-kicker">Arsitektur</span>
+                    <h3 style="margin-top:14px">Satu platform, banyak ISP, data tidak bercampur.</h3>
+                    <p>Setiap request berjalan dalam konteks workspace; PostgreSQL Row-Level Security menolak baris milik ISP lain.</p>
+                    <div class="px-flow" aria-hidden="true">
+                        <div><b>ispanda.<%= baseDomain %></b><span>→ tenant</span></div>
+                        <div><b>RLS · app.current_tenant_id</b><span>→ isolasi</span></div>
+                        <div><b>Worker SNMP · cron billing</b><span>→ per workspace</span></div>
+                        <div><b>WA · file · kunci terenkripsi</b><span>→ terpisah</span></div>
+                    </div>
+                </div>
                 <div>
-                    <span class="sp-eyebrow"><i class="bi bi-lightning-charge-fill"></i> Untuk ISP & RT-RW Net Indonesia</span>
-                    <h1>Billing otomatis, jaringan terpantau, <span class="sp-grad">pelanggan tetap puas.</span></h1>
-                    <p class="sp-lead">Satu workspace untuk tagihan & payment gateway, isolir otomatis MikroTik, NOC OLT multi-vendor, peta GIS fiber, dan WhatsApp bot — siap dipakai dalam hitungan menit.</p>
-                    <div class="sp-hero-cta">
-                        <a href="/register" class="sp-btn sp-btn-primary sp-btn-lg">Coba Gratis 14 Hari <i class="bi bi-arrow-right"></i></a>
-                        <a href="/pricing" class="sp-btn sp-btn-secondary sp-btn-lg">Lihat Harga</a>
+                    <div class="px-head" style="margin-bottom:12px">
+                        <span class="px-kicker">Di balik layar</span>
+                        <h2 id="arsitektur-title">Dibangun untuk jaringan ISP Indonesia</h2>
                     </div>
-                    <div class="sp-trust">
-                        <span><i class="bi bi-shield-check"></i> Data tiap ISP terisolasi</span>
-                        <span><i class="bi bi-credit-card-2-front"></i> Tanpa kartu kredit</span>
-                        <span><i class="bi bi-translate"></i> Bahasa Indonesia</span>
-                    </div>
-                </div>
-
-                <div class="sp-preview" data-tabs aria-label="Contoh tampilan dashboard">
-                    <div class="sp-preview-bar" aria-hidden="true">
-                        <span class="sp-dot"></span><span class="sp-dot"></span><span class="sp-dot"></span>
-                        <span class="sp-preview-url">ispanda.<%= baseDomain || 'mediatech.id' %>/admin</span>
-                        <span class="sp-badge sp-badge-neutral" style="margin-left:auto">Contoh tampilan</span>
-                    </div>
-                    <div class="sp-tabs" role="tablist" aria-label="Modul">
-                        <button class="sp-tab" role="tab" id="tab-billing" aria-controls="panel-billing" aria-selected="true">Billing</button>
-                        <button class="sp-tab" role="tab" id="tab-olt" aria-controls="panel-olt" aria-selected="false" tabindex="-1">NOC OLT</button>
-                        <button class="sp-tab" role="tab" id="tab-mikrotik" aria-controls="panel-mikrotik" aria-selected="false" tabindex="-1">MikroTik</button>
-                        <button class="sp-tab" role="tab" id="tab-gis" aria-controls="panel-gis" aria-selected="false" tabindex="-1">GIS Fiber</button>
-                    </div>
-                    <div class="sp-panel" role="tabpanel" id="panel-billing" aria-labelledby="tab-billing">
-                        <div class="sp-mini-kpis">
-                            <div class="sp-mini-kpi"><small>Tagihan terbit</small><b>1.284</b></div>
-                            <div class="sp-mini-kpi"><small>Sudah lunas</small><b>91%</b></div>
-                            <div class="sp-mini-kpi"><small>Pendapatan</small><b>Rp214jt</b></div>
-                        </div>
-                        <div class="sp-bars" aria-hidden="true">
-                            <span style="height:42%"></span><span style="height:55%"></span><span style="height:48%"></span><span style="height:63%"></span>
-                            <span style="height:58%"></span><span style="height:71%"></span><span style="height:69%"></span><span style="height:82%"></span>
-                            <span style="height:78%"></span><span style="height:88%"></span><span style="height:84%"></span><span style="height:96%"></span>
-                        </div>
-                        <div class="sp-mini-row"><span>INV-2412-0931 · Paket 20 Mbps</span><span class="sp-badge sp-badge-success">Lunas via QRIS</span></div>
-                        <div class="sp-mini-row"><span>INV-2412-0932 · Paket 50 Mbps</span><span class="sp-badge sp-badge-warning">Jatuh tempo 3 hari</span></div>
-                    </div>
-                    <div class="sp-panel" role="tabpanel" id="panel-olt" aria-labelledby="tab-olt" hidden>
-                        <div class="sp-mini-kpis">
-                            <div class="sp-mini-kpi"><small>ONU online</small><b>2.416</b></div>
-                            <div class="sp-mini-kpi"><small>LOS / Dying gasp</small><b>7</b></div>
-                            <div class="sp-mini-kpi"><small>Rx rata-rata</small><b>-21.4</b></div>
-                        </div>
-                        <div class="sp-mini-row"><span>OLT-PUSAT · HiOSO EPON · PON 0/3</span><span class="sp-badge sp-badge-danger">LOS — FO cut</span></div>
-                        <div class="sp-mini-row"><span>OLT-TIMUR · ZTE C320 · PON 1/2/4</span><span class="sp-badge sp-badge-warning">Rx -27.8 dBm</span></div>
-                        <div class="sp-mini-row"><span>OLT-BARAT · HSGQ GPON</span><span class="sp-badge sp-badge-success">Normal</span></div>
-                    </div>
-                    <div class="sp-panel" role="tabpanel" id="panel-mikrotik" aria-labelledby="tab-mikrotik" hidden>
-                        <div class="sp-mini-kpis">
-                            <div class="sp-mini-kpi"><small>PPPoE aktif</small><b>1.903</b></div>
-                            <div class="sp-mini-kpi"><small>CPU router</small><b>23%</b></div>
-                            <div class="sp-mini-kpi"><small>Upstream</small><b>3.2G</b></div>
-                        </div>
-                        <div class="sp-mini-row"><span>CCR-CORE · WireGuard hub</span><span class="sp-badge sp-badge-success">Terhubung</span></div>
-                        <div class="sp-mini-row"><span>Isolir otomatis 17 pelanggan</span><span class="sp-badge sp-badge-info">Terjadwal 00:05</span></div>
-                        <div class="sp-mini-row"><span>RB-CABANG-02 · SNMP</span><span class="sp-badge sp-badge-success">Online</span></div>
-                    </div>
-                    <div class="sp-panel" role="tabpanel" id="panel-gis" aria-labelledby="tab-gis" hidden>
-                        <div class="sp-map" aria-hidden="true">
-                            <i style="left:18%;top:30%;background:#4f46e5"></i><i style="left:42%;top:55%;background:#0ea5e9"></i>
-                            <i style="left:63%;top:28%;background:#059669"></i><i style="left:78%;top:66%;background:#e11d48"></i>
-                            <i style="left:30%;top:74%;background:#d97706"></i>
-                        </div>
-                        <div class="sp-mini-row"><span>ODP-07 · 14/16 port terpakai</span><span class="sp-badge sp-badge-warning">Hampir penuh</span></div>
-                    </div>
+                    <ol class="px-arch-list">
+                        <li><span class="px-n">01</span><div><h3>Multi-Vendor OLT Engine</h3><p>Adapter per vendor untuk membaca ONU, redaman, dan alarm PON.</p><div class="px-chips"><span class="px-chip">HiOSO</span><span class="px-chip">ZTE C300</span><span class="px-chip">HSGQ</span><span class="px-chip">SFP DDM</span></div></div></li>
+                        <li><span class="px-n">02</span><div><h3>RouterOS &amp; Tunnel Automation</h3><p>PPPoE, Hotspot, IP statis, dan isolir lewat API; tunnel otomatis untuk router di balik NAT.</p><div class="px-chips"><span class="px-chip">RouterOS API</span><span class="px-chip">SNMP 64-bit</span><span class="px-chip">Auto WireGuard</span></div></div></li>
+                        <li><span class="px-n">03</span><div><h3>Wireless &amp; TR-069 ACS</h3><p>Monitoring radio PTP/AP dan manajemen ONT/CPE jarak jauh.</p><div class="px-chips"><span class="px-chip">airOS</span><span class="px-chip">CCQ</span><span class="px-chip">GenieACS</span></div></div></li>
+                        <li><span class="px-n">04</span><div><h3>Financial &amp; Payment Rail</h3><p>Invoice, pembayaran gateway, kolektor lapangan, dan rekonsiliasi kas.</p><div class="px-chips"><span class="px-chip">Tripay</span><span class="px-chip">Midtrans</span><span class="px-chip">Xendit</span><span class="px-chip">QRIS</span></div></div></li>
+                        <li><span class="px-n">05</span><div><h3>Multi-Tenant Security &amp; Storage</h3><p>Isolasi data, file, dan sesi WhatsApp per workspace dengan kunci terenkripsi AES-256-GCM.</p><div class="px-chips"><span class="px-chip">RLS PostgreSQL</span><span class="px-chip">2FA admin</span><span class="px-chip">Audit log</span></div></div></li>
+                    </ol>
                 </div>
             </div>
         </section>
 
-        <section class="sp-section sp-section-alt" id="fitur">
-            <div class="sp-container">
-                <div class="sp-section-head">
-                    <h2>Semua yang dibutuhkan ISP, dalam satu tempat</h2>
-                    <p>Dari tagihan bulanan sampai kabel fiber di lapangan — tanpa menggabungkan lima aplikasi berbeda.</p>
-                </div>
-                <div class="sp-bento">
-                    <div class="sp-bento-item is-wide">
-                        <span class="sp-feature-icon"><i class="bi bi-receipt"></i></span>
-                        <h3>Auto-billing & payment gateway</h3>
-                        <p>Tagihan terbit otomatis tiap bulan, pengingat jatuh tempo, pembayaran QRIS/VA/e-wallet, dan pelunasan tercatat tanpa input manual.</p>
-                        <div class="sp-chips"><span class="sp-chip">Midtrans</span><span class="sp-chip">Xendit</span><span class="sp-chip">Tripay</span><span class="sp-chip">Kolektor & kasir</span></div>
-                    </div>
-                    <div class="sp-bento-item is-wide" id="noc">
-                        <span class="sp-feature-icon"><i class="bi bi-hdd-network"></i></span>
-                        <h3>NOC OLT multi-vendor</h3>
-                        <p>Pantau ONU, redaman, LOS vs dying gasp, dan trafik PON langsung lewat SNMP/Telnet — alarm masuk sebelum pelanggan komplain.</p>
-                        <div class="sp-chips"><span class="sp-chip">HiOSO</span><span class="sp-chip">ZTE</span><span class="sp-chip">HSGQ</span><span class="sp-chip">GenieACS / TR-069</span></div>
-                    </div>
-                    <div class="sp-bento-item">
-                        <span class="sp-feature-icon"><i class="bi bi-router"></i></span>
-                        <h3>MikroTik & Auto WireGuard</h3>
-                        <p>PPPoE, hotspot, isolir otomatis, monitoring SNMP, dan tunnel WireGuard ke router cabang tanpa IP publik.</p>
-                    </div>
-                    <div class="sp-bento-item">
-                        <span class="sp-feature-icon"><i class="bi bi-broadcast-pin"></i></span>
-                        <h3>Monitoring radio</h3>
-                        <p>Sinyal, CCQ, dan trafik access point UBNT & MikroTik wireless dengan riwayat puncak.</p>
-                    </div>
-                    <div class="sp-bento-item">
-                        <span class="sp-feature-icon"><i class="bi bi-map"></i></span>
-                        <h3>Peta GIS & fiber trace</h3>
-                        <p>ODC, ODP, tiang, dan jalur kabel di peta; telusuri gangguan sampai ke pelanggan terdampak.</p>
-                    </div>
-                    <div class="sp-bento-item is-wide">
-                        <span class="sp-feature-icon"><i class="bi bi-whatsapp"></i></span>
-                        <h3>WhatsApp AI & 7 portal operasional</h3>
-                        <p>Bot WhatsApp untuk cek tagihan & lapor gangguan, plus portal khusus admin, NOC, teknisi, kolektor, kasir, agen, dan pelanggan.</p>
-                    </div>
-                    <div class="sp-bento-item is-wide">
-                        <span class="sp-feature-icon"><i class="bi bi-shield-lock"></i></span>
-                        <h3>Aman & terisolasi per ISP</h3>
-                        <p>Setiap workspace punya data, pengaturan, file, sesi WhatsApp, dan kunci terenkripsi sendiri — dijaga di level aplikasi dan database (Row-Level Security).</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="sp-section" id="cara-kerja">
-            <div class="sp-container">
-                <div class="sp-section-head">
-                    <h2>Mulai dalam tiga langkah</h2>
-                    <p>Tidak perlu instal server sendiri.</p>
-                </div>
-                <div class="sp-steps">
-                    <div class="sp-step"><h3>Daftar dalam 1 menit</h3><p>Pilih subdomain workspace Anda, misalnya <span class="sp-mono">ispanda.<%= baseDomain || 'mediatech.id' %></span>. Uji coba langsung aktif.</p></div>
-                    <div class="sp-step"><h3>Hubungkan MikroTik & OLT</h3><p>Tambahkan router lewat API atau Auto-WireGuard, lalu daftarkan OLT untuk pemantauan SNMP.</p></div>
-                    <div class="sp-step"><h3>Billing berjalan otomatis</h3><p>Buat paket internet, impor pelanggan, aktifkan payment gateway — tagihan & isolir berjalan sendiri.</p></div>
-                </div>
-            </div>
-        </section>
-
-        <section class="sp-section sp-section-alt" id="harga">
-            <div class="sp-container">
-                <div class="sp-section-head">
-                    <h2>Harga sederhana sesuai skala ISP</h2>
-                    <p>Semua paket termasuk billing otomatis, portal pelanggan, dan pembaruan fitur.</p>
-                    <div class="sp-cycle" role="group" aria-label="Siklus tagihan">
+        <!-- ===== Harga ===== -->
+        <section class="px-section px-section-alt" id="harga" aria-labelledby="harga-title">
+            <div class="px-container">
+                <div class="px-head is-center">
+                    <span class="px-kicker">Harga</span>
+                    <h2 id="harga-title">Paket sesuai jumlah pelanggan &amp; perangkat</h2>
+                    <p>Semua paket dimulai dengan trial gratis. Naik atau turun paket kapan saja dari menu Langganan.</p>
+                    <div class="px-cycle" role="group" aria-label="Siklus tagihan">
                         <button type="button" data-cycle-btn="monthly" aria-pressed="true">Bulanan</button>
-                        <button type="button" data-cycle-btn="yearly" aria-pressed="false">Tahunan <span class="sp-save">Hemat 20%</span></button>
+                        <button type="button" data-cycle-btn="yearly" aria-pressed="false">Tahunan <span class="px-save">Hemat 20%</span></button>
                     </div>
                 </div>
                 <%- include('partials/plan-cards', { plans, featureLabels }) %>
-                <p class="sp-muted" style="text-align:center;margin-top:20px"><a href="/pricing">Bandingkan semua fitur &rarr;</a></p>
+                <p class="px-more"><a href="/pricing">Bandingkan semua fitur &amp; kuota &rarr;</a></p>
             </div>
         </section>
 
-        <section class="sp-section" id="faq">
-            <div class="sp-container">
-                <div class="sp-section-head"><h2>Pertanyaan yang sering diajukan</h2></div>
-                <div class="sp-faq">
+        <!-- ===== FAQ ===== -->
+        <section class="px-section" id="faq" aria-labelledby="faq-title">
+            <div class="px-container">
+                <div class="px-head is-center"><span class="px-kicker">FAQ</span><h2 id="faq-title">Pertanyaan yang sering diajukan</h2></div>
+                <div class="px-faq">
                     <details><summary>Apakah data ISP saya terpisah dari ISP lain?</summary><p>Ya. Setiap baris data diberi penanda workspace dan dijaga oleh Row-Level Security PostgreSQL serta pemeriksaan di aplikasi. File upload, sesi WhatsApp, dan pengaturan juga disimpan terpisah per workspace.</p></details>
-                    <details><summary>Bagaimana router MikroTik tanpa IP publik terhubung?</summary><p>Gunakan fitur Auto-WireGuard: sistem membuat tunnel dari router cabang ke hub sehingga API dan monitoring tetap berjalan tanpa IP publik.</p></details>
-                    <details><summary>Apa yang terjadi setelah masa uji coba berakhir?</summary><p>Data Anda tetap aman. Portal operasional dihentikan sementara sampai Anda memilih paket dan menyelesaikan pembayaran di menu Langganan.</p></details>
-                    <details><summary>Bisakah memakai domain sendiri?</summary><p>Bisa pada paket Enterprise: arahkan CNAME domain Anda ke subdomain workspace, lalu verifikasi dari menu Langganan.</p></details>
-                    <details><summary>Bisakah berpindah paket?</summary><p>Bisa kapan saja dari menu Langganan & Kuota. Kuota baru berlaku setelah pembayaran terkonfirmasi.</p></details>
+                    <details><summary>Bagaimana router MikroTik tanpa IP publik terhubung?</summary><p>Gunakan fitur Auto WireGuard: sistem membuat tunnel dari router cabang ke hub sehingga API dan monitoring SNMP tetap berjalan tanpa IP publik.</p></details>
+                    <details><summary>OLT apa saja yang didukung?</summary><p>HiOSO EPON, ZTE C300, dan HSGQ GPON lewat SNMP/Telnet: status ONU, redaman, LOS vs power down, serta SFP DDM.</p></details>
+                    <details><summary>Apa yang terjadi setelah masa trial berakhir?</summary><p>Data Anda tetap aman. Portal operasional dihentikan sementara sampai Anda memilih paket dan menyelesaikan pembayaran di menu Langganan.</p></details>
+                    <details><summary>Bisakah memakai domain sendiri?</summary><p>Bisa pada paket yang menyertakan fitur domain sendiri: arahkan CNAME domain Anda ke subdomain workspace, lalu verifikasi dari menu Langganan.</p></details>
                 </div>
             </div>
         </section>
 
-        <section class="sp-section" style="padding-top:0">
-            <div class="sp-container">
-                <div class="sp-cta-band">
-                    <h2>Siap merapikan operasional ISP Anda?</h2>
-                    <p>Uji coba 14 hari tanpa kartu kredit. Workspace aktif dalam satu menit.</p>
-                    <a href="/register" class="sp-btn sp-btn-primary sp-btn-lg">Buat Workspace Gratis</a>
+        <!-- ===== Onboarding dua warna ===== -->
+        <section class="px-section" style="padding-top:0" aria-labelledby="mulai-title">
+            <div class="px-container">
+                <div class="px-duo">
+                    <div class="px-duo-left">
+                        <span class="px-duo-pill">Onboarding</span>
+                        <h2 id="mulai-title">Siap Migrasi ISP Anda ke Sistem Terpusat?</h2>
+                        <p>Buat workspace dalam satu menit, hubungkan MikroTik &amp; OLT, lalu impor pelanggan. Butuh bantuan migrasi data? Hubungi tim kami.</p>
+                        <div class="px-duo-contact">
+                            <% if (_brand.wa) { %><a href="https://wa.me/<%= _brand.wa %>" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i>Sales via WhatsApp <%= _brand.phone %></a><% } %>
+                            <% if (_brand.email) { %><a href="mailto:<%= _brand.email %>"><i class="bi bi-envelope" aria-hidden="true"></i><%= _brand.email %></a><% } %>
+                            <% if (!_brand.wa && !_brand.email && _brand.contact) { %><span><i class="bi bi-headset" aria-hidden="true"></i> <%= _brand.contact %></span><% } %>
+                            <a href="/login"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Sudah punya workspace? Masuk</a>
+                        </div>
+                        <svg class="px-duo-rings" viewBox="0 0 320 320" fill="none" stroke="#fff" stroke-width="1.5" aria-hidden="true"><circle cx="160" cy="160" r="150"/><circle cx="160" cy="160" r="110"/><circle cx="160" cy="160" r="70"/><circle cx="160" cy="160" r="30"/></svg>
+                    </div>
+                    <div class="px-duo-right">
+                        <div class="px-checker">
+                            <h3>Cek nama workspace</h3>
+                            <p>Pastikan subdomain ISP Anda masih tersedia.</p>
+                            <form method="get" action="/register" novalidate>
+                                <div class="px-field">
+                                    <label for="qc-company">Nama ISP</label>
+                                    <input class="px-input" id="qc-company" name="companyName" maxlength="120" autocomplete="organization" placeholder="mis. Sinar Net" data-slug-source>
+                                </div>
+                                <div class="px-field">
+                                    <label for="qc-slug">Subdomain workspace</label>
+                                    <div class="px-input-group">
+                                        <input class="px-input" id="qc-slug" name="slug" minlength="3" maxlength="32" pattern="[a-z0-9-]+" autocomplete="off" spellcheck="false" placeholder="sinarnet" data-slug-input data-base-domain="<%= baseDomain %>" aria-describedby="qc-status qc-preview">
+                                        <span class="px-input-addon">.<%= baseDomain %></span>
+                                    </div>
+                                    <div class="sp-slug-status" id="qc-status" data-slug-status aria-live="polite"></div>
+                                    <div class="px-checker-preview" id="qc-preview">Alamat: <b data-slug-preview>nama-isp.<%= baseDomain %></b></div>
+                                </div>
+                                <button type="submit" class="px-btn px-btn-black px-btn-lg px-btn-block">Buat Workspace Gratis 14 Hari <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <%- include('partials/footer') %>
+    <%- include('partials/footer', { brand: _brand }) %>
 </body>
 </html>

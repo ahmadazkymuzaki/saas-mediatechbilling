@@ -74,6 +74,23 @@ function renderDefaults() {
     return { baseDomain: baseDomain(), error: null, notice: null, values: {}, fieldErrors: {} };
 }
 
+/** Nama platform + kontak penjualan untuk landing/harga (Superadmin → Pengaturan). Tidak pernah melempar. */
+async function publicBrand() {
+    let s = null;
+    try {
+        s = await require('../services/saas/platformSettingsService').getAll();
+    } catch (err) {
+        logger.warn(`[SAAS-PUBLIC] Pengaturan platform tidak terbaca: ${err.message}`);
+    }
+    const contact = String((s && s.support_contact) || '').slice(0, 160);
+    const email = (contact.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) || [])[0] || '';
+    const phone = ((contact.match(/(?:\+?62|0)8[0-9 .-]{7,16}/) || [])[0] || '').trim();
+    let wa = phone.replace(/\D/g, '');
+    if (wa.startsWith('0')) wa = `62${wa.slice(1)}`;
+    const name = String((s && s.branding && s.branding.platform_name) || '').trim() || 'MediaTech Billing';
+    return { name: name.slice(0, 60), contact, email, phone, wa: wa.length >= 10 && wa.length <= 15 ? wa : '' };
+}
+
 // Hanya host platform yang dilayani router ini.
 router.use((req, res, next) => {
     if (!isPostgres() || req.tenant || !req.isPlatformHost) return next('router');
@@ -84,7 +101,8 @@ router.use((req, res, next) => {
 // ===== Landing & harga =====
 router.get('/', async (req, res, next) => {
     try {
-        res.render('platform/portal/landing', { ...renderDefaults(), plans: await listPublicPlans(), featureLabels: FEATURE_LABELS });
+        const [plans, brand] = await Promise.all([listPublicPlans(), publicBrand()]);
+        res.render('platform/portal/landing', { ...renderDefaults(), plans, brand, featureLabels: FEATURE_LABELS });
     } catch (err) {
         next(err);
     }
@@ -92,7 +110,8 @@ router.get('/', async (req, res, next) => {
 
 router.get('/pricing', async (req, res, next) => {
     try {
-        res.render('platform/portal/pricing', { ...renderDefaults(), plans: await listPublicPlans(), featureLabels: FEATURE_LABELS });
+        const [plans, brand] = await Promise.all([listPublicPlans(), publicBrand()]);
+        res.render('platform/portal/pricing', { ...renderDefaults(), plans, brand, featureLabels: FEATURE_LABELS });
     } catch (err) {
         next(err);
     }
@@ -125,6 +144,9 @@ router.get('/register', async (req, res, next) => {
         const values = {};
         if (typeof req.query.plan === 'string') values.planCode = req.query.plan.slice(0, 40);
         if (req.query.cycle === 'yearly') values.billingCycle = 'yearly';
+        // Prefill dari "cek workspace" di landing (divalidasi ulang penuh saat POST)
+        if (typeof req.query.slug === 'string') values.slug = req.query.slug.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+        if (typeof req.query.companyName === 'string') values.companyName = req.query.companyName.trim().slice(0, 120);
         await renderRegister(res, 200, { values });
     } catch (err) {
         next(err);
@@ -202,7 +224,7 @@ const loginLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
     perIdentityMax: 8,
     keyFn: (req) => req.body && req.body.identifier,
-    onLimit: htmlLimit('saas/login'),
+    onLimit: htmlLimit('platform/portal/login'),
 });
 
 async function ssoRedirect(req, res, match) {
@@ -273,7 +295,7 @@ router.post(
         windowMs: 30 * 60 * 1000,
         perIdentityMax: 3,
         keyFn: (req) => req.body && req.body.email,
-        onLimit: htmlLimit('saas/forgot-password', { sent: false }),
+        onLimit: htmlLimit('platform/portal/forgot-password', { sent: false }),
     }),
     async (req, res) => {
         const email = String((req.body && req.body.email) || '').trim().slice(0, 254);

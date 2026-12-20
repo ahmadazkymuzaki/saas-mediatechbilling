@@ -1,37 +1,40 @@
-<footer class="sp-footer">
-    <div class="sp-container">
-        <div class="sp-footer-grid">
+<%# Footer publik platform (tema gelap). Props: brand (opsional) %>
+<% const _b = (typeof brand !== 'undefined' && brand) ? brand : {}; const _fname = _b.name || 'MediaTech Billing'; %>
+<footer class="px-footer">
+    <div class="px-container">
+        <div class="px-footer-grid">
             <div>
-                <a href="/" class="sp-brand" aria-label="MediaTech Billing"><span class="sp-brand-mark" aria-hidden="true">M</span><span>MediaTech Billing</span></a>
-                <p style="margin-top:12px;max-width:340px">Platform billing, NOC, dan otomatisasi operasional untuk ISP & RT-RW Net Indonesia.</p>
+                <a href="/" class="px-brand" aria-label="<%= _fname %> — beranda"><img src="/public/logo-192.png" alt="" width="30" height="30"><%= _fname %></a>
+                <p>Platform billing, NOC, dan otomatisasi operasional multi-ISP untuk ISP &amp; RT-RW Net Indonesia. Data tiap workspace terisolasi di PostgreSQL.</p>
             </div>
             <div>
                 <h4>Produk</h4>
                 <ul>
-                    <li><a href="/#fitur">Fitur</a></li>
-                    <li><a href="/pricing">Harga</a></li>
-                    <li><a href="/#noc">Arsitektur NOC</a></li>
+                    <li><a href="/#modul">Modul NOC &amp; billing</a></li>
+                    <li><a href="/#arsitektur">Arsitektur platform</a></li>
+                    <li><a href="/pricing">Harga &amp; kuota</a></li>
                 </ul>
             </div>
             <div>
-                <h4>Akun</h4>
+                <h4>Workspace</h4>
                 <ul>
-                    <li><a href="/register">Daftar ISP baru</a></li>
+                    <li><a href="/register">Daftar trial 14 hari</a></li>
                     <li><a href="/login">Masuk workspace</a></li>
-                    <li><a href="/forgot-password">Lupa password</a></li>
+                    <li><a href="/forgot-password">Lupa kata sandi</a></li>
                 </ul>
             </div>
             <div>
-                <h4>Bantuan</h4>
+                <h4>Kontak</h4>
                 <ul>
-                    <li><a href="/#faq">FAQ</a></li>
-                    <li><a href="/#cara-kerja">Cara kerja</a></li>
+                    <% if (_b.wa) { %><li><a href="https://wa.me/<%= _b.wa %>" target="_blank" rel="noopener">WhatsApp <%= _b.phone %></a></li><% } %>
+                    <% if (_b.email) { %><li><a href="mailto:<%= _b.email %>"><%= _b.email %></a></li><% } %>
+                    <li><a href="/#faq">Pertanyaan umum</a></li>
                 </ul>
             </div>
         </div>
-        <div class="sp-footer-bottom">
+        <div class="px-footer-bottom">
             <span>&copy; <%= new Date().getFullYear() %> MediaTech Digital. Seluruh hak cipta dilindungi.</span>
-            <span class="sp-mono" style="font-size:12px">Dibuat untuk ISP Indonesia</span>
+            <span class="px-mono">Dibangun untuk ISP &amp; RT-RW Net Indonesia</span>
         </div>
     </div>
 </footer>

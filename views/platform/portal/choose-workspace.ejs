@@ -1,29 +1,32 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
-    <%- include('partials/head', { title: 'Pilih Workspace', description: null }) %>
+    <%- include('partials/head-auth', { title: 'Pilih Workspace' }) %>
 </head>
-<body>
-    <%- include('partials/nav', { minimal: true }) %>
-    <main class="sp-auth">
-        <div class="sp-card sp-narrow">
-            <h1>Pilih workspace</h1>
-            <p class="sp-muted" style="margin-bottom:20px">Akun Anda terdaftar di beberapa ISP. Pilih yang ingin dibuka.</p>
-            <form method="post" action="/login/choose" class="sp-ws-list">
-                <% choices.forEach(function (c, i) { %>
-                    <button type="submit" name="choice" value="<%= i %>" class="sp-ws-item">
-                        <span class="sp-ws-avatar" aria-hidden="true"><%= String(c.name || c.slug).trim().charAt(0).toUpperCase() %></span>
-                        <span style="flex:1;min-width:0">
-                            <b><%= c.name %></b>
-                            <small><%= c.slug %>.<%= baseDomain %></small>
-                        </span>
-                        <% if (!['trial', 'active'].includes(c.status)) { %><span class="sp-badge sp-badge-warning">Tidak aktif</span><% } %>
-                        <i class="bi bi-chevron-right sp-muted" aria-hidden="true"></i>
-                    </button>
-                <% }) %>
-            </form>
-            <p style="margin-top:18px;font-size:13.5px"><a href="/login">&larr; Kembali</a></p>
-        </div>
-    </main>
+<body class="pa-body">
+    <div class="pa-shell">
+        <%- include('partials/auth-aside', { variant: 'login', headline: 'Satu akun, beberapa workspace ISP.', description: 'Akun Anda terdaftar di lebih dari satu ISP. Pilih workspace yang ingin dibuka — data setiap ISP tetap terpisah.', baseDomain }) %>
+        <main class="pa-main">
+            <div class="pa-panel">
+                <span class="pa-badge">PORTAL WORKSPACE ISP</span>
+                <h1 class="pa-title">Pilih workspace</h1>
+                <p class="pa-sub">Akun Anda terdaftar di beberapa ISP. Pilih yang ingin dibuka.</p>
+                <form method="post" action="/login/choose" class="pa-ws-list">
+                    <% choices.forEach(function (c, i) { %>
+                        <button type="submit" name="choice" value="<%= i %>" class="pa-ws-item">
+                            <span class="pa-ws-avatar" aria-hidden="true"><%= String(c.name || c.slug).trim().charAt(0).toUpperCase() %></span>
+                            <span style="flex:1;min-width:0">
+                                <b><%= c.name %></b>
+                                <small><%= c.slug %>.<%= baseDomain %></small>
+                            </span>
+                            <% if (!['trial', 'active'].includes(c.status)) { %><span class="pa-ws-warn">Tidak aktif</span><% } %>
+                            <i class="bi bi-chevron-right" aria-hidden="true" style="color:#94a3b8"></i>
+                        </button>
+                    <% }) %>
+                </form>
+                <p class="pa-foot"><a href="/login">&larr; Kembali</a></p>
+            </div>
+        </main>
+    </div>
 </body>
 </html>

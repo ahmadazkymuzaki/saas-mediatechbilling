@@ -1,0 +1,83 @@
+<%#
+  Panel kiri halaman auth platform — identitas split-screen MediaTech (selaras views/partials/auth-split-brand.ejs).
+  Props: variant ('login' | 'register' | 'recover'), headline, description, baseDomain, values (register)
+  3 kedalaman parallax pointer: grid+sphere (0.02), glow orb (0.05), kartu telemetri (0.08).
+%>
+<%
+    const _variant = typeof variant !== 'undefined' ? variant : 'login';
+    const _v = (typeof values !== 'undefined' && values) ? values : {};
+    const _base = typeof baseDomain !== 'undefined' ? baseDomain : '';
+    const _kicker = (typeof kicker !== 'undefined' && kicker) ? kicker : 'SAAS WORKSPACE PORTAL';
+%>
+<aside class="pa-aside" data-pointer-scene aria-label="Identitas portal">
+    <div class="pa-depth pa-depth-grid" data-depth="0.02" aria-hidden="true">
+        <svg viewBox="0 0 380 380" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1">
+            <circle cx="190" cy="190" r="180"/>
+            <ellipse cx="190" cy="190" rx="180" ry="62"/><ellipse cx="190" cy="190" rx="180" ry="124"/>
+            <ellipse cx="190" cy="190" rx="62" ry="180"/><ellipse cx="190" cy="190" rx="124" ry="180"/>
+            <line x1="10" y1="190" x2="370" y2="190"/><line x1="190" y1="10" x2="190" y2="370"/>
+        </svg>
+    </div>
+    <div class="pa-depth pa-depth-glow" data-depth="0.05" aria-hidden="true"></div>
+
+    <div class="pa-aside-head">
+        <a href="/" class="pa-brand" aria-label="MediaTech Billing — beranda">
+            <img src="/public/logo-192.png" alt="" width="36" height="36">
+            <span style="color:#fff">MediaTech <span>Billing</span></span>
+        </a>
+        <a href="/" class="pa-back">&larr; Kembali ke Beranda</a>
+    </div>
+
+    <div class="pa-aside-content">
+        <div class="pa-kicker"><%= _kicker %></div>
+        <p class="pa-headline"><%= headline %></p>
+        <p class="pa-desc"><%= description %></p>
+        <div class="pa-underline" aria-hidden="true"></div>
+    </div>
+
+    <% if (_variant === 'register') { %>
+        <div class="pa-telemetry" data-depth="0.08" aria-live="polite" aria-label="Pratinjau workspace">
+            <div class="pa-ws-label">PRATINJAU WORKSPACE</div>
+            <div class="pa-ws-name" data-preview-name><%= _v.companyName || 'Nama ISP Anda' %></div>
+            <div class="pa-ws-url" data-preview-slug><%= _v.slug || 'nama-isp' %>.<%= _base %></div>
+            <span class="pa-ws-status" data-preview-status data-state="idle">MENUNGGU SUBDOMAIN</span>
+            <dl>
+                <dt>Paket</dt><dd data-preview-plan>—</dd>
+                <dt>Trial</dt><dd>14 hari · tanpa kartu kredit</dd>
+                <dt>Isolasi</dt><dd>PostgreSQL RLS</dd>
+            </dl>
+        </div>
+    <% } else if (_variant === 'superadmin') { %>
+        <div class="pa-telemetry" data-depth="0.08">
+            <div class="pa-telemetry-top"><span class="pa-live" aria-hidden="true"></span>Control Plane · Akses Terbatas</div>
+            <div class="pa-telemetry-sub">Setiap login &amp; aksi tercatat di audit log</div>
+            <dl>
+                <dt>Akses</dt><dd>RBAC 3 peran</dd>
+                <dt>Faktor 2</dt><dd>TOTP autentikator</dd>
+                <dt>Cakupan</dt><dd>Workspace, langganan, sistem</dd>
+            </dl>
+        </div>
+    <% } else if (_variant === 'recover') { %>
+        <div class="pa-telemetry" data-depth="0.08">
+            <div class="pa-telemetry-top"><span class="pa-live" aria-hidden="true"></span>Pemulihan akses aman</div>
+            <div class="pa-telemetry-sub">Tautan sekali pakai · berlaku 30 menit</div>
+            <dl>
+                <dt>Kanal</dt><dd>Email admin workspace</dd>
+                <dt>Privasi</dt><dd>Respons sama untuk semua email</dd>
+                <dt>Lanjut</dt><dd>Masuk dengan password baru</dd>
+            </dl>
+        </div>
+    <% } else { %>
+        <div class="pa-telemetry" data-depth="0.08">
+            <div class="pa-telemetry-top"><span class="pa-live" aria-hidden="true"></span>PostgreSQL RLS Isolated</div>
+            <div class="pa-telemetry-sub">Multi-OLT &amp; MikroTik Ready</div>
+            <dl>
+                <dt>OLT</dt><dd>HiOSO · ZTE C300 · HSGQ</dd>
+                <dt>Router</dt><dd>RouterOS API · SNMP 64-bit</dd>
+                <dt>Gateway</dt><dd>Tripay · Midtrans · Xendit</dd>
+            </dl>
+        </div>
+    <% } %>
+
+    <div class="pa-aside-foot">&copy; <%= new Date().getFullYear() %> MediaTech Digital. Hak cipta dilindungi.</div>
+</aside>

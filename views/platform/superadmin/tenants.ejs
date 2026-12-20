@@ -19,11 +19,10 @@
     </select>
     <button class="sp-btn sp-btn-secondary sp-btn-sm" type="submit">Terapkan</button>
 </form>
-<div class="sp-table-wrap" style="overflow:visible">
+<div class="sp-table-wrap">
     <% if (!tenants.length) { %>
         <div class="sa-empty">Tidak ada workspace yang cocok dengan filter.</div>
     <% } else { %>
-    <div style="overflow-x:auto">
     <table class="sp-table sa-table-tight">
         <thead><tr><th>Workspace / domain</th><th>Pemilik</th><th>Paket · status</th><th>Kuota</th><th>Berakhir · aktif</th><th><span class="sp-visually-hidden">Aksi</span></th></tr></thead>
         <tbody>
@@ -63,7 +62,6 @@
         <% }) %>
         </tbody>
     </table>
-    </div>
     <% } %>
 </div>
 <script>

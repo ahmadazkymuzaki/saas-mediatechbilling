@@ -1,31 +1,36 @@
-<%# Kartu paket dinamis dari saas_plans. Props: plans, featureLabels %>
-<% const _fmtQ = (v, unit) => (v === null || v === undefined) ? 'Unlimited ' + unit : new Intl.NumberFormat('id-ID').format(v) + ' ' + unit; %>
+<%# Kartu paket dinamis dari saas_plans (tema gelap). Props: plans, featureLabels %>
+<%
+    const _nf = new Intl.NumberFormat('id-ID');
+    const _q = (v) => (v === null || v === undefined) ? '∞' : _nf.format(v);
+%>
 <% if (!plans || !plans.length) { %>
-    <div class="sp-alert sp-alert-info" role="status"><i class="bi bi-info-circle"></i><span>Paket langganan sedang disiapkan. Silakan hubungi tim kami.</span></div>
+    <div class="px-empty" role="status">Paket langganan sedang disiapkan. Silakan hubungi tim kami untuk penawaran.</div>
 <% } else { %>
-<div class="sp-plans">
-    <% plans.forEach(function (p) {
-        const f = p.features || {}; %>
-        <article class="sp-plan <%= p.is_popular ? 'is-popular' : '' %>" aria-labelledby="plan-<%= p.code %>">
-            <% if (p.is_popular) { %><span class="sp-plan-ribbon">PALING POPULER</span><% } %>
+<div class="px-plans">
+    <% plans.forEach(function (p) { const f = p.features || {}; %>
+        <article class="px-plan <%= p.is_popular ? 'is-popular' : '' %>" aria-labelledby="plan-<%= p.code %>">
+            <% if (p.is_popular) { %><span class="px-plan-ribbon">PALING POPULER</span><% } %>
             <h3 id="plan-<%= p.code %>"><%= p.name %></h3>
-            <p class="sp-plan-tagline"><%= p.tagline || '' %></p>
-            <div class="sp-price">
-                <b data-price data-monthly="<%= Number(p.price_monthly) %>" data-yearly="<%= Number(p.price_yearly) %>">Rp<%= new Intl.NumberFormat('id-ID').format(Number(p.price_monthly)) %></b>
+            <p class="px-plan-tagline"><%= p.tagline || '' %></p>
+            <div class="px-price">
+                <b data-price data-monthly="<%= Number(p.price_monthly) %>" data-yearly="<%= Number(p.price_yearly) %>">Rp<%= _nf.format(Number(p.price_monthly)) %></b>
                 <span>/bulan</span>
             </div>
-            <div class="sp-price-note" data-price-note data-yearly="<%= Number(p.price_yearly) %>">Ditagih bulanan, bisa berhenti kapan saja</div>
+            <div class="px-price-note" data-price-note data-yearly="<%= Number(p.price_yearly) %>">Ditagih bulanan, bisa berhenti kapan saja</div>
+            <div class="px-quota">
+                <div><b><%= _q(p.max_customers) %></b><span>pelanggan</span></div>
+                <div><b><%= _q(p.max_routers) %></b><span>router MikroTik</span></div>
+                <div><b><%= _q(p.max_olts) %></b><span>OLT</span></div>
+                <div><b><%= _q(p.max_aps) %></b><span>access point</span></div>
+            </div>
             <ul>
-                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_customers, 'pelanggan') %></span></li>
-                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_routers, 'router MikroTik') %></span></li>
-                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_olts, 'OLT') %></span></li>
-                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_aps, 'access point') %></span></li>
-                <li><i class="bi bi-check-circle-fill"></i><span><%= _fmtQ(p.max_admins, 'akun admin') %></span></li>
-                <% Object.keys(featureLabels).forEach(function (k) { %>
-                    <li class="<%= f[k] === true ? '' : 'is-off' %>"><i class="bi <%= f[k] === true ? 'bi-check-circle-fill' : 'bi-dash-circle' %>"></i><span><%= featureLabels[k] %></span></li>
+                <li><i class="bi bi-check2" aria-hidden="true"></i><span><%= _q(p.max_admins) %> akun admin &amp; staf</span></li>
+                <li><i class="bi bi-check2" aria-hidden="true"></i><span>Billing otomatis, isolir PPPoE &amp; 7 portal</span></li>
+                <% Object.keys(featureLabels).forEach(function (k) { const on = f[k] === true; %>
+                    <li class="<%= on ? '' : 'is-off' %>"><i class="bi <%= on ? 'bi-check2' : 'bi-dash' %>" aria-hidden="true"></i><span><%= featureLabels[k] %><% if (!on) { %><span class="px-visually-hidden"> (tidak termasuk)</span><% } %></span></li>
                 <% }) %>
             </ul>
-            <a href="/register?plan=<%= encodeURIComponent(p.code) %>" data-plan-link class="sp-btn <%= p.is_popular ? 'sp-btn-primary' : 'sp-btn-secondary' %> sp-btn-block">Mulai uji coba <%= p.trial_days || 14 %> hari</a>
+            <a href="/register?plan=<%= encodeURIComponent(p.code) %>&amp;cycle=monthly" data-plan-link class="px-btn <%= p.is_popular ? 'px-btn-primary' : 'px-btn-ghost' %> px-btn-block">Mulai trial <%= p.trial_days || 14 %> hari</a>
         </article>
     <% }) %>
 </div>

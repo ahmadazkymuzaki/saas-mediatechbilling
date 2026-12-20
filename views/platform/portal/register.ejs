@@ -1,101 +1,100 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
-    <%- include('partials/head', { title: 'Daftar ISP Baru', description: 'Buat workspace MediaTech Billing untuk ISP Anda. Uji coba gratis 14 hari.' }) %>
+    <%- include('partials/head-auth', { title: 'Daftar Workspace ISP' }) %>
+    <meta name="description" content="Buat workspace MediaTech Billing untuk ISP Anda. Trial gratis 14 hari.">
 </head>
-<body>
-    <%- include('partials/nav', { minimal: true }) %>
-    <% const v = values || {}; const fe = fieldErrors || {}; %>
-    <main class="sp-auth">
-        <div class="sp-auth-wide">
-            <aside class="sp-auth-aside">
-                <h2>Workspace ISP Anda siap dalam satu menit</h2>
-                <ul>
-                    <li><i class="bi bi-check2-circle"></i><span>Uji coba gratis, tanpa kartu kredit</span></li>
-                    <li><i class="bi bi-check2-circle"></i><span>Data, file, dan sesi WhatsApp terpisah dari ISP lain</span></li>
-                    <li><i class="bi bi-check2-circle"></i><span>Panduan awal: profil ISP → MikroTik → paket → OLT & pelanggan</span></li>
-                    <li><i class="bi bi-check2-circle"></i><span>Naik/turun paket kapan saja dari menu Langganan</span></li>
-                </ul>
-                <p style="margin-top:auto;font-size:13px;opacity:.8">Sudah punya workspace? <a href="/login" style="color:#fff;text-decoration:underline">Masuk di sini</a></p>
-            </aside>
-            <section class="sp-auth-main">
-                <h1 style="font-size:24px">Daftar ISP baru</h1>
-                <p class="sp-muted" style="margin-bottom:20px">Isi data di bawah. Anda akan langsung masuk ke dashboard workspace.</p>
-                <% if (error) { %><div class="sp-alert sp-alert-danger" role="alert" style="margin-bottom:16px"><i class="bi bi-exclamation-circle"></i><span><%= error %></span></div><% } %>
-                <form class="sp-form" method="post" action="/register" novalidate>
-                    <div class="sp-field">
+<body class="pa-body">
+    <% const v = values || {}; const fe = fieldErrors || {}; const _nf = new Intl.NumberFormat('id-ID'); const promoOpen = !!(v.couponCode || fe.couponCode); %>
+    <div class="pa-shell">
+        <%- include('partials/auth-aside', { variant: 'register', headline: 'Workspace ISP Anda siap dalam satu menit.', description: 'Data, file, dan sesi WhatsApp terpisah dari ISP lain. Panduan awal: profil ISP → MikroTik → paket → OLT & pelanggan.', baseDomain, values: v }) %>
+        <main class="pa-main">
+            <div class="pa-panel is-wide">
+                <span class="pa-badge">TRIAL GRATIS 14 HARI</span>
+                <h1 class="pa-title">Daftar Workspace ISP</h1>
+                <p class="pa-sub">Anda akan langsung masuk ke dasbor workspace setelah mendaftar.</p>
+                <% if (error) { %><div class="pa-alert pa-alert-danger" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span><%= error %></span></div><% } %>
+                <form class="pa-form" method="post" action="/register" novalidate>
+                    <div class="pa-field">
                         <label for="companyName">Nama ISP / perusahaan</label>
-                        <input class="sp-input" id="companyName" name="companyName" value="<%= v.companyName || '' %>" required maxlength="120" autocomplete="organization" data-slug-source <%- fe.companyName ? 'aria-invalid="true" aria-describedby="err-companyName"' : '' %>>
-                        <% if (fe.companyName) { %><div class="sp-field-error" id="err-companyName"><%= fe.companyName %></div><% } %>
+                        <input class="pa-input" id="companyName" name="companyName" value="<%= v.companyName || '' %>" required maxlength="120" autocomplete="organization" placeholder="mis. Sinar Net" data-slug-source <%- fe.companyName ? 'aria-invalid="true" aria-describedby="err-companyName"' : '' %>>
+                        <% if (fe.companyName) { %><div class="pa-error" id="err-companyName"><%= fe.companyName %></div><% } %>
                     </div>
-                    <div class="sp-field">
+                    <div class="pa-field">
                         <label for="slug">Subdomain workspace</label>
-                        <div class="sp-input-group">
-                            <input class="sp-input" id="slug" name="slug" value="<%= v.slug || '' %>" required minlength="3" maxlength="32" pattern="[a-z0-9-]+" autocomplete="off" spellcheck="false" data-slug-input data-base-domain="<%= baseDomain %>" aria-describedby="slug-status slug-hint<%= fe.slug ? ' err-slug' : '' %>" <%- fe.slug ? 'aria-invalid="true"' : '' %>>
-                            <span class="sp-input-addon">.<%= baseDomain %></span>
+                        <div class="pa-group">
+                            <input class="pa-input is-mono" id="slug" name="slug" value="<%= v.slug || '' %>" required minlength="3" maxlength="32" pattern="[a-z0-9-]+" autocomplete="off" spellcheck="false" placeholder="sinarnet" data-slug-input data-base-domain="<%= baseDomain %>" aria-describedby="slug-status slug-hint<%= fe.slug ? ' err-slug' : '' %>" <%- fe.slug ? 'aria-invalid="true"' : '' %>>
+                            <span class="pa-addon">.<%= baseDomain %></span>
                         </div>
                         <div class="sp-slug-status" id="slug-status" data-slug-status aria-live="polite"></div>
-                        <div class="sp-hint" id="slug-hint">Alamat workspace: <span class="sp-mono" data-slug-preview><%= v.slug || 'nama-isp' %>.<%= baseDomain %></span></div>
-                        <% if (fe.slug) { %><div class="sp-field-error" id="err-slug"><%= fe.slug %></div><% } %>
+                        <div class="pa-hint" id="slug-hint">Alamat workspace: <b data-slug-preview><%= v.slug || 'nama-isp' %>.<%= baseDomain %></b></div>
+                        <% if (fe.slug) { %><div class="pa-error" id="err-slug"><%= fe.slug %></div><% } %>
                     </div>
-                    <div class="sp-form-row">
-                        <div class="sp-field">
+                    <div class="pa-grid-2">
+                        <div class="pa-field">
                             <label for="ownerName">Nama lengkap pemilik</label>
-                            <input class="sp-input" id="ownerName" name="ownerName" value="<%= v.ownerName || '' %>" required maxlength="120" autocomplete="name" <%- fe.ownerName ? 'aria-invalid="true"' : '' %>>
-                            <% if (fe.ownerName) { %><div class="sp-field-error"><%= fe.ownerName %></div><% } %>
+                            <input class="pa-input" id="ownerName" name="ownerName" value="<%= v.ownerName || '' %>" required maxlength="120" autocomplete="name" <%- fe.ownerName ? 'aria-invalid="true" aria-describedby="err-ownerName"' : '' %>>
+                            <% if (fe.ownerName) { %><div class="pa-error" id="err-ownerName"><%= fe.ownerName %></div><% } %>
                         </div>
-                        <div class="sp-field">
+                        <div class="pa-field">
                             <label for="phone">No. WhatsApp</label>
-                            <input class="sp-input" id="phone" name="phone" value="<%= v.phone || '' %>" required inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" <%- fe.phone ? 'aria-invalid="true"' : '' %>>
-                            <% if (fe.phone) { %><div class="sp-field-error"><%= fe.phone %></div><% } %>
+                            <input class="pa-input" id="phone" name="phone" value="<%= v.phone || '' %>" required inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" <%- fe.phone ? 'aria-invalid="true" aria-describedby="err-phone"' : '' %>>
+                            <% if (fe.phone) { %><div class="pa-error" id="err-phone"><%= fe.phone %></div><% } %>
+                        </div>
+                        <div class="pa-field">
+                            <label for="email">Email</label>
+                            <input class="pa-input" id="email" name="email" type="email" value="<%= v.email || '' %>" required autocomplete="email" aria-describedby="email-hint<%= fe.email ? ' err-email' : '' %>" <%- fe.email ? 'aria-invalid="true"' : '' %>>
+                            <div class="pa-hint" id="email-hint">Untuk masuk &amp; reset password.</div>
+                            <% if (fe.email) { %><div class="pa-error" id="err-email"><%= fe.email %></div><% } %>
+                        </div>
+                        <div class="pa-field">
+                            <label for="password">Password</label>
+                            <div class="pa-group">
+                                <input class="pa-input" id="password" name="password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="pw-hint<%= fe.password ? ' err-password' : '' %>" <%- fe.password ? 'aria-invalid="true"' : '' %>>
+                                <button type="button" class="pa-addon" data-toggle-password="password" aria-label="Tampilkan password"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="pa-hint" id="pw-hint">Min. 8 karakter, huruf &amp; angka.</div>
+                            <% if (fe.password) { %><div class="pa-error" id="err-password"><%= fe.password %></div><% } %>
                         </div>
                     </div>
-                    <div class="sp-field">
-                        <label for="email">Email</label>
-                        <input class="sp-input" id="email" name="email" type="email" value="<%= v.email || '' %>" required autocomplete="email" <%- fe.email ? 'aria-invalid="true"' : '' %>>
-                        <div class="sp-hint">Dipakai untuk masuk dan menerima tautan reset password.</div>
-                        <% if (fe.email) { %><div class="sp-field-error"><%= fe.email %></div><% } %>
-                    </div>
-                    <div class="sp-field">
-                        <label for="password">Password</label>
-                        <div class="sp-input-group">
-                            <input class="sp-input" id="password" name="password" type="password" required minlength="8" autocomplete="new-password" <%- fe.password ? 'aria-invalid="true"' : '' %>>
-                            <button type="button" class="sp-input-addon" data-toggle-password="password" aria-label="Tampilkan password" style="cursor:pointer"><i class="bi bi-eye"></i></button>
-                        </div>
-                        <div class="sp-hint">Minimal 8 karakter, memuat huruf dan angka.</div>
-                        <% if (fe.password) { %><div class="sp-field-error"><%= fe.password %></div><% } %>
-                    </div>
-                    <div class="sp-field">
-                        <label for="couponCode">Kode promo <span class="sp-muted" style="font-weight:500">(opsional)</span></label>
-                        <input class="sp-input sp-mono" id="couponCode" name="couponCode" value="<%= v.couponCode || '' %>" maxlength="32" autocomplete="off" style="text-transform:uppercase" <%- fe.couponCode ? 'aria-invalid="true"' : '' %>>
-                        <div class="sp-hint">Diskon diterapkan otomatis pada invoice langganan pertama setelah masa uji coba.</div>
-                        <% if (fe.couponCode) { %><div class="sp-field-error"><%= fe.couponCode %></div><% } %>
-                    </div>
-                    <fieldset class="sp-field" style="border:0;padding:0;margin:0">
-                        <legend style="font-size:13px;font-weight:700;color:var(--sp-ink-2);margin-bottom:6px">Paket</legend>
-                        <div class="sp-radio-cards">
+
+                    <fieldset class="pa-fieldset">
+                        <legend class="pa-legend">Paket</legend>
+                        <div class="pa-pills">
                             <% plans.forEach(function (p) { const checked = (v.planCode || defaultPlan) === p.code; %>
-                                <label class="sp-radio-card">
-                                    <input type="radio" name="planCode" value="<%= p.code %>" <%= checked ? 'checked' : '' %>>
-                                    <span><b><%= p.name %></b>Rp<%= new Intl.NumberFormat('id-ID').format(Number(p.price_monthly)) %>/bln</span>
+                                <label class="pa-pill">
+                                    <input type="radio" name="planCode" data-plan-name="<%= p.name %>" value="<%= p.code %>" <%= checked ? 'checked' : '' %>>
+                                    <span><b><%= p.name %></b><small>Rp<%= _nf.format(Number(p.price_monthly)) %>/bln</small></span>
                                 </label>
                             <% }) %>
                         </div>
-                        <% if (fe.planCode) { %><div class="sp-field-error"><%= fe.planCode %></div><% } %>
+                        <% if (fe.planCode) { %><div class="pa-error"><%= fe.planCode %></div><% } %>
                     </fieldset>
-                    <fieldset class="sp-field" style="border:0;padding:0;margin:0">
-                        <legend style="font-size:13px;font-weight:700;color:var(--sp-ink-2);margin-bottom:6px">Siklus tagihan setelah uji coba</legend>
-                        <div class="sp-radio-cards" style="grid-template-columns:1fr 1fr">
-                            <label class="sp-radio-card"><input type="radio" name="billingCycle" value="monthly" <%= v.billingCycle !== 'yearly' ? 'checked' : '' %>><span><b>Bulanan</b>Fleksibel</span></label>
-                            <label class="sp-radio-card"><input type="radio" name="billingCycle" value="yearly" <%= v.billingCycle === 'yearly' ? 'checked' : '' %>><span><b>Tahunan</b>Hemat 20%</span></label>
+                    <fieldset class="pa-fieldset">
+                        <legend class="pa-legend">Siklus tagihan setelah trial</legend>
+                        <div class="pa-pills is-2">
+                            <label class="pa-pill"><input type="radio" name="billingCycle" value="monthly" <%= v.billingCycle !== 'yearly' ? 'checked' : '' %>><span><b>Bulanan</b>Fleksibel</span></label>
+                            <label class="pa-pill"><input type="radio" name="billingCycle" value="yearly" <%= v.billingCycle === 'yearly' ? 'checked' : '' %>><span><b>Tahunan</b>Hemat 20%</span></label>
                         </div>
                     </fieldset>
-                    <label class="sp-check"><input type="checkbox" name="agree" value="1" required <%= v.agree ? 'checked' : '' %>><span>Saya menyetujui syarat layanan dan kebijakan privasi MediaTech Billing.</span></label>
-                    <% if (fe.agree) { %><div class="sp-field-error"><%= fe.agree %></div><% } %>
-                    <button type="submit" class="sp-btn sp-btn-primary sp-btn-lg sp-btn-block" data-loading-text="Menyiapkan workspace…">Buat workspace</button>
+
+                    <div>
+                        <button type="button" class="pa-linkbtn" data-reveal aria-controls="promo-wrap" aria-expanded="<%= promoOpen ? 'true' : 'false' %>">Punya Kode Promo? <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+                        <div class="pa-field" id="promo-wrap" style="margin-top:10px" <%= promoOpen ? '' : 'hidden' %>>
+                            <label for="couponCode">Kode promo <span class="pa-opt">(opsional)</span></label>
+                            <input class="pa-input is-mono" id="couponCode" name="couponCode" value="<%= v.couponCode || '' %>" maxlength="32" autocomplete="off" style="text-transform:uppercase" aria-describedby="coupon-hint<%= fe.couponCode ? ' err-coupon' : '' %>" <%- fe.couponCode ? 'aria-invalid="true"' : '' %>>
+                            <div class="pa-hint" id="coupon-hint">Divalidasi saat mendaftar; diskon diterapkan pada invoice langganan pertama setelah trial.</div>
+                            <% if (fe.couponCode) { %><div class="pa-error" id="err-coupon"><%= fe.couponCode %></div><% } %>
+                        </div>
+                    </div>
+
+                    <label class="pa-check"><input type="checkbox" name="agree" value="1" required <%= v.agree ? 'checked' : '' %>><span>Saya menyetujui syarat layanan dan kebijakan privasi MediaTech Billing.</span></label>
+                    <% if (fe.agree) { %><div class="pa-error"><%= fe.agree %></div><% } %>
+                    <button type="submit" class="pa-btn" data-loading-text="Menyiapkan workspace…">Buat Workspace &amp; Mulai Trial <span aria-hidden="true">&rarr;</span></button>
                 </form>
-            </section>
-        </div>
-    </main>
+                <p class="pa-foot">Sudah punya workspace? <a href="/login">Masuk di sini</a></p>
+            </div>
+        </main>
+    </div>
 </body>
 </html>

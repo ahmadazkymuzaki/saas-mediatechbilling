@@ -1,65 +1,102 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
-    <%- include('partials/head', { title: 'Harga', description: 'Paket langganan MediaTech Billing untuk ISP dan RT-RW Net: Starter, Pro, dan Enterprise.' }) %>
+    <%- include('partials/head-public', { title: 'Harga & Kuota', description: 'Paket langganan MediaTech Billing untuk ISP dan RT-RW Net: kuota pelanggan, router MikroTik, OLT, dan access point. Trial gratis 14 hari.' }) %>
 </head>
-<body>
-    <%- include('partials/nav') %>
-    <main>
-        <section class="sp-section">
-            <div class="sp-container">
-                <div class="sp-section-head">
-                    <span class="sp-eyebrow"><i class="bi bi-tag"></i> Harga</span>
-                    <h2 style="margin-top:14px">Pilih paket sesuai jumlah pelanggan Anda</h2>
-                    <p>Semua paket dimulai dengan uji coba gratis. Naik atau turun paket kapan saja.</p>
-                    <div class="sp-cycle" role="group" aria-label="Siklus tagihan">
+<%
+    const _brand = typeof brand !== 'undefined' && brand ? brand : { name: 'MediaTech Billing' };
+    const _nf = new Intl.NumberFormat('id-ID');
+    const _q = (v) => (v === null || v === undefined) ? 'Tanpa batas' : _nf.format(v);
+    const _yes = '<span class="is-yes"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="px-visually-hidden">Termasuk</span></span>';
+    const _no = '<span class="is-no" aria-hidden="true">—</span><span class="px-visually-hidden">Tidak termasuk</span>';
+%>
+<body class="px-body">
+    <a href="#konten" class="px-visually-hidden px-skip">Lewati ke konten</a>
+    <%- include('partials/nav', { page: 'pricing', brand: _brand }) %>
+
+    <main id="konten">
+        <section class="px-page-hero px-scene" data-parallax-scene>
+            <div class="px-ambient" aria-hidden="true"></div>
+            <div class="px-gridlines" aria-hidden="true"></div>
+            <div class="px-layer px-orb" data-parallax-speed="-0.32" aria-hidden="true"></div>
+            <div class="px-container">
+                <div class="px-head is-center">
+                    <span class="px-kicker">Harga &amp; kuota</span>
+                    <h2>Pilih paket sesuai jumlah pelanggan &amp; perangkat</h2>
+                    <p>Semua paket dimulai dengan trial gratis tanpa kartu kredit. Naik atau turun paket kapan saja.</p>
+                    <div class="px-cycle" role="group" aria-label="Siklus tagihan">
                         <button type="button" data-cycle-btn="monthly" aria-pressed="true">Bulanan</button>
-                        <button type="button" data-cycle-btn="yearly" aria-pressed="false">Tahunan <span class="sp-save">Hemat 20%</span></button>
+                        <button type="button" data-cycle-btn="yearly" aria-pressed="false">Tahunan <span class="px-save">Hemat 20%</span></button>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <section class="px-section" style="padding-top:24px" aria-label="Daftar paket">
+            <div class="px-container">
                 <%- include('partials/plan-cards', { plans, featureLabels }) %>
             </div>
         </section>
 
         <% if (plans && plans.length) { %>
-        <section class="sp-section sp-section-alt">
-            <div class="sp-container">
-                <div class="sp-section-head"><h2>Perbandingan lengkap</h2></div>
-                <% const _q = (v) => (v === null || v === undefined) ? 'Unlimited' : new Intl.NumberFormat('id-ID').format(v); %>
-                <div class="sp-table-wrap">
-                    <table class="sp-table">
-                        <caption class="sp-visually-hidden">Perbandingan kuota dan fitur setiap paket</caption>
+        <section class="px-section px-section-alt" aria-labelledby="banding-title">
+            <div class="px-container">
+                <div class="px-head is-center"><span class="px-kicker">Matriks fitur</span><h2 id="banding-title">Perbandingan lengkap</h2></div>
+                <div class="px-table-wrap" tabindex="0" role="region" aria-labelledby="banding-title">
+                    <table class="px-table">
+                        <caption class="px-visually-hidden">Perbandingan harga, kuota, dan fitur setiap paket</caption>
                         <thead>
                             <tr>
-                                <th scope="col">Kuota & fitur</th>
-                                <% plans.forEach(function (p) { %><th scope="col" class="is-center"><%= p.name %></th><% }) %>
+                                <th scope="col">Kuota &amp; fitur</th>
+                                <% plans.forEach(function (p) { %><th scope="col"><%= p.name %></th><% }) %>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><th scope="row">Harga bulanan</th><% plans.forEach(function (p) { %><td class="is-center sp-mono">Rp<%= new Intl.NumberFormat('id-ID').format(Number(p.price_monthly)) %></td><% }) %></tr>
-                            <tr><th scope="row">Harga tahunan</th><% plans.forEach(function (p) { %><td class="is-center sp-mono">Rp<%= new Intl.NumberFormat('id-ID').format(Number(p.price_yearly)) %></td><% }) %></tr>
-                            <tr><th scope="row">Pelanggan</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_customers) %></td><% }) %></tr>
-                            <tr><th scope="row">Router MikroTik</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_routers) %></td><% }) %></tr>
-                            <tr><th scope="row">OLT</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_olts) %></td><% }) %></tr>
-                            <tr><th scope="row">Access point</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_aps) %></td><% }) %></tr>
-                            <tr><th scope="row">Akun admin</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= _q(p.max_admins) %></td><% }) %></tr>
-                            <tr><th scope="row">Billing otomatis, portal pelanggan, kolektor & kasir</th><% plans.forEach(function () { %><td class="is-center"><i class="bi bi-check-lg" aria-label="Termasuk"></i></td><% }) %></tr>
-                            <tr><th scope="row">Payment gateway (Midtrans/Xendit/Tripay)</th><% plans.forEach(function () { %><td class="is-center"><i class="bi bi-check-lg" aria-label="Termasuk"></i></td><% }) %></tr>
+                            <tr class="is-group"><th scope="rowgroup" colspan="<%= plans.length + 1 %>">Harga</th></tr>
+                            <tr><th scope="row">Harga bulanan</th><% plans.forEach(function (p) { %><td>Rp<%= _nf.format(Number(p.price_monthly)) %></td><% }) %></tr>
+                            <tr><th scope="row">Harga tahunan</th><% plans.forEach(function (p) { %><td>Rp<%= _nf.format(Number(p.price_yearly)) %></td><% }) %></tr>
+                            <tr><th scope="row">Trial gratis</th><% plans.forEach(function (p) { %><td><%= p.trial_days %> hari</td><% }) %></tr>
+
+                            <tr class="is-group"><th scope="rowgroup" colspan="<%= plans.length + 1 %>">Kuota</th></tr>
+                            <tr><th scope="row">Pelanggan</th><% plans.forEach(function (p) { %><td><%= _q(p.max_customers) %></td><% }) %></tr>
+                            <tr><th scope="row">Router MikroTik</th><% plans.forEach(function (p) { %><td><%= _q(p.max_routers) %></td><% }) %></tr>
+                            <tr><th scope="row">OLT</th><% plans.forEach(function (p) { %><td><%= _q(p.max_olts) %></td><% }) %></tr>
+                            <tr><th scope="row">Access point</th><% plans.forEach(function (p) { %><td><%= _q(p.max_aps) %></td><% }) %></tr>
+                            <tr><th scope="row">Akun admin &amp; staf</th><% plans.forEach(function (p) { %><td><%= _q(p.max_admins) %></td><% }) %></tr>
+
+                            <tr class="is-group"><th scope="rowgroup" colspan="<%= plans.length + 1 %>">Termasuk di semua paket</th></tr>
+                            <tr><th scope="row">Billing otomatis &amp; isolir PPPoE</th><% plans.forEach(function () { %><td><%- _yes %></td><% }) %></tr>
+                            <tr><th scope="row">Payment gateway Tripay / Midtrans / Xendit</th><% plans.forEach(function () { %><td><%- _yes %></td><% }) %></tr>
+                            <tr><th scope="row">Portal pelanggan, kolektor, kasir &amp; agen</th><% plans.forEach(function () { %><td><%- _yes %></td><% }) %></tr>
+                            <tr><th scope="row">Isolasi data per workspace (RLS)</th><% plans.forEach(function () { %><td><%- _yes %></td><% }) %></tr>
+
+                            <tr class="is-group"><th scope="rowgroup" colspan="<%= plans.length + 1 %>">Modul tambahan per paket</th></tr>
                             <% Object.keys(featureLabels).forEach(function (k) { %>
                                 <tr><th scope="row"><%= featureLabels[k] %></th>
-                                    <% plans.forEach(function (p) { const on = (p.features || {})[k] === true; %>
-                                        <td class="is-center"><% if (on) { %><i class="bi bi-check-lg" aria-label="Termasuk"></i><% } else { %><span class="sp-muted" aria-label="Tidak termasuk">—</span><% } %></td>
-                                    <% }) %>
+                                    <% plans.forEach(function (p) { %><td><%- (p.features || {})[k] === true ? _yes : _no %></td><% }) %>
                                 </tr>
                             <% }) %>
-                            <tr><th scope="row">Uji coba gratis</th><% plans.forEach(function (p) { %><td class="is-center sp-mono"><%= p.trial_days %> hari</td><% }) %></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
         <% } %>
+
+        <section class="px-section" id="faq" aria-labelledby="faq-title">
+            <div class="px-container">
+                <div class="px-head is-center"><span class="px-kicker">FAQ langganan</span><h2 id="faq-title">Seputar tagihan &amp; paket</h2></div>
+                <div class="px-faq">
+                    <details><summary>Kapan saya mulai ditagih?</summary><p>Setelah masa trial berakhir. Invoice langganan pertama terbit di menu Langganan &amp; Kuota sesuai paket dan siklus yang Anda pilih saat mendaftar.</p></details>
+                    <details><summary>Bagaimana jika kuota pelanggan atau perangkat terlampaui?</summary><p>Data yang sudah ada tetap berjalan, tetapi penambahan pelanggan, router, OLT, atau access point baru ditahan sampai Anda naik paket.</p></details>
+                    <details><summary>Bisakah berpindah paket atau siklus tagihan?</summary><p>Bisa kapan saja dari menu Langganan &amp; Kuota. Kuota baru berlaku setelah pembayaran terkonfirmasi.</p></details>
+                    <details><summary>Metode pembayaran langganan apa saja?</summary><p>Transfer bank ke rekening platform atau pembayaran online yang diaktifkan pengelola platform. Bukti pembayaran dapat diunggah langsung di menu Langganan.</p></details>
+                    <details><summary>Apakah kode promo bisa dipakai?</summary><p>Bisa. Masukkan kode promo saat mendaftar; diskon diterapkan otomatis pada invoice langganan pertama setelah trial.</p></details>
+                </div>
+            </div>
+        </section>
     </main>
-    <%- include('partials/footer') %>
+
+    <%- include('partials/footer', { brand: _brand }) %>
 </body>
 </html>

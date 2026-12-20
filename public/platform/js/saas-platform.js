@@ -27,6 +27,40 @@
         }
     });
 
+    // ---- Laci menu superadmin (mobile): tutup dengan Escape atau saat kembali ke layar lebar ----
+    function closeSaDrawer() {
+        var side = document.getElementById('sa-side');
+        if (!side || !side.classList.contains('is-open')) return;
+        side.classList.remove('is-open');
+        document.querySelectorAll('[data-menu-toggle][aria-controls="sa-side"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); b.focus({ preventScroll: true }); });
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSaDrawer(); });
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-sa-drawer-close]')) closeSaDrawer(); });
+    if (window.matchMedia) {
+        var wideMq = window.matchMedia('(min-width: 901px)');
+        var onWide = function (m) { if (m.matches) closeSaDrawer(); };
+        if (wideMq.addEventListener) wideMq.addEventListener('change', onWide); else if (wideMq.addListener) wideMq.addListener(onWide);
+    }
+
+    // ---- Sidebar superadmin: ciutkan jadi ikon saja (pilihan disimpan di browser) ----
+    function syncSidebarBtn() {
+        var collapsed = root.hasAttribute('data-sa-collapsed');
+        document.querySelectorAll('[data-sa-collapse]').forEach(function (b) {
+            var label = collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar';
+            b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            b.setAttribute('aria-label', label);
+            b.setAttribute('title', label);
+        });
+    }
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-sa-collapse]')) return;
+        var collapsed = !root.hasAttribute('data-sa-collapsed');
+        if (collapsed) root.setAttribute('data-sa-collapsed', ''); else root.removeAttribute('data-sa-collapsed');
+        try { localStorage.setItem('sa-sidebar', collapsed ? 'collapsed' : 'expanded'); } catch (_) {}
+        syncSidebarBtn();
+    });
+    syncSidebarBtn();
+
     // ---- Tab preview dashboard ----
     document.querySelectorAll('[data-tabs]').forEach(function (group) {
         var tabs = group.querySelectorAll('[role="tab"]');
