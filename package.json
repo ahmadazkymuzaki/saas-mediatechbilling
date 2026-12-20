@@ -35,6 +35,8 @@
     "saas:smoke-db": "node scripts/saas/create-smoke-db.js --recreate",
     "saas:smoke": "node scripts/saas/smoke-modules.js",
     "saas:local": "node scripts/saas/local-pg.js",
+    "ai:map": "node scripts/update-ai-map.js",
+    "ai:map:check": "node scripts/update-ai-map.js --check",
     "db:sqlite-baseline": "node scripts/pg/sqlite-syntax-baseline.js"
   },
   "dependencies": {
